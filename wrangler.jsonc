@@ -2,5 +2,9 @@
   "name": "healing-hands-api",
   "main": "worker-min.js",
   "compatibility_date": "2026-12-28",
-  "workers_dev": true
+  "workers_dev": true,
+  "vars": {
+    "CORS_ORIGINS": "https://healinghandshc.github.io",
+    "MAILER_URL": "https://script.google.com/macros/s/AKfycbzpy2c7ZvaeguA8wMXVoO54HXuLpIH7i1voHuJ5v51xzA18OLYGsLXk5UW1kqKXI8V9/exec"
+  }
 }
