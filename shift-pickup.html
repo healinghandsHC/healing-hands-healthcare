@@ -785,9 +785,9 @@ return{code:c,body}}
 function inviteResultHTML(kind,name,email,phone,inv,doneOnclick){
 return `<h3 style="margin-top:16px">Invite ready for ${esc(name)}</h3>
 <p>One-time ${kind} code: <code>${inv.code}</code></p>
-<p class="hint">Tap Send to open your ${email?"email":"messages"} app with the invite already written, then tap send there. Copy is a backup.</p>
+<p class="hint">${email?"Tap Send to open Gmail with the invite already written, then tap send there. It sends from healinghandstogether@gmail.com — make sure you are signed into that account in Gmail.":"Tap Send to open your messages app with the invite already written, then tap send there."} Copy is a backup.</p>
 <div class="row">
-${email?`<a class="btn primary" href="mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent("Healing Hands Shift Pickup invite")}&body=${encodeURIComponent(inv.body)}">Send invite by email</a>`:""}
+${email?`<a class="btn primary" target="_blank" rel="noopener" href="https://mail.google.com/mail/?authuser=healinghandstogether@gmail.com&view=cm&fs=1&to=${encodeURIComponent(email)}&su=${encodeURIComponent("Healing Hands Shift Pickup invite")}&body=${encodeURIComponent(inv.body)}">Send invite by email</a><a class="btn ghost" style="font-size:13px" href="mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent("Healing Hands Shift Pickup invite")}&body=${encodeURIComponent(inv.body)}">Use email app instead</a>`:""}
 ${phone?`<a class="btn primary" href="sms:${encodeURIComponent(phone)}?&body=${encodeURIComponent(inv.body)}">Send invite by text</a>`:""}
 <button class="btn ghost" type="button" onclick="navigator.clipboard&&navigator.clipboard.writeText('${inv.code}');this.textContent='Copied \u2713'">Copy code</button>
 <button class="btn ghost" type="button" onclick="${doneOnclick}">Done</button></div>`}
