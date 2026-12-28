@@ -112,15 +112,18 @@ footer{color:var(--muted);font-size:13.5px;padding:26px 0}
 <button class="btn ghost" type="button" id="ownerSetupBack">Back to log in</button></div>
 <p class="msg" id="ownerSetupMsg" role="status"></p></form>
 <form id="resetForm" hidden><h2 id="resetTitle">Forgot password? Reset it</h2>
-<p class="hint">Reset your password on this device. An email reset link needs a shared backend, which is not connected yet — for now this resets the account saved in this browser, then logs you in.</p>
-<label for="rsEmail">Email</label><input id="rsEmail" type="email" required autocomplete="email">
-<label for="rsRole">Account type</label>
-<select id="rsRole"><option value="employee">Employee</option><option value="facility">Facility</option><option value="owner">Owner</option></select>
-<label for="rsPass">New password</label><input id="rsPass" type="password" required autocomplete="new-password">
+<div id="resetRequestStep">
+<p class="hint">Enter your account email and we will email you a reset link. The link works once and expires in 1 hour.</p>
+<label for="rsEmail">Email</label><input id="rsEmail" type="email" autocomplete="email">
+<div class="row"><button class="btn primary" type="submit">Email me a reset link</button>
+<button class="btn ghost" type="button" id="resetBack">Back to log in</button></div></div>
+<div id="resetTokenStep" hidden>
+<p class="hint">Choose a new password for your Healing Hands account.</p>
+<label for="rsPass">New password</label><input id="rsPass" type="password" autocomplete="new-password">
 <p class="hint" id="rsPwHint">Password: 12+ characters with uppercase, lowercase, a number, and a special character.</p>
-<label for="rsConfirm">Confirm new password</label><input id="rsConfirm" type="password" required autocomplete="new-password">
-<div class="row"><button class="btn primary" type="submit">Reset password and log in</button>
-<button class="btn ghost" type="button" id="resetBack">Back to log in</button></div>
+<label for="rsConfirm">Confirm new password</label><input id="rsConfirm" type="password" autocomplete="new-password">
+<div class="row"><button class="btn primary" type="submit">Reset password</button>
+<button class="btn ghost" type="button" id="resetBack2">Back to log in</button></div></div>
 <p class="msg" id="resetMsg" role="status"></p></form>
 <form id="registerForm" hidden><h2 id="regTitle">Register with invite</h2>
 <p class="hint" id="regHint">Enter the one-time invite code the owner sent you. Password: 12+ characters with uppercase, lowercase, a number, and a special character.</p>
@@ -170,6 +173,7 @@ document.querySelectorAll("[data-emp-tab]").forEach(b=>b.setAttribute("aria-sele
 document.querySelectorAll("[data-emp-panel]").forEach(el=>{el.hidden=el.dataset.empPanel!==tab});
 const bar=document.querySelector(".empTabs");if(bar)bar.scrollIntoView({behavior:"smooth",block:"start"})};
 function load(){const blank={users:[],invites:[],shifts:[],session:null,sessionAt:0,lastSeen:0,audit:[]};
+try{if(!localStorage.getItem("hh_backend_only_v1")){const drop=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&(k.includes("hh_shift_pickup")||k==="hh_pay_stubs_outbox"||k==="hh_tax_docs_outbox"||k==="hh_pay_forms_outbox"))drop.push(k)}drop.forEach(k=>localStorage.removeItem(k));localStorage.setItem("hh_backend_only_v1","1");return blank}}catch(e){}
 let cur;try{cur=JSON.parse(localStorage.getItem(DB_KEY))}catch(e){}
 const db=cur&&Array.isArray(cur.users)?{users:cur.users,invites:cur.invites||[],shifts:cur.shifts||[],session:cur.session||null,sessionAt:cur.sessionAt||0,lastSeen:cur.lastSeen||0,audit:Array.isArray(cur.audit)?cur.audit.slice(-500):[]}:blank;
 let merged=false;
@@ -1780,11 +1784,11 @@ const cap=r[0].toUpperCase()+r.slice(1);$("#loginTitle").textContent=cap+" login
 const ownerExists=db.users.some(u=>u.role==="owner");
 $("#loginForm").hidden=false;$("#registerForm").hidden=true;$("#setupForm").hidden=true;$("#ownerSetupForm").hidden=true;$("#resetForm").hidden=true;
 $("#showReset").textContent=r==="owner"?"Forgot owner password? Reset it":"Forgot password? Reset it";
-$("#setupRow").hidden=r!=="employee";
-$("#ownerSetupRow").hidden=!(r==="owner"&&!ownerExists);
-$("#loginHelpHint").textContent=r==="owner"?(ownerExists?"Forgot your owner password? Use \u201CForgot owner password? Reset it\u201D below to reset it on this device and log in.":"No owner account is saved on this device yet. Use \u201CSet up owner account on this device\u201D below to create it and log in.")
-:r==="facility"?"Forgot your facility password? Use \u201CForgot password? Reset it\u201D below to reset it on this device and log in."
-:"Login says no employee account matched? Your account may have been created in another copy or browser, so it is not saved on this device yet.";
+$("#setupRow").hidden=true;
+$("#ownerSetupRow").hidden=true;
+$("#loginHelpHint").textContent=r==="owner"?(ownerExists?"Forgot your owner password? Use \u201CForgot owner password? Reset it\u201D below and we will email you a reset link.":"Log in with your backend owner account. It works on every device.")
+:r==="facility"?"Forgot your facility password? Use \u201CForgot password? Reset it\u201D below and we will email you a reset link."
+:"Log in with your backend account. It works on every device.";
 $("#regTitle").textContent=r==="owner"?(ownerExists?"Owner account already created":"Create owner account"):"Register with invite";
 $("#regSubmit").textContent=r==="owner"?"Create owner account":"Create account";
 $("#inviteField").hidden=r==="owner";$("#titleField").hidden=r!=="employee";
@@ -1801,20 +1805,34 @@ if(!$("#osName").value.trim())$("#osName").value="Derrick Collins";
 if(!$("#osEmail").value.trim())$("#osEmail").value="healinghandstogether@gmail.com";
 $("#osPass").focus()};
 $("#ownerSetupBack").onclick=()=>{$("#ownerSetupForm").hidden=true;$("#loginForm").hidden=false};
-$("#showReset").onclick=()=>{$("#loginForm").hidden=true;$("#registerForm").hidden=true;$("#setupForm").hidden=true;$("#ownerSetupForm").hidden=true;$("#resetForm").hidden=false;
-$("#resetTitle").textContent=role==="owner"?"Forgot owner password? Reset it":"Forgot password? Reset it";
-const em=$("#liEmail").value.trim();$("#rsEmail").value=em||(role==="owner"?"healinghandstogether@gmail.com":"");$("#rsRole").value=role;$("#rsPass").focus()};
+let hhResetToken=null;
+try{hhResetToken=new URLSearchParams(location.search).get("reset")}catch(e){}
+if(hhResetToken){try{history.replaceState(null,"",location.pathname)}catch(e){}}
+function showResetForm(){$("#loginForm").hidden=true;$("#registerForm").hidden=true;$("#setupForm").hidden=true;$("#ownerSetupForm").hidden=true;$("#resetForm").hidden=false;
+$("#resetTitle").textContent=hhResetToken?"Reset your password":role==="owner"?"Forgot owner password? Reset it":"Forgot password? Reset it";
+$("#resetRequestStep").hidden=!!hhResetToken;$("#resetTokenStep").hidden=!hhResetToken;
+const em=$("#liEmail").value.trim();if(em)$("#rsEmail").value=em;else if(role==="owner"&&!$("#rsEmail").value)$("#rsEmail").value="healinghandstogether@gmail.com";
+(hhResetToken?$("#rsPass"):$("#rsEmail")).focus()}
+$("#showReset").onclick=showResetForm;
 $("#resetBack").onclick=()=>{$("#resetForm").hidden=true;$("#loginForm").hidden=false};
+$("#resetBack2").onclick=()=>{hhResetToken=null;$("#resetForm").hidden=true;$("#loginForm").hidden=false};
 $("#rsPass").oninput=e=>{const p=e.target.value;
 $("#rsPwHint").textContent=p?(pwOk(p)?"Password meets the rule \u2713":"Needs 12+ characters, uppercase, lowercase, a number, and a special character."):"Password: 12+ characters with uppercase, lowercase, a number, and a special character."};
 $("#resetForm").onsubmit=async e=>{e.preventDefault();const msg=$("#resetMsg");
-const email=$("#rsEmail").value.trim().toLowerCase(),r=$("#rsRole").value,pw=$("#rsPass").value;
+if(!hhResetToken){const email=$("#rsEmail").value.trim().toLowerCase();
 if(!email){msg.className="msg err";msg.textContent="Enter your email address.";return}
+msg.className="msg";msg.textContent="Sending…";
+try{await hhApi("/auth/reset-request",{method:"POST",body:JSON.stringify({email})})}catch(err){}
+msg.className="msg ok";msg.textContent="If that email has an account, a reset link is on its way. It works once and expires in 1 hour. Check your inbox.";return}
+const pw=$("#rsPass").value;
 if(!pwOk(pw)){msg.className="msg err";msg.textContent="Password needs 12+ characters, uppercase, lowercase, a number, and a special character.";return}
 if(pw!==$("#rsConfirm").value){msg.className="msg err";msg.textContent="The two passwords do not match. Try again.";return}
-const u=db.users.find(x=>(x.email||"").toLowerCase()===email&&x.role===r);
-if(!u){msg.className="msg err";msg.textContent=r==="owner"?"That owner account is not on this device. Go back and use Set up owner account on this device.":r==="employee"?"That account is not on this device. Use Set up my employee account on this device, or register with an invite from the owner.":"That facility account is not on this device. Register with an invite from the owner.";return}
-await setPassword(u,pw);audit("password_reset_device",r);startSession(u);save();render()};
+msg.className="msg";msg.textContent="Resetting…";
+try{await hhApi("/auth/reset",{method:"POST",body:JSON.stringify({token:hhResetToken,newPassword:pw})});
+hhResetToken=null;$("#rsPass").value="";$("#rsConfirm").value="";
+$("#resetForm").hidden=true;$("#loginForm").hidden=false;
+const lm=$("#loginMsg");lm.className="msg ok";lm.textContent="Password reset ✓ Log in with your new password.";$("#liPass").focus();
+}catch(err){msg.className="msg err";msg.textContent=err.message||"That reset link is invalid or expired. Request a new one."}};
 $("#suPass").oninput=e=>{const p=e.target.value;
 $("#suPwHint").textContent=p?(pwOk(p)?"Password meets the rule \u2713":"Needs 12+ characters, uppercase, lowercase, a number, and a special character."):"Password: 12+ characters with uppercase, lowercase, a number, and a special character."};
 $("#osPass").oninput=e=>{const p=e.target.value;
@@ -1842,12 +1860,11 @@ const HH_API="https://healing-hands-api.healinghandstogether.workers.dev";
 async function hhApi(path,opts={}){const t=sessionStorage.getItem("hh_api_token");const r=await fetch(HH_API+path,{...opts,headers:{"Content-Type":"application/json",...(t?{Authorization:"Bearer "+t}:{})}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||("API "+r.status));return d}
 $("#loginForm").onsubmit=async e=>{e.preventDefault();
 const email=$("#liEmail").value.trim().toLowerCase(),pw=$("#liPass").value;
-const u=db.users.find(x=>(x.email||"").toLowerCase()===email&&x.role===role);
 const msg=$("#loginMsg");
 const fails=Number(sessionStorage.getItem("hh_login_fails")||0);
 if(fails>=8){msg.className="msg err";msg.textContent="Too many failed tries in this tab. Close and reopen the page, then try again.";return}
-let user=u;
-if(!user||!await verifyPassword(user,pw)){
+let user=null;
+{
   try{const d=await hhApi("/auth/login",{method:"POST",body:JSON.stringify({email,password:pw})});
     if(d.user.role!==role)throw new Error("role");
     sessionStorage.setItem("hh_api_token",d.token);
@@ -1860,26 +1877,19 @@ startSession(user);audit("login",role);save();render();if(hhToken())hhSyncPull()
 $("#registerForm").onsubmit=async e=>{e.preventDefault();const msg=$("#regMsg");
 const name=$("#rgName").value.trim(),email=$("#rgEmail").value.trim().toLowerCase(),pw=$("#rgPass").value;
 if(!pwOk(pw)){msg.className="msg err";msg.textContent="Password needs 12+ characters, uppercase, lowercase, a number, and a special character.";return}
-if(db.users.some(x=>x.email===email&&x.role===role)){msg.className="msg err";msg.textContent="That email already has a "+role+" account. Log in instead.";return}
-let invite=null;
-if(role==="owner"){if(db.users.some(u=>u.role==="owner")){msg.className="msg err";msg.textContent="The owner account already exists. Log in as owner.";return}}
-else{const c=$("#rgInvite").value.trim().toUpperCase();
-invite=db.invites.find(v=>v.code===c&&v.role===role&&!v.used&&(!v.expiresAt||v.expiresAt>new Date().toISOString())&&(!v.contact||String(v.contact).toLowerCase()===email));
-if(!invite){try{const rawCode=$("#rgInvite").value.trim();
+if(role==="owner"){msg.className="msg err";msg.textContent="The owner account already exists on the backend. Log in as owner.";return}
+try{const rawCode=$("#rgInvite").value.trim();
 await hhApi("/auth/register",{method:"POST",body:JSON.stringify({email,password:pw,name,inviteCode:rawCode})});
 const d=await hhApi("/auth/login",{method:"POST",body:JSON.stringify({email,password:pw})});
 sessionStorage.setItem("hh_api_token",d.token);
 const nu={id:d.user.id,email:d.user.email,role:d.user.role,name:d.user.name,title:d.user.title,workerType:d.user.workerType,hireDate:d.user.hireDate,api:true,profile:blankProfile()};
-db.users.push(nu);startSession(nu);save();render();hhSyncPull().then(()=>render());return}catch(e){}
-audit("invite_rejected",role);save();msg.className="msg err";msg.textContent="That invite code is not valid, has expired, or was issued to a different email for "+role+" registration.";return}}
-const u={id:uid(),role,name,email,title:role==="employee"?$("#rgTitle2").value:"",profile:blankProfile()};await setPassword(u,pw);
-if(role==="employee"&&invite&&invite.workerType)u.profile.pay.workerType=normWorkerType(invite.workerType);
-db.users.push(u);if(invite)invite.used=true;startSession(u);save();render()};
+db.users.push(nu);startSession(nu);save();render();hhSyncPull().then(()=>render());return}
+catch(err){audit("invite_rejected",role);save();msg.className="msg err";msg.textContent="That invite code is not valid, has expired, or was issued to a different email for "+role+" registration.";return}};
 $("#logoutBtn").onclick=()=>{if(hhToken()){hhApi("/auth/logout",{method:"POST",body:"{}"}).catch(()=>{});try{sessionStorage.removeItem("hh_api_token")}catch(e){}}endSession("manual");render()};
 function render(){if(sessionExpired())endSession("timeout");mergePayStubsOutbox();mergeTaxDocsOutbox();const u=me();
 $("#authCard").hidden=!!u;$("#app").hidden=!u;
 if(!u){$("#loginForm").hidden=false;$("#registerForm").hidden=true;$("#setupForm").hidden=true;$("#ownerSetupForm").hidden=true;$("#resetForm").hidden=true;setRole(role);return}
-$("#whoPill").textContent=u.role[0].toUpperCase()+u.role.slice(1)+" · "+u.name;
+$("#whoPill").textContent=u.role[0].toUpperCase()+u.role.slice(1)+" · "+u.name+" · Backend";
 $("#employeeApp").hidden=u.role!=="employee";
 $("#facilityApp").hidden=u.role!=="facility";
 $("#ownerApp").hidden=u.role!=="owner";
@@ -1981,7 +1991,7 @@ async function hhSyncPush(){if(!hhToken()||hhSyncing)return;const u=me();if(!u||
 const hhOrigSave=save;
 save=function(){hhOrigSave();if(hhToken()&&!hhSyncing){clearTimeout(hhPushTimer);
   hhPushTimer=setTimeout(()=>hhSyncPush(),1500)}};
-setRole("employee");render();
+setRole("employee");render();if(hhResetToken&&!me())showResetForm();
 if(hhToken()&&me())hhSyncPull().then(()=>render());
 </script>
 </body></html>
