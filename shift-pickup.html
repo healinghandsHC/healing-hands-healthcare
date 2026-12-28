@@ -42,9 +42,10 @@ input:focus,select:focus,textarea:focus{outline:3px solid #bdeee4;border-color:v
 code{background:#eef8f5;padding:3px 8px;border-radius:8px;font-weight:800}
 .bar{height:14px;background:#e6f4f1;border-radius:999px;overflow:hidden;margin:10px 0}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--green),var(--blue));border-radius:999px}
-dialog{border:0;border-radius:22px;padding:0;max-width:min(600px,94vw);width:600px;box-shadow:var(--shadow);color:var(--ink)}
-dialog::backdrop{background:rgba(7,59,92,.45)}
-.dlg{padding:28px;background:linear-gradient(180deg,#f2fffb,#fff);max-height:88vh;overflow:auto}
+.overlay{position:fixed;inset:0;background:rgba(7,59,92,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px}
+.dlg{padding:28px;background:linear-gradient(180deg,#f2fffb,#fff);max-height:88vh;overflow:auto;width:min(600px,94vw);border-radius:22px;box-shadow:var(--shadow);color:var(--ink)}
+.inviteBox{border:2px solid var(--teal);background:linear-gradient(180deg,#f2fffb,#fff)}
+.inviteBox h3{font-size:22px}
 .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:14px}
 .kv div{background:#fbfffe;border:1px solid var(--line);border-radius:14px;padding:13px}
 .kv b{display:block;color:var(--navy);font-size:13px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
@@ -89,7 +90,7 @@ footer{color:var(--muted);font-size:13.5px;padding:26px 0}
 <div id="facilityApp" hidden></div>
 <div id="ownerApp" hidden></div>
 </div>
-<dialog id="modal"><div class="dlg" id="modalBody"></div></dialog>
+<div id="modal" class="overlay" hidden role="dialog" aria-modal="true"><div class="dlg" id="modalBody"></div></div>
 <footer>Healing Hands Healthcare · Shift Pickup is invite-only. Questions: contact the owner.</footer>
 </div>
 <script>
@@ -119,9 +120,11 @@ const MODULES=[
 const DOCS=["BLS","ACLS","PALS","CPI","TB test","Physical exam","Immunization records","Influenza (flu)","Hepatitis B","MMR","Varicella (chickenpox)","COVID-19","Other certification"];
 const SKILLS={"Registered Nurse (RN)":["Medication administration","IV therapy","Patient assessment","Wound care","Behavioral health / de-escalation","Telemetry / EKG","Documentation (EHR)","Infection control"],"Certified Nursing Assistant (CNA)":["ADL assistance","Vital signs","Safe transfers / lifts","Behavioral health support","Infection control","Documentation","Fall prevention","Nutrition / feeding assistance"],"Respiratory Therapist":["Ventilator management","Oxygen therapy","ABG interpretation","Airway suctioning","Nebulizer treatments","CPR / airway assist","Pulmonary assessment","Documentation (EHR)"],"Physical Therapist":["Gait training","Therapeutic exercise","Manual therapy","Patient assessment","Fall prevention","Modalities","Documentation (EHR)","Discharge planning"]};
 const STATES=["AL","AK","AZ","AR","CA","CO","CT","DE","DC","FL","GA","HI","ID","IL","IN","IA","KS","KY","LA","ME","MD","MA","MI","MN","MS","MO","MT","NE","NV","NH","NJ","NM","NY","NC","ND","OH","OK","OR","PA","RI","SC","SD","TN","TX","UT","VT","VA","WA","WV","WI","WY"];
-function openModal(html){$("#modalBody").innerHTML=html;const d=$("#modal");if(!d.open)d.showModal()}
-function closeModal(){$("#modal").close()}
+function openModal(html){$("#modalBody").innerHTML=html;$("#modal").hidden=false}
+function closeModal(){$("#modal").hidden=true;$("#modalBody").innerHTML=""}
 window.closeModal=closeModal;
+$("#modal").addEventListener("click",e=>{if(e.target.id==="modal")closeModal()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#modal").hidden)closeModal()});
 function profilePct(u){const p=u.profile||blankProfile();let done=0,total=0;
 ["dob","ssnLast4","phone","address","city","state","zip"].forEach(k=>{total++;if(p[k])done++});
 total++;if(p.licenses.length)done++;
@@ -308,6 +311,21 @@ $("#ownerApp").innerHTML=`
 <button class="btn primary" onclick="invitePop('facility')">Invite facility</button>
 <a class="btn ghost" href="https://healing-hands-payroll.pages.dev" target="_blank" rel="noopener">Open Healing Hands Payroll</a></div>
 <p class="hint">Payroll is owner-only — it appears only inside your owner access, never on the public site.</p>
+<div class="grid" style="margin-top:18px">
+<form id="inlineInviteEmployee" class="item inviteBox"><h3>Invite employee</h3>
+<p class="hint">Type the employee's name and email address (or phone number), then tap Generate &amp; send. A one-time code is created automatically.</p>
+<label for="iiEmpName">Employee name</label><input id="iiEmpName" required autocomplete="off">
+<label for="iiEmpEmail">Email address</label><input id="iiEmpEmail" type="email" autocomplete="off">
+<label for="iiEmpPhone">Or phone number (for text invite)</label><input id="iiEmpPhone" type="tel" autocomplete="off">
+<div class="row"><button class="btn primary" type="submit">Generate &amp; send</button></div>
+<p class="msg" id="iiEmpMsg" role="status"></p><div id="iiEmpResult"></div></form>
+<form id="inlineInviteFacility" class="item inviteBox"><h3>Invite facility</h3>
+<p class="hint">Type the facility/contact name and email address, then tap Generate &amp; send. A one-time code is created automatically.</p>
+<label for="iiFacName">Facility / contact name</label><input id="iiFacName" required autocomplete="off">
+<label for="iiFacEmail">Email address</label><input id="iiFacEmail" type="email" required autocomplete="off">
+<div class="row"><button class="btn primary" type="submit">Generate &amp; send</button></div>
+<p class="msg" id="iiFacMsg" role="status"></p><div id="iiFacResult"></div></form>
+</div>
 <h3 style="margin-top:20px">Invites</h3><div class="grid">
 ${db.invites.length?db.invites.map(v=>`<div class="item"><h3>${esc(v.name||v.role)}</h3>
 <p class="hint">${esc(v.role)} invite · ${esc(v.contact)}<br>Code <code>${esc(v.code)}</code></p>
@@ -321,11 +339,25 @@ ${facs.length?facs.map(f=>`<div class="item"><h3>${esc(f.name)}</h3><p class="hi
 <section class="card"><h2>Post a shift</h2>${postShiftForm("own")}</section>
 <section class="card"><h2>All shifts</h2><div class="grid">
 ${db.shifts.length?db.shifts.map(s=>shiftCard(s,null)).join(""):'<p class="hint">No shifts posted yet.</p>'}</div></section>`;
-wirePost("own")}
+wirePost("own");wireInlineInvites()}
 window.ownerUnlock=function(id,i){const e=db.users.find(x=>x.id===id);if(e&&e.profile.training[i]){e.profile.training[i].locked=false;e.profile.training[i].attempts=0;save();render()}};
+function createInvite(kind,name,email,phone){
+const c=mkCode();db.invites.unshift({id:uid(),role:kind,name,contact:email||phone,code:c,used:false});save();
+const link=location.origin+location.pathname;
+const body=`Hello ${name}, you are invited to Healing Hands Healthcare Shift Pickup. Go to ${link}, tap ${kind==="employee"?"Employee":"Facility"}, choose Register with invite, and enter your one-time code: ${c}`;
+return{code:c,body}}
+function inviteResultHTML(kind,name,email,phone,inv,doneOnclick){
+return `<h3 style="margin-top:16px">Invite ready for ${esc(name)}</h3>
+<p>One-time ${kind} code: <code>${inv.code}</code></p>
+<p class="hint">Tap Send to open your ${email?"email":"messages"} app with the invite already written, then tap send there. Copy is a backup.</p>
+<div class="row">
+${email?`<a class="btn primary" href="mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent("Healing Hands Shift Pickup invite")}&body=${encodeURIComponent(inv.body)}">Send invite by email</a>`:""}
+${phone?`<a class="btn primary" href="sms:${encodeURIComponent(phone)}?&body=${encodeURIComponent(inv.body)}">Send invite by text</a>`:""}
+<button class="btn ghost" type="button" onclick="navigator.clipboard&&navigator.clipboard.writeText('${inv.code}');this.textContent='Copied \u2713'">Copy code</button>
+<button class="btn ghost" type="button" onclick="${doneOnclick}">Done</button></div>`}
 window.invitePop=function(kind){const isEmp=kind==="employee";
 openModal(`<h2>Invite ${kind}</h2>
-<p class="hint">Enter ${isEmp?"the employee":"the facility/contact"} details — a one-time code is generated automatically, then send it by email${isEmp?" or text":""}.</p>
+<p class="hint">Enter ${isEmp?"the employee":"the facility/contact"} details \u2014 a one-time code is generated automatically, then send it by email${isEmp?" or text":""}.</p>
 <form id="invForm"><label>${isEmp?"Employee":"Facility / contact"} name</label><input id="invName" required>
 <label>Email address</label><input id="invEmail" type="email" ${isEmp?"":"required"}>
 ${isEmp?'<label>Or phone number (for text invite)</label><input id="invPhone" type="tel">':""}
@@ -336,17 +368,26 @@ $("#invForm").onsubmit=e=>{e.preventDefault();
 const name=$("#invName").value.trim(),email=$("#invEmail").value.trim();
 const phone=isEmp?$("#invPhone").value.trim():"";
 if(!email&&!phone){$("#invMsg").className="msg err";$("#invMsg").textContent="Enter an email address"+(isEmp?" or phone number":"")+".";return}
-const c=mkCode();db.invites.unshift({id:uid(),role:kind,name,contact:email||phone,code:c,used:false});save();
-const link=location.origin+location.pathname;
-const body=`Hello ${name}, you are invited to Healing Hands Healthcare Shift Pickup. Go to ${link}, tap ${isEmp?"Employee":"Facility"}, choose Register with invite, and enter your one-time code: ${c}`;
-openModal(`<h2>Invite ready for ${esc(name)}</h2>
-<p>One-time ${kind} code: <code>${c}</code></p>
-<p class="hint">Tap Send to open your ${email?"email":"messages"} app with the invite already written, then tap send there. Copy is a backup.</p>
-<div class="row">
-${email?`<a class="btn primary" href="mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent("Healing Hands Shift Pickup invite")}&body=${encodeURIComponent(body)}">Send invite by email</a>`:""}
-${phone?`<a class="btn primary" href="sms:${encodeURIComponent(phone)}?&body=${encodeURIComponent(body)}">Send invite by text</a>`:""}
-<button class="btn ghost" onclick="navigator.clipboard&&navigator.clipboard.writeText('${c}');this.textContent='Copied ✓'">Copy code</button>
-<button class="btn ghost" onclick="closeModal();render()">Done</button></div>`)}};
+const inv=createInvite(kind,name,email,phone);
+openModal(inviteResultHTML(kind,name,email,phone,inv,"closeModal();render()"))}};
+function wireInlineInvites(){
+const emp=$("#inlineInviteEmployee"),fac=$("#inlineInviteFacility");
+if(emp)emp.onsubmit=e=>{e.preventDefault();
+const name=$("#iiEmpName").value.trim(),email=$("#iiEmpEmail").value.trim(),phone=$("#iiEmpPhone").value.trim();
+const msg=$("#iiEmpMsg");
+if(!name){msg.className="msg err";msg.textContent="Enter the employee name.";return}
+if(!email&&!phone){msg.className="msg err";msg.textContent="Enter an email address or phone number.";return}
+const inv=createInvite("employee",name,email,phone);
+msg.className="msg ok";msg.textContent="Invite created for "+name+". Tap Send below.";
+$("#iiEmpResult").innerHTML=inviteResultHTML("employee",name,email,phone,inv,"render()")};
+if(fac)fac.onsubmit=e=>{e.preventDefault();
+const name=$("#iiFacName").value.trim(),email=$("#iiFacEmail").value.trim();
+const msg=$("#iiFacMsg");
+if(!name){msg.className="msg err";msg.textContent="Enter the facility/contact name.";return}
+if(!email){msg.className="msg err";msg.textContent="Enter an email address.";return}
+const inv=createInvite("facility",name,email,"");
+msg.className="msg ok";msg.textContent="Invite created for "+name+". Tap Send below.";
+$("#iiFacResult").innerHTML=inviteResultHTML("facility",name,email,"",inv,"render()")}}
 function setRole(r){role=r;$$(".tab").forEach(t=>t.setAttribute("aria-selected",t.dataset.role===r?"true":"false"));
 const cap=r[0].toUpperCase()+r.slice(1);$("#loginTitle").textContent=cap+" login";
 const ownerExists=db.users.some(u=>u.role==="owner");
