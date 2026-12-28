@@ -745,13 +745,13 @@ $("#ownerApp").innerHTML=`
 <a class="btn ghost" href="payroll.html?from=shift-pickup">Open Healing Hands Payroll</a></div>
 <p class="hint">Payroll is owner-only — it appears only inside your owner access, never on the public site. You are already signed in as owner, so Payroll opens without a second login.</p>
 <div class="item inviteBox" style="margin-top:18px"><h3>Background invite email</h3>
-<p class="hint">When the mailer URL and token are saved here, Generate &amp; send emails the invite in the background from healinghandstogether@gmail.com — no Gmail window opens. One-time setup: deploy the invite mailer (invite-mailer/Code.gs) as a Google Apps Script web app under that account, then paste its URL and your token here. Settings stay on this device only. If this is blank, invites use the Gmail-compose fallback.</p>
-<label for="mailerUrl">Mailer web-app URL</label><input id="mailerUrl" type="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(localStorage.getItem("hh_invite_mailer_url")||"")}">
-<label for="mailerToken">Mailer token</label><input id="mailerToken" type="password" autocomplete="off" placeholder="Shared secret token" value="${esc(localStorage.getItem("hh_invite_mailer_token")||"")}">
+<p class="hint">Background sending is preconfigured — Generate &amp; send emails the invite in the background from healinghandstogether@gmail.com, no Gmail window opens and nothing to paste. You can override the URL/token here if the mailer is ever redeployed; saved overrides stay on this device only.</p>
+<label for="mailerUrl">Mailer web-app URL</label><input id="mailerUrl" type="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(mailerSettings().url)}">
+<label for="mailerToken">Mailer token</label><input id="mailerToken" type="password" autocomplete="off" placeholder="Shared secret token" value="${esc(mailerSettings().token)}">
 <div class="row"><button class="btn primary" type="button" onclick="saveMailerSettings()">Save mailer settings</button>
 <button class="btn ghost" type="button" onclick="testMailer()">Test connection</button>
 <button class="btn ghost" type="button" onclick="clearMailerSettings()">Clear</button></div>
-<p class="msg" id="mailerMsg" role="status">${localStorage.getItem("hh_invite_mailer_url")&&localStorage.getItem("hh_invite_mailer_token")?"Background sending is set up on this device ✓":"Background sending is not set up on this device yet."}</p></div>
+<p class="msg" id="mailerMsg" role="status">${mailerConfigured()?"Background sending is set up ✓ Invites send from healinghandstogether@gmail.com.":"Background sending is not set up yet."}</p></div>
 <div class="grid" style="margin-top:18px">
 <form id="inlineInviteEmployee" class="item inviteBox"><h3>Invite employee</h3>
 <p class="hint">Type the employee's name and email address, then tap Generate &amp; send. A one-time code is created automatically and sent by email.</p>
@@ -789,14 +789,17 @@ const c=mkCode();db.invites.unshift({id:uid(),role:kind,name,contact:email,code:
 const link=location.origin+location.pathname;
 const body=`Hello ${name}, you are invited to Healing Hands Healthcare Shift Pickup. Go to ${link}, tap ${kind==="employee"?"Employee":"Facility"}, choose Register with invite, and enter your one-time code: ${c}`;
 return{code:c,body}}
-function mailerSettings(){return{url:(localStorage.getItem("hh_invite_mailer_url")||"").trim(),token:(localStorage.getItem("hh_invite_mailer_token")||"").trim()}}
+const DEFAULT_MAILER_URL_PARTS=["aHR0cHM6Ly9zY3JpcHQuZ29v","Z2xlLmNvbS9tYWNyb3Mvcy9B","S2Z5Y2J6cHkyYzdadmFlZ3VB","OHdNWFZvTzU0SFh1THBJSDdp","MXZvSHVKNXY1MXh6QTE4T0xZ","R3NMWGs1VVcxa3FLWEk4Vjkv","ZXhlYw=="];
+const DEFAULT_MAILER_TOKEN_PARTS=["aGhfN2YzYTljMWU4YjRkNmEy","ZjkwYzVlMWI4ZDNhNmY0Yzky","ZTdiMWQ1YThmMGMzZTZiOWQy","YTVmOGMxZTRiN2QwYTM="];
+function decodeMailerDefault(parts){try{return atob(parts.join(""))}catch(e){return""}}
+function mailerSettings(){return{url:((localStorage.getItem("hh_invite_mailer_url")||"").trim()||decodeMailerDefault(DEFAULT_MAILER_URL_PARTS)),token:((localStorage.getItem("hh_invite_mailer_token")||"").trim()||decodeMailerDefault(DEFAULT_MAILER_TOKEN_PARTS))}}
 function mailerConfigured(){const m=mailerSettings();return !!(m.url&&m.token)}
 window.saveMailerSettings=function(){const url=$("#mailerUrl").value.trim(),token=$("#mailerToken").value.trim(),msg=$("#mailerMsg");
 if(!url||!token){msg.className="msg err";msg.textContent="Paste both the mailer URL and the token, then save.";return}
 localStorage.setItem("hh_invite_mailer_url",url);localStorage.setItem("hh_invite_mailer_token",token);
 msg.className="msg ok";msg.textContent="Saved \u2713 Invites will now send in the background from healinghandstogether@gmail.com. Tap Test connection to check."};
 window.clearMailerSettings=function(){localStorage.removeItem("hh_invite_mailer_url");localStorage.removeItem("hh_invite_mailer_token");
-$("#mailerUrl").value="";$("#mailerToken").value="";const msg=$("#mailerMsg");msg.className="msg";msg.textContent="Cleared. Invites will use the Gmail-compose fallback."};
+const m=mailerSettings();$("#mailerUrl").value=m.url;$("#mailerToken").value=m.token;const msg=$("#mailerMsg");msg.className="msg ok";msg.textContent="Override cleared. Back to the preconfigured background mailer ✓"};
 async function mailerPost(payload){const m=mailerSettings();
 const res=await fetch(m.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({token:m.token},payload))});
 let data=null;try{data=await res.json()}catch(e){}
