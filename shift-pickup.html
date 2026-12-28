@@ -156,7 +156,7 @@ function mkCode(){return "HH-"+Array.from({length:6},()=>"ABCDEFGHJKMNPQRSTUVWXY
 async function hash(pw,salt){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(salt+":"+pw));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 function pwOk(p){return p.length>=12&&/[A-Z]/.test(p)&&/[a-z]/.test(p)&&/\d/.test(p)&&/[^A-Za-z0-9]/.test(p)}
 function me(){return db.users.find(u=>u.id===db.session)||null}
-function blankProfile(){return{dob:"",ssnLast4:"",phone:"",address:"",city:"",state:"",zip:"",licenses:[],docs:{},training:{},skills:{},accepted:[],idPath:"",identityDocs:{}}}
+function blankProfile(){return{dob:"",ssnLast4:"",phone:"",address:"",city:"",state:"",zip:"",licenses:[],docs:{},training:{},skills:{},accepted:[],idPath:"",identityDocs:{},extraImmunizations:[]}}
 const MODULES=[
 ["Bloodborne Pathogens (OSHA)","13 min","Treat all blood and body fluids as infectious. Use gloves and other PPE, never recap needles by hand, dispose of sharps in puncture-resistant containers, and wash hands after glove removal. Report every exposure immediately for evaluation and follow-up.",["Use PPE and treat all blood/body fluids as infectious","Never recap needles by hand","Sharps go in puncture-resistant containers","Wash hands after glove removal","Report every exposure immediately"]],
 ["Infection Control & Hand Hygiene","12 min","Hand hygiene is the single most effective infection-prevention step: before and after patient contact, after body-fluid exposure, and after touching surroundings. Use standard precautions with every patient and transmission-based precautions (contact, droplet, airborne) as ordered.",["Hand hygiene before and after patient contact","Standard precautions with every patient","Contact/droplet/airborne precautions as ordered","Hand hygiene after body-fluid exposure","Hand hygiene after touching surroundings"]],
@@ -168,6 +168,21 @@ const MODULES=[
 ["OSHA Safety in Healthcare","13 min","Use safe patient handling and lift equipment, guard against slips/trips/falls, follow lockout/tagout, report hazards and injuries promptly, and complete required safety training on time.",["Use safe patient handling equipment","Prevent slips, trips, and falls","Follow lockout/tagout","Report hazards and injuries promptly","Complete safety training on time"]],
 ["Cultural Competency in Patient Care","11 min","Provide respectful, person-centered care across cultures, languages, faiths, and identities. Use qualified interpreters, ask about preferences and beliefs, and never let bias affect assessment or treatment.",["Respectful, person-centered care","Use qualified interpreters","Ask about preferences and beliefs","Care across cultures, faiths, identities","Never let bias affect treatment"]]];
 const DOCS=["BLS","ACLS","PALS","CPI","TB test","Physical exam","Immunization records","Influenza (flu)","Tdap","Hepatitis A","Hepatitis B","HPV","MMR","Varicella (chickenpox)","COVID-19","Vaccinia (monkeypox)","Other certification"];
+const REQUIRED_DOCS=["BLS","ACLS","PALS","CPI","TB test","Physical exam","Influenza (flu)","Tdap","Hepatitis B","MMR","Varicella (chickenpox)"];
+const OPTIONAL_DOCS=["Hepatitis A","HPV","COVID-19","Vaccinia (monkeypox)","Other certification"];
+const IMMUNIZATION_RULES=[["MMR",/\bmmr\b|measles|mumps|rubella/],["Hepatitis B",/hep\s*b|hepatitis\s*b/],["Varicella (chickenpox)",/varicella|chicken\s*pox/],["Influenza (flu)",/influenza|\bflu\b/],["Tdap",/tdap/],["COVID-19",/covid|sars[- ]?cov/],["TB test",/\btb\b|t[- ]?spot|quantiferon|tuberculosis/],["Hepatitis A",/hep\s*a|hepatitis\s*a/],["HPV",/\bhpv\b|papilloma/],["Vaccinia (monkeypox)",/vaccinia|monkey\s*pox|\bmpox\b/],["Physical exam",/physical/]];
+function categorizeImmunizationFile(name){const n=String(name||"").toLowerCase().replace(/[-_]+/g," ");
+for(const [cat,re] of IMMUNIZATION_RULES){if(re.test(n))return cat}return null}
+function applyImmunizationFiles(u,files){u.profile=u.profile||blankProfile();const p=u.profile;
+p.docs=p.docs||{};p.extraImmunizations=p.extraImmunizations||[];
+const today=new Date().toLocaleDateString();const results=[];
+Array.from(files||[]).forEach(f=>{const name=typeof f==="string"?f:f.name;const cat=categorizeImmunizationFile(name);
+if(cat){const prev=p.docs[cat]||{};p.docs[cat]={name,uploaded:today,expiry:prev.expiry||""};
+results.push({file:name,category:cat})}
+else{if(!p.extraImmunizations.some(x=>x.name===name))
+p.extraImmunizations.push({name,uploaded:today,category:"Extra immunization record"});
+results.push({file:name,category:"Extra immunization record"})}});
+return results}
 const ID_DOCS={passport:{label:"Passport",expiry:true},passportCard:{label:"Passport card",expiry:true},driversLicense:{label:"Driver's license / state ID",expiry:true},ssnCard:{label:"Social Security card",expiry:false}};
 function idDocValid(d){if(!d)return false;if(!d.expiry)return true;return d.expiry>=new Date().toISOString().slice(0,10)}
 function idStatus(u){const p=(u&&u.profile)||{};const d=p.identityDocs||{};
@@ -192,7 +207,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#modal").hidden
 function profilePct(u){const p=u.profile||blankProfile();let done=0,total=0;
 ["dob","ssnLast4","phone","address","city","state","zip"].forEach(k=>{total++;if(p[k])done++});
 total++;if(p.licenses.length)done++;
-DOCS.forEach(d=>{total++;if(p.docs[d])done++});
+REQUIRED_DOCS.forEach(d=>{total++;if(p.docs[d])done++});
 total++;if(idStatus(u).complete)done++;
 MODULES.forEach((m,i)=>{total++;if(p.training[i]&&p.training[i].passed)done++});
 (SKILLS[u.title]||[]).forEach(s=>{total++;if(p.skills[s])done++});
@@ -248,14 +263,14 @@ p.idPath="passport";changed=true}
 if(changed)save()}
 function renderEmployee(u){seedDerrick(u);u.profile=u.profile||blankProfile();const p=u.profile,pct=profilePct(u);
 const passed=MODULES.filter((m,i)=>p.training[i]&&p.training[i].passed).length;
-const docsOn=DOCS.filter(d=>p.docs[d]).length;
+const docsOn=REQUIRED_DOCS.filter(d=>p.docs[d]).length;
 $("#employeeApp").innerHTML=`
 <section class="card"><h2>What's on file for you</h2>
 <p class="hint">Welcome, ${esc(u.name)} · ${esc(u.title)}</p>
 <div class="bar"><i style="width:${pct}%"></i></div>
 <p><span class="pill ${pct===100?"":"warn"}">Profile ${pct}%${pct===100?" — complete ✓":""}</span>
 <span class="pill">${passed} of 9 e-learning modules complete</span>
-<span class="pill">${docsOn} of ${DOCS.length} documents on file</span>
+<span class="pill">${docsOn} of ${REQUIRED_DOCS.length} required documents on file</span>
 <span class="pill">${p.licenses.length} license(s) on file</span>
 <span class="pill ${idStatus(u).complete?"":"warn"}">Identity documents (I-9): ${idStatus(u).complete?"Complete ✓":"Incomplete"}</span></p>
 <div class="kv">
@@ -292,11 +307,17 @@ $("#employeeApp").innerHTML=`
 <div class="row"><button class="btn primary" type="submit">Add license</button></div></form></section>
 
 <section class="card"><h2>Documents &amp; credentialing uploads</h2>
-<p class="hint">Tap Upload on a record — the pop-up is already labeled for that record. Expiring records need an expiration date.</p>
-<div class="grid">${DOCS.map(d=>{const f=p.docs[d];return `<div class="item"><h3>${esc(d)}</h3>
+<p class="hint">Required records below count toward your profile. Tap Upload on a record — the pop-up is already labeled for that record. Expiring records need an expiration date.</p>
+<div class="grid">${REQUIRED_DOCS.map(d=>{const f=p.docs[d];return `<div class="item"><h3>${esc(d)}</h3>
 ${f?`<p class="hint">${esc(f.name)}<br>Uploaded ${esc(f.uploaded)}${f.expiry?"<br>Expires "+esc(f.expiry):""}</p><span class="pill">On file ✓</span>`
 :'<p class="hint">Not on file</p><span class="pill warn">Missing</span>'}
-<div class="row"><button class="btn ${f?"ghost":"primary"} small" onclick="uploadDoc('${esc(d)}')">${f?"Replace":"Upload"} ${esc(d)}</button></div></div>`}).join("")}</div></section>
+<div class="row"><button class="btn ${f?"ghost":"primary"} small" onclick="uploadDoc('${esc(d)}')">${f?"Replace":"Upload"} ${esc(d)}</button></div></div>`}).join("")}</div>
+<h3 style="margin-top:22px">Immunization records</h3>
+<p class="hint">Upload all of your immunization files at once. Each file is automatically categorized — for now, auto-categorized from the file name — and filed under the matching record above (for example, a chickenpox file goes to Varicella). Extra immunizations are added below only when you upload them; they are optional and never count against your profile.</p>
+<div class="row"><button class="btn primary" onclick="uploadImmunizationRecord()">Upload immunization record</button></div>
+${(()=>{const extras=[...OPTIONAL_DOCS.filter(d=>p.docs[d]).map(d=>({title:d,f:p.docs[d]})),...(p.docs["Immunization records"]?[{title:"Immunization records",f:p.docs["Immunization records"]}]:[]),...(p.extraImmunizations||[]).map(x=>({title:x.category||"Extra immunization record",f:x}))];
+return extras.length?`<div class="grid" style="margin-top:14px">${extras.map(({title,f})=>`<div class="item"><h3>${esc(title)}</h3><p class="hint">${esc(f.name)}<br>Uploaded ${esc(f.uploaded)}${f.expiry?"<br>Expires "+esc(f.expiry):""}</p><span class="pill">On file ✓</span></div>`).join("")}</div>`:""})()}
+</section>
 
 
 <section class="card"><h2>Identity documents (I-9)</h2>
@@ -356,6 +377,18 @@ window.uploadDoc=function(doc){openModal(`<h2>Upload ${esc(doc)}</h2>
 $("#upForm").onsubmit=e=>{e.preventDefault();const f=$("#upFile").files[0];if(!f)return;
 me().profile.docs[doc]={name:f.name,uploaded:new Date().toLocaleDateString(),expiry:$("#upExp").value};
 save();closeModal();render()}};
+window.uploadImmunizationRecord=function(){openModal(`<h2>Upload immunization record</h2>
+<p class="hint">Choose one or more immunization files. Each file is automatically categorized — for now, auto-categorized from the file name — and filed under the matching record. Anything extra is added as an extra immunization record.</p>
+<form id="immForm"><label>Immunization files</label><input type="file" id="immFiles" accept=".pdf,image/*" multiple required>
+<div class="row"><button class="btn primary" type="submit">Upload immunization record</button>
+<button class="btn ghost" type="button" onclick="closeModal()">Cancel</button></div>
+<p class="msg" id="immMsg"></p></form>`);
+$("#immForm").onsubmit=e=>{e.preventDefault();const files=$("#immFiles").files;
+if(!files||!files.length)return;const results=applyImmunizationFiles(me(),files);save();
+openModal(`<h2>Immunization records filed</h2>
+<p class="hint">Auto-categorized from the file name for now:</p>
+${results.map(r=>`<p class="hint"><b>${esc(r.file)}</b> → ${esc(r.category)} · On file ✓</p>`).join("")}
+<div class="row"><button class="btn primary" onclick="closeModal();render()">Done</button></div>`)}};
 window.setIdPath=function(path){const u=me();u.profile=u.profile||blankProfile();
 u.profile.idPath=path;u.profile.identityDocs=u.profile.identityDocs||{};save();render()};
 window.uploadIdDoc=function(key){const meta=ID_DOCS[key];if(!meta)return;
