@@ -1,0 +1,1859 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#00a99d">
+<link rel="icon" href="data:,">
+<title>Healing Hands Payroll</title>
+<style>
+:root{
+  --bg:#eef8f5; --surface:#fbfffe; --surface2:#f2fffb; --ink:#0b2a3a; --muted:#52707e;
+  --line:#d7ecec; --navy:#073b5c; --blue:#1479e6; --blue-soft:#e1f0ff;
+  --teal:#00a99d; --emerald:#12b76a;
+  --green:#087a4b; --green-soft:#e2f7ef; --amber:#8a5a00; --amber-soft:#fff3d6;
+  --red:#b42318; --shadow:0 10px 30px rgba(0,169,157,.16); --radius:16px;
+}
+/* Bright Healing Hands scheme in both modes — no dark palette. */
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:radial-gradient(900px 480px at 85% -5%,#c9f5e3,transparent 60%),radial-gradient(800px 460px at -10% 10%,#cfeaff,transparent 55%),linear-gradient(180deg,#f7fffc,var(--bg));background-attachment:fixed;color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;cursor:pointer}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 60px}
+@media(min-width:760px){.wrap{padding:30px 28px 70px}}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--green);margin:0 0 8px}
+h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(30px,5.4vw,48px);line-height:1.04;margin:0 0 10px;font-weight:800;letter-spacing:-.02em;color:var(--navy)}
+.lede{color:var(--muted);font-size:16.5px;line-height:1.55;max-width:760px;margin:0}
+.saved{margin-top:14px;display:inline-flex;gap:8px;align-items:center;background:var(--green-soft);color:var(--green);
+  font-weight:700;font-size:13.5px;border-radius:999px;padding:7px 14px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 18px;position:sticky;top:0;z-index:10;
+  background:rgba(238,248,245,.92);backdrop-filter:blur(6px);padding:10px 0}
+.tab{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:10px 18px;font-weight:800;color:var(--navy)}
+.tab[aria-selected="true"]{background:linear-gradient(120deg,var(--teal),var(--blue));color:#fff;border-color:transparent}
+.view{display:none}.view.active{display:block}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;margin-bottom:18px}
+.card h2{font-family:Georgia,"Times New Roman",serif;font-size:21px;margin:0 0 4px;color:var(--navy);font-weight:800}
+.card h3{font-size:16px;margin:18px 0 8px;color:var(--navy)}
+.hint{color:var(--muted);font-size:14px;line-height:1.55;margin:0 0 16px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.fields>*{min-width:0}.fields .full{grid-column:1/-1}
+@media(min-width:900px){.fields.four{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:520px){.card{padding:16px}}
+label{display:block;font-size:13px;font-weight:700;color:var(--muted)}
+input,select{width:100%;min-width:0;margin-top:6px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;
+  background:var(--surface2);font-size:16px;outline:none;min-height:44px}
+input:focus,select:focus{border-color:var(--teal);box-shadow:0 0 0 3px #bdeee4}
+.summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:18px}
+@media(min-width:900px){.summary{grid-template-columns:repeat(4,1fr)}}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow);min-width:0}
+.stat .label{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.stat .value{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:clamp(21px,3.2vw,29px);font-weight:600;margin-top:6px;color:var(--navy)}
+.stat .sub{font-size:13px;color:var(--muted);margin-top:4px;line-height:1.4}
+.stat.hero{background:linear-gradient(130deg,var(--navy),var(--teal) 75%,var(--emerald));border-color:transparent}
+.stat.hero .label,.stat.hero .sub{color:#c9f5e3}.stat.hero .value{color:#fff}
+.pos{color:var(--green)!important}.neg{color:var(--red)!important}
+.steps{display:grid;gap:10px;margin-bottom:18px}
+@media(min-width:900px){.steps{grid-template-columns:repeat(4,1fr)}}
+.stepbox{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:14px;line-height:1.5;color:var(--muted)}
+.stepbox b{display:block;color:var(--navy);margin-bottom:3px}
+.stepbox .n{display:inline-flex;width:24px;height:24px;border-radius:7px;background:var(--blue-soft);color:var(--blue);
+  align-items:center;justify-content:center;font-weight:800;margin-bottom:8px}
+.emp-entry{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--surface2);margin-bottom:14px}
+.emp-entry.off{opacity:.55}
+.emp-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap;margin-bottom:12px}
+.emp-head .who{font-weight:800;color:var(--navy);font-size:17px}
+.emp-head .meta{color:var(--muted);font-size:13.5px;margin-top:2px}
+.emp-result{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+.emp-result b{color:var(--ink);font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-weight:600}
+.emp-result .net b{color:var(--green);font-size:17px}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+td{padding:8px 2px;vertical-align:top}
+td.amt{text-align:right;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;white-space:nowrap}
+tr{border-bottom:1px solid var(--line)}tr:last-child{border-bottom:none}
+tr.total td{font-weight:800;color:var(--navy);border-top:2px solid var(--line)}
+tr.subhead td{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--blue);padding-top:16px;border-bottom:none}
+td .why{display:block;font-size:12.5px;color:var(--muted);margin-top:1px}
+.grid{display:grid;gap:18px}
+@media(min-width:1020px){.grid{grid-template-columns:minmax(0,1.5fr) minmax(340px,1fr);align-items:start}.side{position:sticky;top:76px}}
+.grid>*{min-width:0}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.btn{border-radius:11px;padding:11px 18px;font-weight:800;font-size:15px;border:1.5px solid transparent;background:linear-gradient(120deg,var(--blue),var(--teal));color:#fff}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;color:var(--blue)}
+.btn.quiet{background:var(--surface2);border-color:var(--line);color:var(--navy)}
+.btn.danger{background:transparent;border-color:var(--red);color:var(--red)}
+.btn.small{min-height:40px;padding:8px 14px;font-size:14px}
+.toast{margin-top:12px;font-size:14.5px;font-weight:700;color:var(--green);min-height:20px;line-height:1.5}
+.toast.err{color:var(--red)}
+.notice{background:var(--amber-soft);border:1px solid color-mix(in srgb,var(--amber) 35%,transparent);
+  border-radius:12px;padding:13px 16px;font-size:14.5px;line-height:1.55;margin-bottom:18px}
+.notice strong{color:var(--amber)}
+.list-row{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px;background:var(--surface2)}
+.list-row .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.list-row .who{font-weight:800;color:var(--navy)}
+.list-row .when{color:var(--muted);font-size:13px}
+.list-row .nums{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13.5px;color:var(--muted);margin-top:6px}
+.list-row .nums b{color:var(--ink);font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-weight:600}
+.list-row .rowbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.empty{color:var(--muted);font-size:14.5px;line-height:1.55;border:1.5px dashed var(--line);border-radius:12px;padding:18px;text-align:center}
+.check{list-style:none;margin:0;padding:0}
+.check li{display:flex;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:15px;line-height:1.55}
+.check li:last-child{border-bottom:none}
+.check .box{flex:0 0 auto;width:22px;height:22px;border:2px solid var(--blue);border-radius:6px;margin-top:2px}
+.check b{color:var(--navy)}.check .detail{color:var(--muted);font-size:14px}
+.boxes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+@media(min-width:760px){.boxes{grid-template-columns:repeat(4,1fr)}}
+.boxcell{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.boxcell .bl{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.boxcell .bv{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-weight:600;margin-top:4px;color:var(--navy)}
+a{color:var(--blue)}
+.foot{color:var(--muted);font-size:13.5px;line-height:1.6;margin-top:8px}
+.privacy-list{margin:0;padding-left:20px;display:grid;gap:9px;font-size:14.5px;line-height:1.6;color:var(--muted)}
+.privacy-list b{color:var(--navy)}
+.fields>h3{grid-column:1/-1;margin:10px 0 0}
+.ssn-row{display:flex;gap:8px;align-items:stretch}
+.ssn-row input{flex:1;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:.04em}
+.ssn-row .btn{margin-top:6px;white-space:nowrap}
+.ssn-row .btn[disabled]{opacity:.45;cursor:default}
+.field-note{display:block;font-size:12.5px;font-weight:500;color:var(--muted);margin-top:6px;line-height:1.45}
+.w2-id{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;font-size:14px;color:var(--muted);margin-top:8px}
+.w2-id b{color:var(--ink);font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-weight:600}
+.w2-id .btn{min-height:36px;padding:5px 12px;font-size:13px}
+.type-badge{display:inline-block;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;
+  border-radius:999px;padding:3px 10px;vertical-align:2px;margin-left:8px}
+.type-badge.w2{background:var(--blue-soft);color:var(--blue)}
+.type-badge.c1099{background:var(--amber-soft);color:var(--amber)}
+.type-note{grid-column:1/-1;background:var(--surface2);border:1px solid var(--line);border-radius:12px;
+  padding:12px 14px;font-size:14px;line-height:1.55;color:var(--muted)}
+.type-note b{color:var(--navy)}
+/* ---------- login gate ---------- */
+body.locked .wrap{display:none}
+body:not(.locked) .auth-screen{display:none}
+.auth-screen{min-height:100dvh;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(900px 520px at 85% -5%,#c9f5e3,transparent 60%),radial-gradient(800px 500px at -10% 110%,#cfeaff,transparent 55%),linear-gradient(180deg,#f7fffc,var(--bg));
+  padding:24px 16px calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.auth-card{width:100%;max-width:440px;background:var(--surface);border:1px solid var(--line);border-top:5px solid var(--teal);
+  border-radius:20px;box-shadow:var(--shadow);padding:28px 24px}
+@media(min-width:760px){.auth-card{padding:36px 34px}}
+.auth-icon{width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,var(--teal),var(--blue));display:flex;
+  align-items:center;justify-content:center;margin-bottom:18px;box-shadow:0 8px 20px rgba(0,169,157,.35)}
+.auth-card h1{font-size:32px}
+.auth-form{display:grid;gap:14px;margin-top:20px}
+.auth-form .btn{width:100%;padding:13px 18px;font-size:16px}
+.auth-form .btn[disabled]{opacity:.6;cursor:wait}
+.showpw{justify-self:start;background:none;border:none;color:var(--blue);font-weight:700;
+  font-size:14px;padding:4px 0;min-height:36px}
+.auth-note{color:var(--muted);font-size:13.5px;line-height:1.6;border-top:1px solid var(--line);
+  margin:20px 0 0;padding-top:16px}
+.linkbtn{background:none;border:none;color:var(--blue);font-weight:700;font-size:14.5px;
+  padding:8px 0;min-height:44px}
+.forgot-box{background:var(--amber-soft);border-radius:12px;padding:14px 16px;
+  font-size:14px;line-height:1.55;margin-top:4px}
+.forgot-box p{margin:0 0 12px}
+.toprow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.toprow .saved{margin-top:0}
+.signed-in{color:var(--muted);font-size:13.5px;font-weight:600}
+.pw-rules{list-style:none;margin:2px 0 0;padding:12px 14px;background:var(--surface2);
+  border:1px solid var(--line);border-radius:12px;display:grid;gap:6px;font-size:13.5px;color:var(--muted)}
+.pw-rules li{display:flex;gap:9px;align-items:center;line-height:1.4}
+.pw-rules .mark{flex:0 0 auto;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line);
+  display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:transparent}
+.pw-rules li.met{color:var(--green);font-weight:700}
+.pw-rules li.met .mark{background:var(--green-soft);border-color:var(--green);color:var(--green)}
+.pw-rules-title{font-weight:800;color:var(--navy);font-size:13.5px}
+</style>
+</head>
+<body class="locked">
+<section class="auth-screen" id="authScreen" aria-label="Payroll login">
+  <div class="auth-card">
+    <div class="auth-icon" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/>
+        <path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1.6" fill="#fff" stroke="none"/></svg>
+    </div>
+    <p class="eyebrow">Healing Hands Healthcare</p>
+    <h1 id="authTitle">Payroll login</h1>
+    <p class="lede" id="authLede" style="font-size:15.5px">Enter your username and password to open your payroll.</p>
+    <form class="auth-form" id="authForm" novalidate>
+      <label>Username<input id="authUsername" type="text" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+      <label>Password<input id="authPassword" type="password" autocomplete="current-password"></label>
+      <label id="authConfirmWrap" hidden>Confirm password<input id="authConfirm" type="password" autocomplete="new-password"></label>
+      <ul class="pw-rules" id="authPwRules" hidden aria-label="Password requirements">
+        <li class="pw-rules-title">Your password must have:</li>
+        <li data-rule="length"><span class="mark" aria-hidden="true">✓</span>At least 12 characters</li>
+        <li data-rule="upper"><span class="mark" aria-hidden="true">✓</span>At least one capital letter (A–Z)</li>
+        <li data-rule="lower"><span class="mark" aria-hidden="true">✓</span>At least one lowercase letter (a–z)</li>
+        <li data-rule="number"><span class="mark" aria-hidden="true">✓</span>At least one number (0–9)</li>
+        <li data-rule="special"><span class="mark" aria-hidden="true">✓</span>At least one special character (like ! @ # $ %)</li>
+      </ul>
+      <button type="button" class="showpw" id="showPw">Show password</button>
+      <p class="toast err" id="authError" role="alert" style="margin:0;min-height:0"></p>
+      <button type="submit" class="btn" id="authSubmit">Log in</button>
+    </form>
+    <div id="forgotWrap">
+      <button type="button" class="linkbtn" id="forgotBtn">Forgot password? Reset it</button>
+      <div class="forgot-box" id="forgotBox" hidden>
+        <p>Reset your owner login password on this device. There&rsquo;s no reset email yet — an email
+        reset link needs a shared backend, which is not connected. Your payroll data is not erased.</p>
+        <p id="resetDataNote"></p>
+        <form id="resetPwForm" novalidate style="display:grid;gap:12px">
+          <label>Username<input id="resetUsername" type="text" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+          <label>New password<input id="resetNew" type="password" autocomplete="new-password"></label>
+          <label>Confirm new password<input id="resetConfirm" type="password" autocomplete="new-password"></label>
+          <ul class="pw-rules" id="resetPwRules" aria-label="New password requirements" style="margin:0">
+            <li class="pw-rules-title">Your new password must have:</li>
+            <li data-rule="length"><span class="mark" aria-hidden="true">✓</span>At least 12 characters</li>
+            <li data-rule="upper"><span class="mark" aria-hidden="true">✓</span>At least one capital letter (A–Z)</li>
+            <li data-rule="lower"><span class="mark" aria-hidden="true">✓</span>At least one lowercase letter (a–z)</li>
+            <li data-rule="number"><span class="mark" aria-hidden="true">✓</span>At least one number (0–9)</li>
+            <li data-rule="special"><span class="mark" aria-hidden="true">✓</span>At least one special character (like ! @ # $ %)</li>
+          </ul>
+          <label id="resetAckWrap" hidden style="display:flex;gap:10px;align-items:flex-start;font-weight:600">
+            <input id="resetAck" type="checkbox" style="margin-top:3px;width:auto">
+            <span>I understand the payroll saved on this device is encrypted with my old password, so a new
+            password cannot open it. Keep that encrypted copy locked on this device (do not erase it) and
+            let me in with a fresh payroll. I can import an exported backup after logging in.</span></label>
+          <p class="toast err" id="resetError" role="alert" style="margin:0;min-height:0"></p>
+          <button type="submit" class="btn small" id="resetPwSubmit">Reset password &amp; log in</button>
+        </form>
+        <p style="margin:14px 0 8px">Or, only if you want it gone:</p>
+        <button type="button" class="btn small danger" id="resetLogin">Erase this device&rsquo;s payroll &amp; start over</button>
+      </div>
+    </div>
+    <p class="auth-note">This login is just for you — there are no other accounts. The page itself is
+    public, so anyone can open the address, but your saved payroll on this device is encrypted with a
+    key made from your password and only opens when you log in here. Your password is never sent
+    anywhere; only a scrambled (hashed) version of it is stored in this browser. For safety, the
+    payroll locks itself after 10 minutes without activity.</p>
+  </div>
+</section>
+
+<main class="wrap">
+  <p class="eyebrow">Healing Hands Healthcare</p>
+  <h1>Your payroll system</h1>
+  <p class="lede">Basic and yours. Enter hours, it figures gross-to-net, saves the run, and makes the
+  paychecks, pay stubs, tax reports, and the bank file for direct deposit.</p>
+  <div class="toprow">
+    <span class="saved" id="savedBadge">Saved encrypted in this browser only — nothing is sent anywhere</span>
+    <span class="signed-in" id="signedInAs"></span>
+    <button type="button" class="btn small quiet logout-btn">Log out</button>
+  </div>
+
+  <nav class="tabs" role="tablist" aria-label="Payroll sections">
+    <button type="button" class="tab" role="tab" data-view="run" aria-selected="true">Run payroll</button>
+    <button type="button" class="tab" role="tab" data-view="employees" aria-selected="false">Employees &amp; 1099s</button>
+    <button type="button" class="tab" role="tab" data-view="history" aria-selected="false">History &amp; reports</button>
+    <button type="button" class="tab" role="tab" data-view="setup" aria-selected="false">Setup &amp; filing</button>
+  </nav>
+
+  <!-- ============ RUN PAYROLL ============ -->
+  <section class="view active" id="view-run">
+    <div class="steps">
+      <div class="stepbox"><span class="n">1</span><b>Enter hours</b>For you and anyone you hire.</div>
+      <div class="stepbox"><span class="n">2</span><b>Save the run</b>It stays saved here and builds year-to-date totals.</div>
+      <div class="stepbox"><span class="n">3</span><b>Pay people</b>Upload the ACH file to your bank, or print checks.</div>
+      <div class="stepbox"><span class="n">4</span><b>Pay the taxes</b>Set the tax money aside; pay it through EFTPS and your state.</div>
+    </div>
+
+    <section class="card">
+      <h2>Pay schedule</h2>
+      <p class="hint">One schedule for the agency. After you save a run, the dates roll to the next period.</p>
+      <div class="fields four">
+        <label>How often
+          <select id="schFreq">
+            <option value="52">Weekly</option>
+            <option value="26">Every 2 weeks</option>
+            <option value="24">Twice a month</option>
+            <option value="12">Monthly</option>
+          </select>
+        </label>
+        <label>Period start<input id="schStart" type="date"></label>
+        <label>Period end<input id="schEnd" type="date"></label>
+        <label>Pay date<input id="schPay" type="date"></label>
+        <label>First check #<input id="schCheck" type="number" min="1" step="1" value="1001"></label>
+      </div>
+    </section>
+
+    <section class="summary" aria-label="This run">
+      <div class="stat hero"><div class="label">Net pay total</div><div class="value" id="sNet">$0.00</div>
+        <div class="sub" id="sNetSub">What goes to employees</div></div>
+      <div class="stat"><div class="label">Gross pay</div><div class="value" id="sGross">$0.00</div>
+        <div class="sub">Before taxes &amp; deductions</div></div>
+      <div class="stat"><div class="label">Taxes to set aside</div><div class="value" id="sTax">$0.00</div>
+        <div class="sub">Federal + state, both halves</div></div>
+      <div class="stat"><div class="label">Agency margin</div><div class="value" id="sMargin">$0.00</div>
+        <div class="sub" id="sMarginSub">Facility revenue minus total cost</div></div>
+    </section>
+
+    <div class="grid">
+      <div>
+        <section class="card">
+          <h2>Hours</h2>
+          <p class="hint">Overtime pays 1.5&times;. Night hours add the night differential. 1099 contractors are paid the full amount — no taxes come out.
+          Bill hours are what the facility pays Healing Hands for.</p>
+          <div id="entryCards"></div>
+          <div class="actions">
+            <button type="button" class="btn" id="finalize">Save this payroll run</button>
+            <button type="button" class="btn ghost" id="dlAchDraft">Download bank ACH file</button>
+            <button type="button" class="btn quiet" id="dlChecksDraft">Download checks &amp; stubs</button>
+          </div>
+          <p class="toast" id="runToast" role="status" aria-live="polite"></p>
+        </section>
+      </div>
+      <div class="side">
+        <section class="card" aria-label="Breakdown">
+          <h2>The math</h2>
+          <p class="hint">Tax figures are withholding estimates. Move the tax money to a separate
+          savings sub-account on payday — it isn&rsquo;t the business&rsquo;s money.</p>
+          <table><tbody id="breakdown"></tbody></table>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ EMPLOYEES ============ -->
+  <section class="view" id="view-employees">
+    <section class="card">
+      <h2>Employees &amp; 1099 contractors</h2>
+      <p class="hint">Starting with you. Add people here as you bring them on — each person is set as a
+      <b>W-2 employee</b> (taxes withheld) or a <b>1099 contractor</b> (paid in full, no withholding).
+      They show up on the next payroll run either way.</p>
+      <div id="empList"></div>
+      <div class="actions"><button type="button" class="btn" id="addEmp">Add person</button></div>
+    </section>
+
+    <section class="card" id="empFormCard">
+      <h2 id="empFormTitle">Worker record</h2>
+      <p class="hint">This is each person&rsquo;s file. W-2 employees: Social Security number, date of birth,
+      address, phone, hire date, and W-4 basics. 1099 contractors: the W-9 details instead — legal name,
+      business name, tax classification, and taxpayer ID (SSN or EIN). Plus pay and bank details either way.
+      The SSN/TIN and date of birth
+      stay inside this browser&rsquo;s encrypted payroll data — they are never sent anywhere, never
+      put on pay stubs or stub emails, and are left out of backup exports. Bank numbers are used only to build the ACH file; leave them
+      blank if you pay by paper check.</p>
+      <div class="fields">
+        <label class="full">Worker type
+          <select id="eWorkerType">
+            <option value="w2">W-2 employee — taxes withheld, employer taxes paid</option>
+            <option value="1099">1099 contractor — paid in full, no tax withholding</option>
+          </select>
+        </label>
+        <div class="type-note" id="workerTypeNote"></div>
+        <label class="full"><span id="eNameLabel">Full name</span><input id="eName" type="text" autocomplete="off"></label>
+        <label data-1099-only>Business name / disregarded entity (W-9 line 2, if any)<input id="eBusinessName" type="text" autocomplete="off"></label>
+        <label data-1099-only>Federal tax classification (W-9 line 3)
+          <select id="eTaxClass">
+            <option value="Individual / sole proprietor">Individual / sole proprietor</option>
+            <option value="Single-member LLC">Single-member LLC</option>
+            <option value="LLC — C corporation">LLC — C corporation</option>
+            <option value="LLC — S corporation">LLC — S corporation</option>
+            <option value="LLC — partnership">LLC — partnership</option>
+            <option value="C corporation">C corporation</option>
+            <option value="S corporation">S corporation</option>
+            <option value="Partnership">Partnership</option>
+            <option value="Other">Other</option>
+          </select>
+        </label>
+        <label>Email <span style="font-weight:500">(pay stubs are emailed here)</span><input id="eEmail" type="email" autocomplete="off" placeholder="name@example.com"></label>
+        <label>Job title<input id="eTitle" type="text" autocomplete="off"></label>
+        <h3 id="personalFileHead">Personal file — for W-2 and records</h3>
+        <label data-1099-only>Taxpayer ID type (W-9)
+          <select id="eTinType">
+            <option value="ssn">SSN</option>
+            <option value="ein">EIN</option>
+          </select>
+        </label>
+        <div>
+          <label for="eSsn" id="eSsnLabel">Social Security number</label>
+          <div class="ssn-row">
+            <input id="eSsn" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"
+              placeholder="XXX-XX-XXXX" maxlength="11" aria-describedby="eSsnNote">
+            <button type="button" class="btn small quiet" id="toggleSsn" aria-pressed="false">Show</button>
+          </div>
+          <span class="field-note" id="eSsnNote">Masked, showing only the last 4. Tap Show to view or edit it.</span>
+        </div>
+        <label data-w2-only>Date of birth<input id="eDob" type="date" autocomplete="off"></label>
+        <label>Phone<input id="ePhone" type="tel" autocomplete="off" placeholder="(555) 555-5555"></label>
+        <label><span id="eHireLabel">Hire date</span><input id="eHire" type="date" autocomplete="off"></label>
+        <label class="full">Mailing address (street)<input id="eAddress" type="text" autocomplete="off" placeholder="Street address"></label>
+        <label>City<input id="eCity" type="text" autocomplete="off"></label>
+        <label>Mailing state<input id="eAddrState" type="text" autocomplete="off" maxlength="2" placeholder="MD" style="text-transform:uppercase"></label>
+        <label>ZIP code<input id="eZip" type="text" inputmode="numeric" autocomplete="off" maxlength="10"></label>
+        <h3 id="payTaxHead">Pay, W-4 &amp; taxes</h3>
+        <label>Hourly rate ($)<input id="eRate" type="number" inputmode="decimal" min="0" step="0.25"></label>
+        <label>Bill rate to facility ($/hr)<input id="eBill" type="number" inputmode="decimal" min="0" step="0.50"></label>
+        <label>Night differential ($/hr)<input id="eNight" type="number" inputmode="decimal" min="0" step="0.25"></label>
+        <label data-w2-only>Filing status (W-4)
+          <select id="eFiling">
+            <option value="single">Single</option>
+            <option value="married">Married filing jointly</option>
+            <option value="hoh">Head of household</option>
+          </select>
+        </label>
+        <label>Work state
+          <select id="eState">
+            <option value="MD">Maryland</option><option value="DC">Washington, DC</option>
+            <option value="VA">Virginia</option><option value="NY">New York</option>
+            <option value="NJ">New Jersey</option><option value="PA">Pennsylvania</option>
+            <option value="CA">California</option><option value="IN">Indiana</option>
+            <option value="FL">Florida (no state tax)</option><option value="TX">Texas (no state tax)</option>
+            <option value="OTHER">Other</option>
+          </select>
+        </label>
+        <label data-w2-only>State withholding estimate (%)<input id="eStateRate" type="number" inputmode="decimal" min="0" step="0.01"></label>
+        <label data-w2-only>State disability / paid leave (%)<input id="eSdi" type="number" inputmode="decimal" min="0" step="0.01"></label>
+        <label data-w2-only>Extra federal withholding / check ($)<input id="eExtraFed" type="number" inputmode="decimal" min="0" step="0.01"></label>
+        <label data-w2-only>W-4 Step 3 credits — dependents etc. ($/yr)<input id="eW4Credits" type="number" inputmode="decimal" min="0" step="1"></label>
+        <label data-w2-only>W-4 Step 4(a) other income ($/yr)<input id="eW4Other" type="number" inputmode="decimal" min="0" step="1"></label>
+        <label data-w2-only>401(k) (% of gross)<input id="eRet" type="number" inputmode="decimal" min="0" max="100" step="0.5"></label>
+        <label data-w2-only>Health insurance, employee share ($)<input id="eHealth" type="number" inputmode="decimal" min="0" step="0.01"></label>
+        <label data-w2-only>HSA / FSA ($)<input id="eHsa" type="number" inputmode="decimal" min="0" step="0.01"></label>
+        <label data-w2-only>Workers&rsquo; comp rate (% of gross)<input id="eWc" type="number" inputmode="decimal" min="0" step="0.1"></label>
+        <label data-w2-only>State unemployment rate (%)<input id="eSuta" type="number" inputmode="decimal" min="0" step="0.01"></label>
+        <label data-w2-only>State unemployment wage base ($)<input id="eSutaBase" type="number" inputmode="decimal" min="0" step="100"></label>
+        <h3>Bank — for direct deposit</h3>
+        <label>Bank routing number (9 digits)<input id="eRouting" type="text" inputmode="numeric" autocomplete="off" maxlength="9"></label>
+        <div>
+          <label for="eAccount">Bank account number</label>
+          <div class="ssn-row">
+            <input id="eAccount" type="password" inputmode="numeric" autocomplete="off" spellcheck="false">
+            <button type="button" class="btn small quiet" id="toggleAcct" aria-pressed="false">Show</button>
+          </div>
+          <span class="field-note">Masked. Tap Show only if you need to check or edit it.</span>
+        </div>
+        <label>Account type
+          <select id="eAcctType"><option value="checking">Checking</option><option value="savings">Savings</option></select>
+        </label>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn" id="saveEmp">Save record</button>
+        <button type="button" class="btn quiet" id="toggleActive">Mark inactive</button>
+        <button type="button" class="btn danger" id="deleteEmp">Delete</button>
+      </div>
+      <p class="toast" id="empToast" role="status" aria-live="polite"></p>
+    </section>
+  </section>
+
+  <!-- ============ HISTORY & REPORTS ============ -->
+  <section class="view" id="view-history">
+    <section class="card">
+      <h2>Saved payroll runs</h2>
+      <p class="hint">Every run you save lands here and stays between visits. <b>Email stub</b> opens your
+      email app addressed to that employee with their stub details filled in; <b>Stub file</b> downloads
+      just their printable stub to attach. Download a backup now and then (Setup &amp; filing) —
+      clearing browser data would erase this.</p>
+      <div id="runList"></div>
+      <div class="actions"><button type="button" class="btn quiet" id="dlRegister">Download register (CSV)</button></div>
+      <p class="toast" id="histToast" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="card">
+      <h2>Year-to-date &amp; tax reports</h2>
+      <p class="hint">Built from your saved runs — the numbers you copy onto Form 941 each quarter,
+      Form 940 at year-end, each W-2 in January, and each 1099-NEC for contractors.</p>
+      <div class="fields">
+        <label>Year<select id="repYear"></select></label>
+        <label>Quarter (for 941)
+          <select id="repQ">
+            <option value="1">Q1 · Jan–Mar</option><option value="2">Q2 · Apr–Jun</option>
+            <option value="3">Q3 · Jul–Sep</option><option value="4">Q4 · Oct–Dec</option>
+          </select>
+        </label>
+      </div>
+      <div id="reportOut"></div>
+      <div class="actions"><button type="button" class="btn" id="dlReport">Download report (CSV)</button></div>
+    </section>
+  </section>
+
+  <!-- ============ SETUP & FILING ============ -->
+  <section class="view" id="view-setup">
+    <div class="notice"><strong>W-2 or 1099 is not just a preference:</strong> worker classification has to
+    follow IRS rules — how much control you have over how, when, and where the work is done, who provides
+    equipment, whether the person can work for others, and how permanent the relationship is. Calling
+    someone a 1099 contractor when they work like an employee can mean back taxes, penalties, and owing
+    the withholding you didn&rsquo;t take out. If you set shifts, supervise the work, and they work only
+    for Healing Hands, that points to W-2. When in doubt, ask an accountant or employment attorney
+    <em>before</em> the first shift — and get a signed W-9 from every contractor before their first payment.</div>
+
+    <div class="notice"><strong>What this page can&rsquo;t do:</strong> a web page can&rsquo;t move money or file with the IRS.
+    It does the math and makes the files. You upload the ACH file to your bank, pay taxes through EFTPS and your
+    state, and file the forms below — the reports tab gives you the numbers.</div>
+
+    <section class="card">
+      <h2>Company &amp; bank</h2>
+      <p class="hint">Used on paychecks, stubs, and the ACH file. Ask your bank to enable ACH origination
+      (direct deposit) on the business account — that&rsquo;s a one-time setup on their end.</p>
+      <div class="fields">
+        <label class="full">Company name<input id="cName" type="text" autocomplete="off"></label>
+        <label>EIN<input id="cEin" type="text" inputmode="numeric" autocomplete="off" placeholder="12-3456789"></label>
+        <label>Company ID for ACH <span style="font-weight:500">(usually 1 + EIN)</span><input id="cCompanyId" type="text" autocomplete="off"></label>
+        <label class="full">Company address<input id="cAddress" type="text" autocomplete="off"></label>
+        <label>Bank name<input id="cBank" type="text" autocomplete="off"></label>
+        <label>Business bank routing (9 digits)<input id="cRouting" type="text" inputmode="numeric" autocomplete="off" maxlength="9"></label>
+      </div>
+      <p class="toast" id="setupToast" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="card">
+      <h2>Login</h2>
+      <p class="hint">This is your account only — nobody else has a login. Change your username or
+      password here; your current password is required. Leave the new password blank to keep the
+      current one. A new password must be at least 12 characters and include a capital letter, a
+      lowercase letter, a number, and a special character. Your saved payroll is encrypted with a key made from your password, and your
+      exported backup does not contain your password.</p>
+      <div class="fields">
+        <label>Username<input id="chUsername" type="text" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+        <label>Current password<input id="chCurrent" type="password" autocomplete="current-password"></label>
+        <label>New password<input id="chNew" type="password" autocomplete="new-password"></label>
+        <label>Confirm new password<input id="chConfirm" type="password" autocomplete="new-password"></label>
+        <ul class="pw-rules full" id="chPwRules" aria-label="New password requirements" style="margin:0">
+          <li class="pw-rules-title">A new password must have:</li>
+          <li data-rule="length"><span class="mark" aria-hidden="true">✓</span>At least 12 characters</li>
+          <li data-rule="upper"><span class="mark" aria-hidden="true">✓</span>At least one capital letter (A–Z)</li>
+          <li data-rule="lower"><span class="mark" aria-hidden="true">✓</span>At least one lowercase letter (a–z)</li>
+          <li data-rule="number"><span class="mark" aria-hidden="true">✓</span>At least one number (0–9)</li>
+          <li data-rule="special"><span class="mark" aria-hidden="true">✓</span>At least one special character (like ! @ # $ %)</li>
+        </ul>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn" id="changeLogin">Update login</button>
+        <button type="button" class="btn quiet logout-btn">Log out</button>
+      </div>
+      <p class="toast" id="loginToast" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="card">
+      <h2>Privacy &amp; keeping employee information safe</h2>
+      <p class="hint">How this page protects your employees&rsquo; information, what&rsquo;s still your
+      responsibility, and how long to keep records. This page is built to minimize risk — it is not
+      a legal certification, and it can&rsquo;t guarantee compliance with every regulation that may
+      apply to your agency. Confirm your obligations with an accountant or attorney.</p>
+      <ul class="privacy-list">
+        <li><b>Data stays on this device.</b> There is no server account, no analytics, and no
+          trackers, and the page makes no external calls. Payroll data is stored in this browser
+          encrypted with a key made from your password, and it only opens after you log in. It
+          locks itself after 10 minutes without activity — save an employee record before stepping
+          away, because unsaved edits are lost when it locks.</li>
+        <li><b>Sensitive numbers stay masked and contained.</b> Social Security numbers show only
+          the last 4 until you tap Show, and bank account numbers are masked the same way. SSNs,
+          dates of birth, and bank numbers are never put on pay stubs, in stub emails, in the
+          payroll register, or in backup exports. The only export with a full SSN/TIN is the W-2 / 1099-NEC tax
+          report behind your login; the bank ACH file contains account numbers because your bank
+          needs them. Both files are sensitive: download them only when you need them, store them
+          somewhere private, delete them after filing or uploading, and never email an SSN.</li>
+        <li><b>Safeguarding is still on you.</b> Use a strong, unique password (the rules on the
+          login screen), keep a screen lock on this device, and think about who else can pick it
+          up. Keep backups and downloaded reports somewhere private, collect only the employee
+          information you actually need, and double-check the recipient before sending any stub.
+          If this device is lost, the encrypted data can&rsquo;t be opened without your password —
+          but downloaded files on it are only as safe as the device itself.</li>
+        <li><b>How long to keep records, and deleting them.</b> The IRS generally expects
+          employment tax records to be kept at least 4 years; other federal and state rules may
+          require longer for some records, so confirm before deleting anything. When an employee
+          file is no longer needed, use <b>Delete</b> in the Employees tab — that removes their
+          SSN, date of birth, bank, and contact details from this device, while past payroll runs
+          keep only their name and pay/tax amounts for your records. <b>Erase everything</b> below
+          removes all payroll data from this browser. Deleting here does not delete backups or
+          report files you already downloaded — delete those separately.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>Backup</h2>
+      <p class="hint">Your data lives in this browser. Export a backup file regularly and keep it
+      somewhere safe. On purpose, the backup <b>leaves out Social Security numbers, dates of birth,
+      and bank account numbers</b> — those never leave the encrypted data on this device, except the
+      full SSN/TIN on the W-2 / 1099-NEC report. After restoring on a new device, re-enter them in each employee
+      file. The backup still contains names, addresses, and pay history, so treat it as private.</p>
+      <div class="actions" style="margin-top:0">
+        <button type="button" class="btn" id="exportBackup">Export backup</button>
+        <label class="btn ghost" style="display:inline-flex;align-items:center;margin:0">Import backup
+          <input id="importBackup" type="file" accept="application/json,.json" style="display:none"></label>
+        <button type="button" class="btn danger" id="eraseAll">Erase everything</button>
+      </div>
+      <p class="toast" id="backupToast" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="card">
+      <h2>What you still do at the bank &amp; IRS</h2>
+      <ul class="check">
+        <li><span class="box"></span><div><b>Direct deposit:</b> upload the ACH (NACHA) file in your bank&rsquo;s business
+          online banking, usually 1–2 business days before pay date. <span class="detail">Or print the checks and hand them over with the stubs.</span></div></li>
+        <li><span class="box"></span><div><b>Federal tax deposit:</b> pay withheld income tax + both halves of Social Security
+          and Medicare through <b>EFTPS</b> (eftps.gov). <span class="detail">Most new small employers deposit monthly, due the 15th of the next month. The IRS assigns your schedule.</span></div></li>
+        <li><span class="box"></span><div><b>State taxes:</b> pay state withholding and unemployment on your work state&rsquo;s
+          schedule. <span class="detail">You need a state withholding account and an unemployment (SUTA) account in the state where the work is done.</span></div></li>
+        <li><span class="box"></span><div><b>Form 941 quarterly</b> (Apr 30, Jul 31, Oct 31, Jan 31) and
+          <b>Form 940 yearly</b> (Jan 31). <span class="detail">The reports tab totals the numbers for both.</span></div></li>
+        <li><span class="box"></span><div><b>W-2s in January:</b> give each employee theirs and file W-3 with Social
+          Security by Jan 31. <span class="detail">The reports tab shows each employee&rsquo;s W-2 boxes.</span></div></li>
+        <li><span class="box"></span><div><b>For each 1099 contractor:</b> signed <b>Form W-9</b> on file
+          before the first payment (name, business name, tax classification, SSN or EIN — enter those in
+          their record here), a written contractor agreement, and their own insurance/license.
+          <span class="detail">No taxes are withheld and no employer taxes or workers&rsquo; comp are figured
+          for them here. In January, file <b>Form 1099-NEC</b> for each contractor who meets the IRS filing
+          threshold for that year and give them their copy by Jan 31 — the reports tab totals each
+          contractor&rsquo;s year. If a contractor won&rsquo;t provide a taxpayer ID, backup withholding
+          rules can apply; ask your accountant.</span></div></li>
+        <li><span class="box"></span><div><b>For each W-2 hire, including yourself:</b> I-9, W-4, state withholding form,
+          license and certs on file, Social Security number and date of birth in their employee file here,
+          new-hire report to the state within 20 days, workers&rsquo; comp active before the first shift.</div></li>
+      </ul>
+      <p class="foot">Estimates only — not tax or legal advice. Federal withholding uses 2025 standard deductions and
+      brackets (Social Security wage base $176,100; mileage $0.70/mile). State figures are editable estimates, not
+      official tables. Have an accountant confirm your state accounts, deposit schedule, and rates before your first
+      real payroll.</p>
+    </section>
+  </section>
+</main>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var esc=function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
+var money=function(n){return (n<0?"-":"")+"$"+Math.abs(n).toLocaleString("en-US",
+  {minimumFractionDigits:2,maximumFractionDigits:2})};
+var r2=function(n){return Math.round(n*100)/100};
+var uid=function(){return "e"+Date.now().toString(36)+Math.random().toString(36).slice(2,7)};
+var digits=function(s){return String(s||"").replace(/\D/g,"")};
+
+/* ---------- tax tables (2025 federal) ---------- */
+var SS_WAGE_BASE=176100;
+var STD_DED={single:15750,married:31500,hoh:23625};
+var BRACKETS={
+  single:[[11925,.10],[48475,.12],[103350,.22],[197300,.24],[250525,.32],[626350,.35],[Infinity,.37]],
+  married:[[23850,.10],[96950,.12],[206700,.22],[394600,.24],[501050,.32],[751600,.35],[Infinity,.37]],
+  hoh:[[17000,.10],[64850,.12],[103350,.22],[197300,.24],[250500,.32],[626350,.35],[Infinity,.37]]};
+function bracketTax(t,filing){var tax=0,prev=0,tab=BRACKETS[filing]||BRACKETS.single;
+  for(var i=0;i<tab.length;i++){if(t>prev)tax+=(Math.min(t,tab[i][0])-prev)*tab[i][1];
+    prev=tab[i][0];if(t<=tab[i][0])break}return tax}
+var STATES={MD:{rate:5.75,sdi:0,suta:2.60,base:8500},DC:{rate:6.00,sdi:0,suta:2.70,base:9000},
+  VA:{rate:5.00,sdi:0,suta:2.50,base:8000},NY:{rate:5.50,sdi:0.50,suta:4.10,base:12800},
+  NJ:{rate:4.50,sdi:0.23,suta:3.10,base:43800},PA:{rate:3.07,sdi:0,suta:3.82,base:10000},
+  CA:{rate:5.50,sdi:1.20,suta:3.40,base:7000},IN:{rate:3.05,sdi:0,suta:2.50,base:9500},
+  FL:{rate:0,sdi:0,suta:2.70,base:7000},TX:{rate:0,sdi:0,suta:2.70,base:9000},
+  OTHER:{rate:5.00,sdi:0,suta:2.70,base:7000}};
+
+/* ---------- state ---------- */
+var KEY="healingHandsPayroll.v2";
+function iso(d){return d.toISOString().slice(0,10)}
+function defaultDates(){var now=new Date(),start=new Date(now);
+  start.setDate(now.getDate()-((now.getDay()+6)%7));
+  var end=new Date(start);end.setDate(start.getDate()+6);
+  var pay=new Date(end);pay.setDate(end.getDate()+5);
+  return{start:iso(start),end:iso(end),pay:iso(pay)}}
+function blankEmployee(name){return{id:uid(),name:name||"",email:"",title:"Registered Nurse",
+  workerType:"w2",businessName:"",taxClass:"Individual / sole proprietor",tinType:"ssn",
+  ssn:"",dob:"",phone:"",hireDate:"",address:"",city:"",addrState:"",zip:"",
+  w4Credits:0,w4OtherIncome:0,rate:70,billRate:85,
+  nightRate:2.50,filing:"single",state:"MD",stateRate:5.75,sdiRate:0,extraFed:0,retPct:0,
+  healthEmp:0,hsa:0,wcRate:2.5,sutaRate:2.60,sutaBase:8500,routing:"",account:"",
+  acctType:"checking",active:true}}
+function defaultState(){var d=defaultDates(),me=blankEmployee("Derrick Collins"),entries={};
+  entries[me.id]={include:true,reg:36,ot:0,night:0,bonus:0,miles:0,billHrs:36};
+  return{company:{name:"Healing Hands Healthcare",ein:"",companyId:"",address:"",bankName:"",routing:""},
+    schedule:{freq:52,start:d.start,end:d.end,pay:d.pay,checkStart:1001},
+    employees:[me],runs:[],entries:entries}}
+/* Once a login exists, the saved payroll is AES-GCM encrypted with a key
+   derived from the password, so it can only be read after login. Before
+   the first login is created there may be plain data to migrate. */
+function readStoredData(){
+  try{var raw=localStorage.getItem(KEY);if(!raw)return{kind:"none"};
+    var parsed=JSON.parse(raw);
+    if(parsed&&parsed.encrypted&&parsed.iv&&parsed.data)
+      return{kind:"encrypted",envelope:parsed};
+    if(parsed&&Array.isArray(parsed.employees)&&Array.isArray(parsed.runs))
+      return{kind:"plain",data:parsed};
+  }catch(e){}
+  return{kind:"none"}}
+var S;
+(function(){var stored=readStoredData();
+  S=stored.kind==="plain"?stored.data:defaultState();
+  if(!S.entries)S.entries={}})();
+var editingId=S.employees.length?S.employees[0].id:null;
+var dupWarn=false,eraseWarn=false,deleteWarn=false;
+
+var dataKey=null,saveChain=Promise.resolve(),saveSeq=0;
+function bytesToBase64(bytes){var s="";
+  for(var i=0;i<bytes.length;i+=8192)
+    s+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
+  return btoa(s)}
+function base64ToBytes(b64){var s=atob(b64),b=new Uint8Array(s.length);
+  for(var i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return b}
+function save(){
+  var snapshot=JSON.stringify(S);
+  function badge(ok){$("savedBadge").textContent=ok?
+    "Saved encrypted in this browser only — "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}):
+    "Could not save in this browser — export a backup"}
+  if(!dataKey){
+    /* Pre-login nothing is written. The only exception is a browser
+       without WebCrypto, where the login is a gate and data stays plain. */
+    if(getAuth()&&!(window.crypto&&crypto.subtle)){
+      try{localStorage.setItem(KEY,snapshot);badge(true)}catch(e){badge(false)}}
+    return}
+  var key=dataKey,seq=++saveSeq;
+  saveChain=saveChain.then(async function(){
+    var iv=crypto.getRandomValues(new Uint8Array(12));
+    var cipher=await crypto.subtle.encrypt({name:"AES-GCM",iv:iv},key,
+      new TextEncoder().encode(snapshot));
+    localStorage.setItem(KEY,JSON.stringify({v:3,encrypted:true,
+      iv:bytesToHex(iv),data:bytesToBase64(new Uint8Array(cipher))}));
+    if(seq===saveSeq)badge(true);
+  }).catch(function(){badge(false)})}
+function is1099(x){return !!x&&x.workerType==="1099"}
+function typeBadge(x){return is1099(x)?'<span class="type-badge c1099">1099 contractor</span>':
+  '<span class="type-badge w2">W-2</span>'}
+function empById(id){for(var i=0;i<S.employees.length;i++)if(S.employees[i].id===id)return S.employees[i];return null}
+function entryFor(id){if(!S.entries[id])S.entries[id]={include:true,reg:0,ot:0,night:0,bonus:0,miles:0,billHrs:0};
+  return S.entries[id]}
+function toast(id,msg,isErr){var t=$(id);t.textContent=msg;t.className="toast"+(isErr?" err":"");
+  clearTimeout(t._h);t._h=setTimeout(function(){t.textContent=""},6000)}
+
+/* ---------- login gate ----------
+   The username and a salted PBKDF2 hash of the password live in this
+   browser's localStorage. The plain password is never stored or sent.
+   The payroll UI is not rendered until login succeeds, and there is no
+   persistent session: every visit asks again. */
+var AUTH_KEY="healingHandsPayroll.auth.v1";
+var appInitialized=false,resetArmed=false;
+function getAuth(){try{var a=JSON.parse(localStorage.getItem(AUTH_KEY));
+  return a&&a.username&&a.salt&&a.hash?a:null}catch(e){return null}}
+function bytesToHex(bytes){var s="";for(var i=0;i<bytes.length;i++)
+  s+=("0"+bytes[i].toString(16)).slice(-2);return s}
+function hexToBytes(hex){var b=new Uint8Array(hex.length/2);
+  for(var i=0;i<b.length;i++)b[i]=parseInt(hex.substr(i*2,2),16);return b}
+function randomSalt(){var b=new Uint8Array(16);
+  if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(b);
+  else for(var i=0;i<b.length;i++)b[i]=Math.floor(Math.random()*256);
+  return bytesToHex(b)}
+function fallbackHash(password,salt,iterations){
+  var out="";
+  for(var block=0;block<4;block++){
+    var h1=0xdeadbeef^block,h2=0x41c6ce57^block;
+    var str=salt+":"+password+":"+block;
+    for(var i=0;i<iterations;i++){
+      for(var j=0;j<str.length;j++){var ch=str.charCodeAt(j);
+        h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}
+      h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);
+      h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+      str=(h1>>>0)+":"+(h2>>>0)+":"+salt}
+    out+=("0000000"+(h2>>>0).toString(16)).slice(-8)+
+         ("0000000"+(h1>>>0).toString(16)).slice(-8)}
+  return out}
+async function hashPassword(password,salt,iterations,algo){
+  if(algo==="pbkdf2-sha256"&&window.crypto&&crypto.subtle){
+    var enc=new TextEncoder();
+    var key=await crypto.subtle.importKey("raw",enc.encode(password),
+      "PBKDF2",false,["deriveBits"]);
+    var bits=await crypto.subtle.deriveBits(
+      {name:"PBKDF2",salt:hexToBytes(salt),iterations:iterations,hash:"SHA-256"},key,256);
+    return bytesToHex(new Uint8Array(bits))}
+  return fallbackHash(password,salt,iterations)}
+async function deriveDataKey(password,saltHex,iterations){
+  if(!(window.crypto&&crypto.subtle))return null;
+  var base=await crypto.subtle.importKey("raw",
+    new TextEncoder().encode(password),"PBKDF2",false,["deriveKey"]);
+  return crypto.subtle.deriveKey(
+    {name:"PBKDF2",salt:hexToBytes(saltHex),iterations:iterations,hash:"SHA-256"},
+    base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
+async function makeAuth(username,password){
+  var strong=!!(window.crypto&&crypto.subtle);
+  var auth={username:username,salt:randomSalt(),encSalt:randomSalt(),
+    algo:strong?"pbkdf2-sha256":"iterated-fallback",
+    iterations:strong?150000:2000,created:new Date().toISOString()};
+  auth.hash=await hashPassword(password,auth.salt,auth.iterations,auth.algo);
+  localStorage.setItem(AUTH_KEY,JSON.stringify(auth));
+  var key=await deriveDataKey(password,auth.encSalt,auth.iterations);
+  return{auth:auth,key:key}}
+async function decryptStored(key){
+  var stored=readStoredData();
+  if(stored.kind==="none")return defaultState();
+  if(stored.kind==="plain")return stored.data;
+  if(!key)throw new Error("no key");
+  var plain=await crypto.subtle.decrypt(
+    {name:"AES-GCM",iv:hexToBytes(stored.envelope.iv)},key,
+    base64ToBytes(stored.envelope.data));
+  var data=JSON.parse(new TextDecoder().decode(plain));
+  if(!data||!Array.isArray(data.employees)||!Array.isArray(data.runs))
+    throw new Error("bad data");
+  if(!data.entries)data.entries={};
+  if(!data.company)data.company=defaultState().company;
+  if(!data.schedule)data.schedule=defaultState().schedule;
+  return data}
+async function passwordMatches(password,auth){
+  var hash=await hashPassword(password,auth.salt,auth.iterations,auth.algo);
+  if(hash.length!==auth.hash.length)return false;
+  var diff=0;for(var i=0;i<hash.length;i++)diff|=hash.charCodeAt(i)^auth.hash.charCodeAt(i);
+  return diff===0}
+function passwordChecks(pw){return{
+  length:pw.length>=12,
+  upper:/[A-Z]/.test(pw),
+  lower:/[a-z]/.test(pw),
+  number:/[0-9]/.test(pw),
+  special:/[^A-Za-z0-9\s]/.test(pw)}}
+function passwordProblem(pw){var c=passwordChecks(pw),missing=[];
+  if(!c.length)missing.push("at least 12 characters");
+  if(!c.upper)missing.push("a capital letter");
+  if(!c.lower)missing.push("a lowercase letter");
+  if(!c.number)missing.push("a number");
+  if(!c.special)missing.push("a special character (like ! @ # $ %)");
+  return missing.length?"Your password still needs "+missing.join(", ")+".":null}
+function paintPwRules(listId,pw){var list=$(listId);if(!list)return;
+  var c=passwordChecks(pw);
+  Array.prototype.forEach.call(list.querySelectorAll("[data-rule]"),function(li){
+    li.classList.toggle("met",!!c[li.getAttribute("data-rule")])})}
+function syncAuthSetup(){var auth=getAuth();
+  $("chUsername").value=auth?auth.username:"";
+  $("chCurrent").value="";$("chNew").value="";$("chConfirm").value="";
+  $("signedInAs").textContent=auth?("Signed in as "+auth.username):""}
+function renderAuthMode(){
+  var auth=getAuth(),setup=!auth;
+  resetArmed=false;
+  $("resetLogin").textContent="Erase this device’s payroll & start over";
+  $("forgotBox").hidden=true;
+  $("authTitle").textContent=setup?"Create your login":"Payroll login";
+  $("authLede").textContent=setup?
+    "First time here — create the username and password you’ll use to open your payroll. "+
+    "Write them down: there’s no reset email, so if you forget, the only way back in is "+
+    "erasing this device’s payroll data and starting over.":
+    "Enter your username and password to open your payroll.";
+  $("authConfirmWrap").hidden=!setup;
+  $("authPwRules").hidden=!setup;
+  paintPwRules("authPwRules","");paintPwRules("chPwRules","");
+  $("forgotWrap").hidden=setup;
+  $("authPassword").setAttribute("autocomplete",setup?"new-password":"current-password");
+  $("authSubmit").textContent=setup?"Create login & open payroll":"Log in";
+  $("authUsername").value=auth?auth.username:"";
+  $("authPassword").value="";$("authConfirm").value="";
+  $("resetUsername").value=auth?auth.username:"";$("resetNew").value="";$("resetConfirm").value="";
+  $("resetAck").checked=false;$("resetError").textContent="";paintPwRules("resetPwRules","");
+  $("authPassword").type="password";$("authConfirm").type="password";
+  $("showPw").textContent="Show password";
+  $("authError").textContent=""}
+var IDLE_LOCK_MS=10*60*1000,lastActivity=Date.now(),idleWatch=null;
+function noteActivity(){lastActivity=Date.now()}
+["pointerdown","keydown","touchstart","input"].forEach(function(ev){
+  document.addEventListener(ev,noteActivity,{passive:true})});
+function startIdleWatch(){
+  lastActivity=Date.now();
+  if(idleWatch)return;
+  idleWatch=setInterval(function(){
+    if(!document.body.classList.contains("locked")&&
+       Date.now()-lastActivity>=IDLE_LOCK_MS)lock()},15000)}
+function unlock(){
+  document.body.classList.remove("locked");
+  startIdleWatch();
+  if(!appInitialized){appInitialized=true;init();save()}
+  syncAuthSetup();
+  $("authPassword").value="";$("authConfirm").value="";$("authError").textContent=""}
+function lock(){
+  /* Reload so the decrypted payroll and the key leave memory entirely;
+     the page comes back on the login screen. */
+  dataKey=null;
+  window.location.reload()}
+$("authPassword").addEventListener("input",function(){
+  paintPwRules("authPwRules",$("authPassword").value)});
+$("chNew").addEventListener("input",function(){
+  paintPwRules("chPwRules",$("chNew").value)});
+$("showPw").addEventListener("click",function(){
+  var show=$("authPassword").type==="password";
+  $("authPassword").type=show?"text":"password";
+  $("authConfirm").type=show?"text":"password";
+  $("showPw").textContent=show?"Hide password":"Show password"});
+$("authForm").addEventListener("submit",async function(ev){
+  ev.preventDefault();
+  var btn=$("authSubmit"),err=$("authError");
+  var username=$("authUsername").value.trim(),password=$("authPassword").value;
+  var auth=getAuth();
+  err.textContent="";
+  if(!username){err.textContent="Enter a username.";return}
+  if(!password){err.textContent="Enter your password.";return}
+  btn.disabled=true;
+  try{
+    if(!auth){
+      var pwProblem=passwordProblem(password);
+      if(pwProblem){err.textContent=pwProblem;return}
+      if(password!==$("authConfirm").value){
+        err.textContent="The two passwords don’t match. Try again.";return}
+      btn.textContent="Creating login…";
+      var created=await makeAuth(username,password);
+      dataKey=created.key;
+      /* Any payroll already saved on this device is encrypted on the
+         save that unlock() triggers. */
+      unlock();
+    }else{
+      btn.textContent="Checking…";
+      var ok=username.toLowerCase()===auth.username.toLowerCase()&&
+        await passwordMatches(password,auth);
+      if(!ok){err.textContent="That username or password doesn’t match. Try again.";
+        $("authPassword").value="";return}
+      if(!auth.encSalt){auth.encSalt=randomSalt();
+        localStorage.setItem(AUTH_KEY,JSON.stringify(auth))}
+      var key=await deriveDataKey(password,auth.encSalt,auth.iterations);
+      try{S=await decryptStored(key)}
+      catch(e2){err.textContent="That username or password doesn’t match. Try again.";
+        $("authPassword").value="";return}
+      editingId=S.employees.length?S.employees[0].id:null;
+      dataKey=key;
+      unlock();
+    }
+  }catch(e){
+    err.textContent="Something went wrong in this browser. Try again.";
+  }finally{
+    btn.disabled=false;
+    if(document.body.classList.contains("locked"))
+      btn.textContent=getAuth()?"Log in":"Create login & open payroll";
+  }});
+$("resetNew").addEventListener("input",function(){
+  paintPwRules("resetPwRules",$("resetNew").value)});
+$("forgotBtn").addEventListener("click",function(){
+  $("forgotBox").hidden=!$("forgotBox").hidden;
+  if(!$("forgotBox").hidden){
+    var auth=getAuth(),stored=readStoredData();
+    if(auth)$("resetUsername").value=auth.username;
+    var enc=stored.kind==="encrypted";
+    $("resetAckWrap").hidden=!enc;
+    $("resetDataNote").textContent=enc?
+      "Heads up: the payroll on this device is encrypted with your old password. Resetting keeps that encrypted copy locked on this device — it is not erased — but the new password cannot open it, so you will start with a fresh payroll and can import a backup.":
+      "Your payroll data on this device stays intact and will open with the new password."}});
+$("resetPwForm").addEventListener("submit",async function(ev){
+  ev.preventDefault();
+  var err=$("resetError"),btn=$("resetPwSubmit"),auth=getAuth();
+  var username=$("resetUsername").value.trim(),newPw=$("resetNew").value;
+  err.textContent="";
+  if(!auth){err.textContent="No login is saved on this device yet. Create your login above.";return}
+  if(!username||username.toLowerCase()!==auth.username.toLowerCase()){
+    err.textContent="That username does not match the login saved on this device.";return}
+  var pwProblem=passwordProblem(newPw);
+  if(pwProblem){err.textContent=pwProblem;return}
+  if(newPw!==$("resetConfirm").value){
+    err.textContent="The two new passwords don’t match. Try again.";return}
+  var stored=readStoredData();
+  if(stored.kind==="encrypted"&&!$("resetAck").checked){
+    err.textContent="Check the box first so you know the encrypted payroll stays locked and a fresh payroll opens.";return}
+  btn.disabled=true;btn.textContent="Resetting…";
+  try{
+    if(stored.kind==="encrypted"){
+      /* Keep the old encrypted payroll intact under a backup key; never erase it.
+         It can only be opened with the old password, so start fresh under the new one. */
+      var backupKey=KEY+".lockedBackup."+Date.now();
+      localStorage.setItem(backupKey,localStorage.getItem(KEY));
+      localStorage.removeItem(KEY);
+      S=defaultState();editingId=S.employees.length?S.employees[0].id:null;
+    }
+    var updated=await makeAuth(auth.username,newPw);
+    dataKey=updated.key;
+    unlock(); /* save() re-encrypts intact plain data / fresh state under the new password */
+  }catch(e){
+    err.textContent="Something went wrong in this browser. Try again.";
+  }finally{btn.disabled=false;btn.textContent="Reset password & log in"}});
+$("resetLogin").addEventListener("click",function(){
+  if(!resetArmed){resetArmed=true;
+    $("resetLogin").textContent="Tap again to erase everything on this device";
+    return}
+  try{localStorage.removeItem(KEY);localStorage.removeItem(AUTH_KEY)}catch(e){}
+  dataKey=null;
+  window.location.reload()});
+Array.prototype.forEach.call(document.querySelectorAll(".logout-btn"),function(btn){
+  btn.addEventListener("click",lock)});
+$("changeLogin").addEventListener("click",async function(){
+  var auth=getAuth();if(!auth)return;
+  var newUsername=$("chUsername").value.trim(),
+      current=$("chCurrent").value,newPw=$("chNew").value,confirm=$("chConfirm").value;
+  if(!current){toast("loginToast","Enter your current password first.",true);return}
+  if(!newUsername){toast("loginToast","Enter a username.",true);return}
+  if(newPw){var newPwProblem=passwordProblem(newPw);
+    if(newPwProblem){toast("loginToast",newPwProblem,true);return}}
+  if(newPw&&newPw!==confirm){
+    toast("loginToast","The two new passwords don’t match.",true);return}
+  if(!newPw&&newUsername===auth.username){
+    toast("loginToast","Nothing changed — enter a new username or a new password.",true);return}
+  var btn=$("changeLogin");btn.disabled=true;btn.textContent="Checking…";
+  try{
+    if(!await passwordMatches(current,auth)){
+      toast("loginToast","That current password doesn’t match.",true);return}
+    if(newPw){var updated=await makeAuth(newUsername,newPw);
+      dataKey=updated.key;
+      save(); /* re-encrypt the payroll under the new password */}
+    else{auth.username=newUsername;
+      localStorage.setItem(AUTH_KEY,JSON.stringify(auth))}
+    syncAuthSetup();
+    toast("loginToast","Login updated. Use it next time you open the payroll.");
+  }catch(e){
+    toast("loginToast","Something went wrong in this browser. Try again.",true);
+  }finally{btn.disabled=false;btn.textContent="Update login"}});
+
+/* ---------- calculation ---------- */
+function ytdBefore(empId,payDate){var yr=String(payDate||"").slice(0,4),g=0,f=0,net=0;
+  S.runs.forEach(function(r){if(String(r.payDate).slice(0,4)!==yr)return;
+    r.lines.forEach(function(l){if(l.empId===empId){g+=l.gross;f+=l.ficaWages;net+=l.net}})});
+  return{gross:g,fica:f,net:net}}
+function calcLine(emp,en){
+  var periods=parseFloat(S.schedule.freq)||52,rate=+emp.rate||0;
+  var earnings=[];
+  function add(label,detail,amt){if(amt>0)earnings.push([label,detail,r2(amt)])}
+  add("Regular pay",en.reg+" hrs × "+money(rate),en.reg*rate);
+  add("Overtime (1.5×)",en.ot+" hrs × "+money(rate*1.5),en.ot*rate*1.5);
+  add("Night differential",en.night+" hrs × "+money(+emp.nightRate||0),en.night*(+emp.nightRate||0));
+  add("Bonus / on-call / other","",en.bonus);
+  var gross=earnings.reduce(function(s,e){return s+e[2]},0);
+  var reimb=r2(en.miles*0.70);
+  if(is1099(emp)){
+    /* Contractor: paid gross, no withholding, no employer taxes,
+       no workers' comp. Mileage reimbursement is paid on top and
+       kept out of the 1099-NEC Box 1 total. */
+    var ytdC=ytdBefore(emp.id,S.schedule.pay);
+    var revenueC=r2(en.billHrs*(+emp.billRate||0));
+    var totalCostC=r2(gross+reimb);
+    return{empId:emp.id,name:emp.name,email:emp.email||"",title:emp.title,rate:rate,state:emp.state,
+      workerType:"1099",
+      hours:r2(en.reg+en.ot),reg:en.reg,ot:en.ot,night:en.night,bonus:en.bonus,miles:en.miles,
+      billHrs:en.billHrs,billRate:+emp.billRate||0,earnings:earnings,gross:r2(gross),reimb:reimb,
+      necAmount:r2(gross),
+      ret:0,health:0,hsa:0,pretax:0,incomeWages:0,ficaWages:0,
+      ssWages:0,fed:0,ss:0,med:0,addlMed:0,stateTax:0,sdi:0,net:totalCostC,
+      erSS:0,erMed:0,futa:0,futaWages:0,suta:0,wc:0,erTaxes:0,
+      totalCost:totalCostC,revenue:revenueC,margin:r2(revenueC-totalCostC),
+      fedDeposit:0,stateRemit:0,
+      ytdGrossBefore:r2(ytdC.gross),ytdNetBefore:r2(ytdC.net)}}
+
+  var ret=r2(gross*Math.min(+emp.retPct||0,100)/100),health=+emp.healthEmp||0,hsa=+emp.hsa||0;
+  var pretax=r2(ret+health+hsa);
+  var ficaWages=Math.max(0,r2(gross-health-hsa));
+  var incomeWages=Math.max(0,r2(gross-pretax));
+  var ytd=ytdBefore(emp.id,S.schedule.pay);
+  var annualTaxable=Math.max(0,incomeWages*periods+(+emp.w4OtherIncome||0)-
+    (STD_DED[emp.filing]||STD_DED.single));
+  var annualFed=Math.max(0,bracketTax(annualTaxable,emp.filing)-(+emp.w4Credits||0));
+  var fed=r2(annualFed/periods+(+emp.extraFed||0));
+  var ssWages=Math.min(ficaWages,Math.max(0,SS_WAGE_BASE-ytd.fica));
+  var ss=r2(ssWages*0.062),med=r2(ficaWages*0.0145);
+  var addlMed=r2(Math.max(0,Math.min(ficaWages,ytd.fica+ficaWages-200000))*0.009);
+  var stateTax=r2(incomeWages*(+emp.stateRate||0)/100);
+  var sdi=r2(gross*(+emp.sdiRate||0)/100);
+  var net=r2(gross+reimb-pretax-fed-ss-med-addlMed-stateTax-sdi);
+  var erSS=r2(ssWages*0.062),erMed=r2(ficaWages*0.0145);
+  var futaWages=Math.min(ficaWages,Math.max(0,7000-ytd.fica));
+  var futa=r2(futaWages*0.006);
+  var sutaWages=Math.min(ficaWages,Math.max(0,(+emp.sutaBase||0)-ytd.fica));
+  var suta=r2(sutaWages*(+emp.sutaRate||0)/100);
+  var wc=r2(gross*(+emp.wcRate||0)/100);
+  var erTaxes=r2(erSS+erMed+futa+suta);
+  var totalCost=r2(gross+reimb+erTaxes+wc);
+  var revenue=r2(en.billHrs*(+emp.billRate||0));
+  return{empId:emp.id,name:emp.name,email:emp.email||"",title:emp.title,rate:rate,state:emp.state,
+    workerType:"w2",necAmount:0,
+    hours:r2(en.reg+en.ot),reg:en.reg,ot:en.ot,night:en.night,bonus:en.bonus,miles:en.miles,
+    billHrs:en.billHrs,billRate:+emp.billRate||0,earnings:earnings,gross:r2(gross),reimb:reimb,
+    ret:ret,health:health,hsa:hsa,pretax:pretax,incomeWages:incomeWages,ficaWages:ficaWages,
+    ssWages:r2(ssWages),fed:fed,ss:ss,med:med,addlMed:addlMed,stateTax:stateTax,sdi:sdi,net:net,
+    erSS:erSS,erMed:erMed,futa:futa,futaWages:r2(futaWages),suta:suta,wc:wc,erTaxes:erTaxes,
+    totalCost:totalCost,revenue:revenue,margin:r2(revenue-totalCost),
+    fedDeposit:r2(fed+ss+erSS+med+addlMed+erMed),stateRemit:r2(stateTax+sdi+suta),
+    ytdGrossBefore:r2(ytd.gross),ytdNetBefore:r2(ytd.net)}}
+function currentLines(){var out=[];
+  S.employees.forEach(function(emp){if(!emp.active)return;var en=entryFor(emp.id);
+    if(!en.include)return;var l=calcLine(emp,en);if(l.gross>0||l.reimb>0)out.push(l)});
+  return out}
+function totals(lines){var t={gross:0,net:0,reimb:0,pretax:0,fed:0,ss:0,med:0,stateTax:0,sdi:0,
+  erTaxes:0,wc:0,totalCost:0,revenue:0,margin:0,fedDeposit:0,stateRemit:0,hours:0,
+  w2Gross:0,contractorGross:0,necAmount:0};
+  lines.forEach(function(l){Object.keys(t).forEach(function(k){t[k]=r2(t[k]+(l[k]||0))});
+    t.med=r2(t.med+l.addlMed);
+    if(is1099(l))t.contractorGross=r2(t.contractorGross+l.gross);
+    else t.w2Gross=r2(t.w2Gross+l.gross)});
+  return t}
+
+/* ---------- run view ---------- */
+function renderEntryCards(){
+  var box=$("entryCards"),act=S.employees.filter(function(e){return e.active});
+  if(!act.length){box.innerHTML='<div class="empty">No active employees or contractors. Add one in the Employees &amp; 1099s tab.</div>';return}
+  box.innerHTML=act.map(function(emp){var en=entryFor(emp.id);
+    function f(key,label,step){return '<label>'+label+'<input type="number" inputmode="decimal" min="0" step="'+step+
+      '" data-emp="'+emp.id+'" data-key="'+key+'" value="'+en[key]+'"></label>'}
+    return '<div class="emp-entry'+(en.include?"":" off")+'" id="entry-'+emp.id+'">'+
+      '<div class="emp-head"><div><div class="who">'+esc(emp.name)+typeBadge(emp)+'</div>'+
+      '<div class="meta">'+esc(emp.title)+' · '+money(+emp.rate||0)+'/hr · billed at '+money(+emp.billRate||0)+'/hr · '+esc(emp.state)+
+      (is1099(emp)?' · paid in full, no withholding':'')+'</div></div>'+
+      '<button type="button" class="btn small quiet" data-toggle="'+emp.id+'">'+(en.include?"Included ✓":"Excluded — tap to include")+'</button></div>'+
+      '<div class="fields four">'+f("reg","Regular hours","0.25")+f("ot","Overtime hours","0.25")+
+      f("night","Night-diff hours","0.25")+f("billHrs","Billable hours","0.25")+
+      f("bonus","Bonus / other ($)","0.01")+f("miles","Miles (reimbursed)","1")+'</div>'+
+      '<div class="emp-result" id="result-'+emp.id+'"></div></div>'}).join("");
+  Array.prototype.forEach.call(box.querySelectorAll("input[data-emp]"),function(inp){
+    inp.addEventListener("input",function(){var en=entryFor(inp.getAttribute("data-emp"));
+      var v=parseFloat(inp.value);en[inp.getAttribute("data-key")]=isNaN(v)||v<0?0:v;
+      dupWarn=false;save();updateRun()})});
+  Array.prototype.forEach.call(box.querySelectorAll("[data-toggle]"),function(btn){
+    btn.addEventListener("click",function(){var en=entryFor(btn.getAttribute("data-toggle"));
+      en.include=!en.include;save();renderEntryCards();updateRun()})});
+}
+function row(label,why,amt,cls){return "<tr"+(cls?' class="'+cls+'"':"")+"><td>"+esc(label)+
+  (why?'<span class="why">'+esc(why)+"</span>":"")+'</td><td class="amt">'+amt+"</td></tr>"}
+function head(label){return '<tr class="subhead"><td colspan="2">'+esc(label)+"</td></tr>"}
+function updateRun(){
+  S.employees.forEach(function(emp){var el=$("result-"+emp.id);if(!el)return;
+    var l=calcLine(emp,entryFor(emp.id));
+    el.innerHTML=is1099(l)?
+      "<span>Contractor pay <b>"+money(l.gross)+"</b></span>"+
+      (l.reimb>0?"<span>Mileage <b>"+money(l.reimb)+"</b></span>":"")+
+      "<span>Taxes withheld <b>$0.00</b></span>"+
+      '<span class="net">Paid in full <b>'+money(l.net)+"</b></span>"+
+      "<span>Margin <b>"+money(l.margin)+"</b></span>"+
+      "<span>YTD paid after <b>"+money(l.ytdGrossBefore+l.gross)+"</b></span>"
+      :"<span>Gross <b>"+money(l.gross)+"</b></span>"+
+      "<span>Taxes &amp; deductions <b>"+money(l.gross+l.reimb-l.net)+"</b></span>"+
+      '<span class="net">Net pay <b>'+money(l.net)+"</b></span>"+
+      "<span>Margin <b>"+money(l.margin)+"</b></span>"+
+      "<span>YTD gross after <b>"+money(l.ytdGrossBefore+l.gross)+"</b></span>"});
+  var lines=currentLines(),t=totals(lines);
+  $("sNet").textContent=money(t.net);
+  $("sNetSub").textContent=lines.length?("To "+lines.length+" "+(lines.length>1?"people":"person")+" on "+(S.schedule.pay||"pay date")):"What goes to employees & contractors";
+  $("sGross").textContent=money(t.gross);
+  $("sTax").textContent=money(t.fedDeposit+t.stateRemit);
+  var m=$("sMargin");m.textContent=money(t.margin);
+  m.className="value "+(t.margin>=0?"pos":"neg");
+  $("sMarginSub").textContent=t.revenue>0?money(t.revenue)+" billed − "+money(t.totalCost)+" total cost":"Facility revenue minus total cost";
+  var h=head("Earnings");
+  if(t.w2Gross>0)h+=row("W-2 gross pay","",""+money(t.w2Gross));
+  if(t.contractorGross>0)h+=row("1099 contractor pay","no taxes withheld",money(t.contractorGross));
+  h+=row("Gross pay",t.hours+" paid hours","<b>"+money(t.gross)+"</b>","total");
+  if(t.reimb>0)h+=row("Mileage reimbursement","tax-free, $0.70/mile",money(t.reimb));
+  h+=head("W-2 withholding & deductions");
+  if(t.pretax>0)h+=row("Pre-tax (401k / health / HSA)","","−"+money(t.pretax));
+  h+=row("Federal income tax","estimate","−"+money(t.fed));
+  h+=row("Social Security","6.2%","−"+money(t.ss));
+  h+=row("Medicare","1.45%","−"+money(t.med));
+  if(t.stateTax>0)h+=row("State tax","estimate","−"+money(t.stateTax));
+  if(t.sdi>0)h+=row("State disability / paid leave","","−"+money(t.sdi));
+  h+=row("Total paid out",t.contractorGross>0?"W-2 net + contractors paid in full":"","<b>"+money(t.net)+"</b>","total");
+  h+=head("Healing Hands also pays (W-2 only)");
+  h+=row("Employer taxes","Social Security + Medicare match, FUTA, SUTA",money(t.erTaxes));
+  h+=row("Workers' comp","",money(t.wc));
+  h+=row("Total cost of this payroll","",money(t.totalCost),"total");
+  h+=head("Set aside for taxes");
+  h+=row("Federal deposit (EFTPS)","withholding + both FICA halves",money(t.fedDeposit));
+  h+=row("State taxes to remit","withholding + disability + unemployment",money(t.stateRemit));
+  if(t.revenue>0){h+=head("Facility side");
+    h+=row("Facility revenue","",money(t.revenue));
+    h+=row("Agency margin","before rent, insurance, overhead",
+      '<span class="'+(t.margin>=0?"pos":"neg")+'">'+money(t.margin)+"</span>","total")}
+  $("breakdown").innerHTML=h;
+}
+
+/* ---------- save run ---------- */
+function advanceSchedule(){
+  var freq=parseFloat(S.schedule.freq)||52;
+  var start=new Date(S.schedule.start+"T12:00:00"),end=new Date(S.schedule.end+"T12:00:00"),
+      pay=new Date(S.schedule.pay+"T12:00:00");
+  if(isNaN(start)||isNaN(end)||isNaN(pay))return;
+  var days=freq===52?7:freq===26?14:freq===24?15:30;
+  [start,end,pay].forEach(function(d){d.setDate(d.getDate()+days)});
+  S.schedule.start=iso(start);S.schedule.end=iso(end);S.schedule.pay=iso(pay);
+  syncScheduleInputs();
+}
+$("finalize").addEventListener("click",function(){
+  var lines=currentLines();
+  if(!lines.length){toast("runToast","Enter hours for at least one person first.",true);return}
+  if(!S.schedule.pay){toast("runToast","Set a pay date first.",true);return}
+  var dup=S.runs.some(function(r){return r.payDate===S.schedule.pay&&r.periodStart===S.schedule.start});
+  if(dup&&!dupWarn){dupWarn=true;
+    toast("runToast","A run for this period and pay date is already saved. Tap Save again only if this is a second, separate run.",true);return}
+  dupWarn=false;
+  var run={id:uid(),created:new Date().toISOString(),periodStart:S.schedule.start,
+    periodEnd:S.schedule.end,payDate:S.schedule.pay,freq:S.schedule.freq,
+    checkStart:+S.schedule.checkStart||1001,lines:lines,totals:totals(lines)};
+  S.runs.unshift(run);
+  S.schedule.checkStart=run.checkStart+lines.length;
+  var paid=money(run.totals.net),tax=money(run.totals.fedDeposit+run.totals.stateRemit);
+  advanceSchedule();save();renderHistory();updateRun();
+  toast("runToast","Saved. Paid out "+paid+(run.totals.fedDeposit+run.totals.stateRemit>0?
+    " · set aside "+tax+" for taxes":" · no tax withholding to set aside (1099)")+". "+
+    "In History & reports you can download the ACH file for your bank and email each person their stub. Dates rolled to the next period.");
+});
+
+/* ---------- downloads ---------- */
+function download(name,content,type){var blob=new Blob([content],{type:type});
+  var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500)}
+function csvCell(v){v=String(v==null?"":v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+
+/* amount in words for checks */
+function words(n){var ones=["","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten",
+  "Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen","Seventeen","Eighteen","Nineteen"];
+  var tens=["","","Twenty","Thirty","Forty","Fifty","Sixty","Seventy","Eighty","Ninety"];
+  function under1000(x){var s="";if(x>=100)s+=ones[Math.floor(x/100)]+" Hundred ";
+    x%=100;if(x>=20)s+=tens[Math.floor(x/10)]+(x%10?"-"+ones[x%10]:"")+" ";
+    else if(x>0)s+=ones[x]+" ";return s}
+  var d=Math.floor(n),c=Math.round((n-d)*100);if(c===100){d++;c=0}
+  var s="";if(d>=1000000)s+=under1000(Math.floor(d/1000000))+"Million ";
+  if(d>=1000)s+=under1000(Math.floor(d/1000)%1000)+"Thousand ";
+  s+=under1000(d%1000);if(!s.trim())s="Zero ";
+  return s.trim()+" and "+(c<10?"0":"")+c+"/100 Dollars"}
+
+function checksHtml(run){
+  var co=S.company;
+  var pages=run.lines.map(function(l,i){
+    var rows=l.earnings.map(function(e){return "<tr><td>"+esc(e[0])+" <small>"+esc(e[1])+
+      "</small></td><td class=r>"+money(e[2])+"</td></tr>"}).join("");
+    if(l.reimb>0)rows+="<tr><td>Mileage reimbursement (tax-free)</td><td class=r>"+money(l.reimb)+"</td></tr>";
+    rows+="<tr class=t><td>"+(is1099(l)?"Contractor pay":"Gross pay")+"</td><td class=r>"+money(l.gross)+"</td></tr>";
+    if(is1099(l)){
+      rows+="<tr><td>Taxes withheld</td><td class=r>$0.00</td></tr>";
+    }else{
+      if(l.pretax>0)rows+="<tr><td>Pre-tax deductions</td><td class=r>−"+money(l.pretax)+"</td></tr>";
+      rows+="<tr><td>Federal tax</td><td class=r>−"+money(l.fed)+"</td></tr>"+
+        "<tr><td>Social Security</td><td class=r>−"+money(l.ss)+"</td></tr>"+
+        "<tr><td>Medicare</td><td class=r>−"+money(l.med+l.addlMed)+"</td></tr>";
+      if(l.stateTax>0)rows+="<tr><td>State tax ("+esc(l.state)+")</td><td class=r>−"+money(l.stateTax)+"</td></tr>";
+      if(l.sdi>0)rows+="<tr><td>State disability</td><td class=r>−"+money(l.sdi)+"</td></tr>";
+    }
+    return '<div class=page><div class=check>'+
+      '<div class=chead><div><b>'+esc(co.name)+'</b>'+(co.address?"<br>"+esc(co.address):"")+
+      '</div><div class=r>Check #'+(run.checkStart+i)+"<br>"+esc(run.payDate)+"</div></div>"+
+      "<p>Pay to the order of <b>"+esc(l.name)+"</b> <span class=amt>"+money(l.net)+"</span></p>"+
+      "<p class=words>"+esc(words(l.net))+"</p>"+
+      "<p class=memo>Memo: "+(is1099(l)?"Contractor payment ":"Payroll ")+esc(run.periodStart)+" to "+esc(run.periodEnd)+
+      " &nbsp;&nbsp; ______________________________</p></div>"+
+      '<div class=stub><h3>'+(is1099(l)?"Payment stub (1099 contractor)":"Pay stub")+" — "+esc(co.name)+"</h3><p>"+esc(l.name)+
+      (l.title?" · "+esc(l.title):"")+" · "+money(l.rate)+"/hr · Period "+esc(run.periodStart)+
+      " to "+esc(run.periodEnd)+" · Pay date "+esc(run.payDate)+"</p><table>"+rows+"</table>"+
+      '<p class=net>'+(is1099(l)?"Amount paid: ":"Net pay: ")+money(l.net)+"</p>"+
+      (is1099(l)?"<p>No taxes were withheld. As an independent contractor you are responsible for your own taxes. "+
+        "Year-to-date contractor pay: "+money(l.ytdGrossBefore+l.gross)+"</p>"
+        :"<p>Year-to-date gross: "+money(l.ytdGrossBefore+l.gross)+
+        " · Year-to-date net: "+money(l.ytdNetBefore+l.net)+"</p>")+
+      "</div></div>"}).join("");
+  return "<!doctype html><html><head><meta charset=utf-8><title>Paychecks "+esc(run.payDate)+"</title>"+
+    "<style>body{font-family:Arial,sans-serif;color:#111;margin:24px}.page{page-break-after:always;max-width:760px;margin:0 auto 40px}"+
+    ".check{border:1.5px solid #333;border-radius:8px;padding:22px}.chead{display:flex;justify-content:space-between}"+
+    ".amt{float:right;font-size:22px;font-weight:bold;border:1px solid #999;padding:4px 12px}.words{border-bottom:1px solid #999;padding-bottom:6px}"+
+    ".memo{color:#444}.stub{margin-top:26px;border-top:2px dashed #999;padding-top:16px}table{width:100%;border-collapse:collapse}"+
+    "td{padding:7px 0;border-bottom:1px solid #ddd}.r{text-align:right}tr.t td{font-weight:bold}.net{font-size:22px;font-weight:bold;text-align:right}"+
+    "@media print{body{margin:0}}</style></head><body>"+pages+
+    "<p style='color:#555;font-size:13px;max-width:760px;margin:auto'>Print this file from your browser. "+
+    "For bank-printed checks, use check stock and your bank's routing/account line; for direct deposit, use the ACH file instead.</p></body></html>";
+}
+function draftRun(){var lines=currentLines();if(!lines.length)return null;
+  return{periodStart:S.schedule.start,periodEnd:S.schedule.end,payDate:S.schedule.pay,
+    checkStart:+S.schedule.checkStart||1001,lines:lines,totals:totals(lines)}}
+$("dlChecksDraft").addEventListener("click",function(){var run=draftRun();
+  if(!run){toast("runToast","Enter hours first.",true);return}
+  download("paychecks-"+run.payDate+".html",checksHtml(run),"text/html");
+  toast("runToast","Checks & stubs downloaded — open the file and print it.")});
+
+/* Plain-text stub for the Email stub button (mailto can't attach files,
+   so the printable stub file is a separate download to attach). */
+function stubEmailText(run,l){
+  var lines=["Hi "+l.name+",","",
+    is1099(l)?"Here is your payment stub from "+S.company.name+".":
+      "Here is your pay stub from "+S.company.name+".","",
+    "Pay period: "+run.periodStart+" to "+run.periodEnd,
+    "Pay date: "+run.payDate,""];
+  l.earnings.forEach(function(e){
+    lines.push(e[0]+(e[1]?" ("+e[1]+")":"")+": "+money(e[2]))});
+  if(l.reimb>0)lines.push("Mileage reimbursement (tax-free): "+money(l.reimb));
+  if(is1099(l)){
+    lines.push("Contractor pay: "+money(l.gross));
+    lines.push("Taxes withheld: $0.00");
+    lines.push("","Amount paid: "+money(l.net),"",
+      "No taxes were withheld — as an independent contractor you are responsible for your own taxes.",
+      "Year-to-date contractor pay: "+money(l.ytdGrossBefore+l.gross),"");
+  }else{
+    lines.push("Gross pay: "+money(l.gross),"");
+    if(l.pretax>0)lines.push("Pre-tax deductions: -"+money(l.pretax));
+    lines.push("Federal tax: -"+money(l.fed));
+    lines.push("Social Security: -"+money(l.ss));
+    lines.push("Medicare: -"+money(l.med+l.addlMed));
+    if(l.stateTax>0)lines.push("State tax ("+l.state+"): -"+money(l.stateTax));
+    if(l.sdi>0)lines.push("State disability: -"+money(l.sdi));
+    lines.push("","Net pay: "+money(l.net),"",
+      "Year-to-date gross: "+money(l.ytdGrossBefore+l.gross),
+      "Year-to-date net: "+money(l.ytdNetBefore+l.net),"");
+  }
+  lines.push("Thank you,",S.company.name);
+  return lines.join("\n")}
+
+/* ---------- NACHA / ACH ---------- */
+function padA(s,n){s=String(s||"").toUpperCase().replace(/[^A-Z0-9 .\-&']/g,"");return (s+" ".repeat(n)).slice(0,n)}
+function padN(v,n){var s=String(Math.round(Math.abs(v)));while(s.length<n)s="0"+s;return s.slice(-n)}
+function yymmdd(dateStr){var p=String(dateStr||"").split("-");
+  return p.length===3?p[0].slice(2)+p[1]+p[2]:"000000"}
+function buildAch(run){
+  var co=S.company,routing=digits(co.routing);
+  var companyId=digits(co.companyId)||digits(co.ein);
+  if(companyId.length===9)companyId="1"+companyId;
+  var errors=[];
+  if(routing.length!==9)errors.push("add your business bank routing number in Setup & filing");
+  if(companyId.length!==10)errors.push("add your EIN / ACH company ID in Setup & filing");
+  run.lines.forEach(function(l){var file=empById(l.empId);
+    if(l.net<=0)errors.push(l.name+" has no net pay");
+    else if(!file||digits(file.routing).length!==9||!String(file.account||"").trim())
+      errors.push(l.name+" is missing bank routing/account (Employees & 1099s tab)")});
+  if(errors.length)return{error:"Can't build the ACH file yet: "+errors.join("; ")+"."};
+  var now=new Date();
+  var creation=yymmdd(iso(now))+padN(now.getHours(),2)+padN(now.getMinutes(),2);
+  var odfi=routing.slice(0,8);
+  var lines=[];
+  lines.push("1"+"01"+" "+routing+padA(companyId,10)+creation+"A"+"094"+"10"+"1"+
+    padA(co.bankName||"BANK",23)+padA(co.name,23)+padA("PAYROLL",8));
+  lines.push("5"+"200"+padA(co.name,16)+padA("",20)+companyId+"PPD"+padA("PAYROLL",10)+
+    yymmdd(run.periodEnd)+yymmdd(run.payDate)+"   "+"1"+odfi+padN(1,7));
+  var hash=0,credit=0;
+  run.lines.forEach(function(l,i){var file=empById(l.empId);
+    var r=digits(file.routing),cents=Math.round(l.net*100);credit+=cents;
+    hash+=parseInt(r.slice(0,8),10);
+    lines.push("6"+(file.acctType==="savings"?"32":"22")+r.slice(0,8)+r.charAt(8)+
+      padA(String(file.account).trim(),17)+padN(cents,10)+padA(l.empId,15)+padA(l.name,22)+"  "+"0"+
+      odfi+padN(i+1,7))});
+  var hashStr=padN(hash%10000000000,10);
+  lines.push("8"+"200"+padN(run.lines.length,6)+hashStr+padN(0,12)+padN(credit,12)+
+    companyId+padA("",19)+padA("",6)+odfi+padN(1,7));
+  var blocks=Math.ceil((lines.length+1)/10);
+  lines.push("9"+padN(1,6)+padN(blocks,6)+padN(run.lines.length,8)+hashStr+
+    padN(0,12)+padN(credit,12)+padA("",39));
+  while(lines.length%10!==0)lines.push("9".repeat(94));
+  return{text:lines.join("\r\n")+"\r\n",total:credit/100,count:run.lines.length};
+}
+function downloadAch(run,toastId){
+  var res=buildAch(run);
+  if(res.error){toast(toastId,res.error,true);return}
+  download("healing-hands-ach-"+run.payDate+".txt",res.text,"text/plain");
+  toast(toastId,"ACH file downloaded ("+res.count+" deposit"+(res.count>1?"s":"")+", "+money(res.total)+
+    "). Upload it in your bank's business online banking — usually 1–2 business days before "+run.payDate+".");
+}
+$("dlAchDraft").addEventListener("click",function(){var run=draftRun();
+  if(!run){toast("runToast","Enter hours first.",true);return}
+  downloadAch(run,"runToast")});
+
+/* ---------- employees ---------- */
+var EMP_FIELDS=[["eWorkerType","workerType"],["eBusinessName","businessName"],
+  ["eTaxClass","taxClass"],["eTinType","tinType"],
+  ["eName","name"],["eEmail","email"],["eTitle","title"],
+  ["eDob","dob"],["ePhone","phone"],["eHire","hireDate"],["eAddress","address"],["eCity","city"],
+  ["eAddrState","addrState"],["eZip","zip"],["eW4Credits","w4Credits"],["eW4Other","w4OtherIncome"],
+  ["eRate","rate"],["eBill","billRate"],
+  ["eNight","nightRate"],["eFiling","filing"],["eState","state"],["eStateRate","stateRate"],
+  ["eSdi","sdiRate"],["eExtraFed","extraFed"],["eRet","retPct"],["eHealth","healthEmp"],
+  ["eHsa","hsa"],["eWc","wcRate"],["eSuta","sutaRate"],["eSutaBase","sutaBase"],
+  ["eRouting","routing"],["eAccount","account"],["eAcctType","acctType"]];
+var NUM_KEYS={rate:1,billRate:1,nightRate:1,stateRate:1,sdiRate:1,extraFed:1,retPct:1,
+  w4Credits:1,w4OtherIncome:1,
+  healthEmp:1,hsa:1,wcRate:1,sutaRate:1,sutaBase:1};
+function formatSsn(d){d=digits(d).slice(0,9);
+  if(d.length<=3)return d;
+  if(d.length<=5)return d.slice(0,3)+"-"+d.slice(3);
+  return d.slice(0,3)+"-"+d.slice(3,5)+"-"+d.slice(5)}
+function maskedSsn(d){d=digits(d);return d.length===9?"\u2022\u2022\u2022-\u2022\u2022-"+d.slice(5):""}
+function formatTin(d,tinType){d=digits(d).slice(0,9);
+  if(tinType==="ein")return d.length<=2?d:d.slice(0,2)+"-"+d.slice(2);
+  return formatSsn(d)}
+function validSsn(d){if(d.length!==9)return false;
+  var area=parseInt(d.slice(0,3),10);
+  return area!==0&&area!==666&&area<900&&d.slice(3,5)!=="00"&&d.slice(5)!=="0000"}
+function mailingAddress(emp){if(!emp)return "";
+  var cityLine=[emp.city,[emp.addrState,emp.zip].filter(Boolean).join(" ")]
+    .filter(Boolean).join(", ");
+  return [emp.address,cityLine].filter(Boolean).join(", ")}
+var formSsn="",ssnMasked=true;
+function renderSsnField(){
+  var inp=$("eSsn"),btn=$("toggleSsn");
+  inp.value=ssnMasked&&formSsn?maskedSsn(formSsn):formatTin(formSsn,$("eTinType").value);
+  inp.readOnly=ssnMasked&&!!formSsn;
+  btn.disabled=!formSsn;
+  btn.textContent=ssnMasked?"Show":"Hide";
+  btn.setAttribute("aria-pressed",ssnMasked?"false":"true");
+  btn.setAttribute("aria-label",ssnMasked?"Show taxpayer ID number":"Hide taxpayer ID number")}
+$("eSsn").addEventListener("input",function(){
+  formSsn=digits($("eSsn").value).slice(0,9);ssnMasked=false;
+  $("eSsn").value=formatTin(formSsn,$("eTinType").value);
+  var btn=$("toggleSsn");btn.disabled=!formSsn;btn.textContent="Hide";
+  btn.setAttribute("aria-pressed","true")});
+$("toggleAcct").addEventListener("click",function(){
+  var inp=$("eAccount"),show=inp.type==="password";
+  inp.type=show?"text":"password";
+  $("toggleAcct").textContent=show?"Hide":"Show";
+  $("toggleAcct").setAttribute("aria-pressed",show?"true":"false");
+  if(show)inp.focus()});
+$("toggleSsn").addEventListener("click",function(){
+  if(!formSsn)return;ssnMasked=!ssnMasked;renderSsnField();
+  if(!ssnMasked)$("eSsn").focus()});
+function syncWorkerTypeUI(){
+  var c=$("eWorkerType").value==="1099";
+  Array.prototype.forEach.call(document.querySelectorAll("[data-w2-only]"),function(el){el.hidden=c});
+  Array.prototype.forEach.call(document.querySelectorAll("[data-1099-only]"),function(el){el.hidden=!c});
+  $("workerTypeNote").innerHTML=c?
+    "<b>1099 contractor:</b> paid the full amount — no federal, state, Social Security, or Medicare "+
+    "withholding, and no employer taxes or workers&rsquo; comp figured. They handle their own taxes. "+
+    "Get a signed <b>W-9</b> before the first payment and fill in the W-9 fields below; year-end totals "+
+    "for <b>Form 1099-NEC</b> build up in History &amp; reports."
+    :"<b>W-2 employee:</b> taxes are withheld from each paycheck and Healing Hands pays the employer "+
+    "share (Social Security/Medicare match, unemployment, workers&rsquo; comp). Fill in the W-4 fields below.";
+  $("eNameLabel").textContent=c?"Legal name (W-9 line 1)":"Full name";
+  $("personalFileHead").textContent=c?"W-9 file — for 1099-NEC and records":"Personal file — for W-2 and records";
+  $("payTaxHead").textContent=c?"Pay":"Pay, W-4 & taxes";
+  $("eHireLabel").textContent=c?"Start date":"Hire date";
+  var tin=$("eTinType").value;
+  $("eSsnLabel").textContent=c?(tin==="ein"?"Employer ID number (EIN)":"Social Security number (SSN)"):
+    "Social Security number";
+  $("eSsn").placeholder=c&&tin==="ein"?"XX-XXXXXXX":"XXX-XX-XXXX";
+  $("eSsnNote").textContent="Masked, showing only the last 4. Tap Show to view or edit it. "+
+    (c?"Needed for the 1099-NEC.":"Needed for the W-2.");
+  renderSsnField();
+}
+$("eWorkerType").addEventListener("change",syncWorkerTypeUI);
+$("eTinType").addEventListener("change",syncWorkerTypeUI);
+function fillEmpForm(emp){
+  editingId=emp?emp.id:null;deleteWarn=false;$("deleteEmp").textContent="Delete";
+  $("empFormTitle").textContent=emp?((is1099(emp)?"1099 contractor record — ":"W-2 employee record — ")+emp.name):"New person";
+  EMP_FIELDS.forEach(function(p){var v=emp?emp[p[1]]:"";
+    $(p[0]).value=v==null?"":v});
+  if(!emp){var b=blankEmployee("");EMP_FIELDS.forEach(function(p){if($(p[0]).value===""&&b[p[1]]!=="")
+    $(p[0]).value=b[p[1]]})}
+  if(!$("eWorkerType").value)$("eWorkerType").value="w2";
+  if(!$("eTinType").value)$("eTinType").value="ssn";
+  if(!$("eTaxClass").value)$("eTaxClass").value="Individual / sole proprietor";
+  formSsn=digits(emp&&emp.ssn);ssnMasked=true;syncWorkerTypeUI();
+  $("eAccount").type="password";$("toggleAcct").textContent="Show";
+  $("toggleAcct").setAttribute("aria-pressed","false");
+  $("toggleActive").textContent=emp&&!emp.active?"Mark active":"Mark inactive";
+}
+function renderEmployees(){
+  var yr=String(new Date().getFullYear());
+  $("empList").innerHTML=S.employees.length?S.employees.map(function(emp){
+    var y=ytdBefore(emp.id,yr+"-12-31");
+    var acct=emp.account?(" · bank •••"+String(emp.account).slice(-4)):" · no bank info";
+    return '<div class="list-row"><div class="top"><span class="who">'+esc(emp.name)+typeBadge(emp)+
+      (emp.active?"":" (inactive)")+'</span><span class="when">'+esc(emp.title)+"</span></div>"+
+      '<div class="nums"><span>Rate <b>'+money(+emp.rate||0)+'/hr</b></span>'+
+      '<span>Billed <b>'+money(+emp.billRate||0)+'/hr</b></span>'+
+      '<span>'+(digits(emp.ssn).length===9?(is1099(emp)?"TIN ":"SSN ")+"<b>"+maskedSsn(emp.ssn)+"</b>":
+        (is1099(emp)?"W-9 / TIN not on file":"SSN not on file"))+"</span>"+
+      (is1099(emp)&&emp.businessName?'<span>'+esc(emp.businessName)+"</span>":"")+
+      (emp.hireDate?'<span>'+(is1099(emp)?"Started ":"Hired ")+esc(emp.hireDate)+"</span>":"")+
+      '<span>'+esc(emp.state)+acct+"</span>"+
+      (emp.email?'<span>'+esc(emp.email)+"</span>":"")+
+      '<span>'+yr+(is1099(emp)?' paid ':' gross ')+'<b>'+money(y.gross)+'</b></span>'+
+      (is1099(emp)?"":'<span>'+yr+' net <b>'+money(y.net)+"</b></span>")+"</div>"+
+      '<div class="rowbtns"><button type="button" class="btn small quiet" data-edit="'+emp.id+'">Edit record</button></div></div>'
+  }).join(""):'<div class="empty">No employees or contractors yet.</div>';
+  Array.prototype.forEach.call($("empList").querySelectorAll("[data-edit]"),function(btn){
+    btn.addEventListener("click",function(){fillEmpForm(empById(btn.getAttribute("data-edit")));
+      $("empFormCard").scrollIntoView({behavior:"smooth"})})});
+}
+$("addEmp").addEventListener("click",function(){fillEmpForm(null);
+  $("empFormCard").scrollIntoView({behavior:"smooth"});$("eName").focus()});
+$("eState").addEventListener("change",function(){var p=STATES[$("eState").value]||STATES.OTHER;
+  $("eStateRate").value=p.rate.toFixed(2);$("eSdi").value=p.sdi.toFixed(2);
+  $("eSuta").value=p.suta.toFixed(2);$("eSutaBase").value=p.base});
+$("saveEmp").addEventListener("click",function(){
+  var name=$("eName").value.trim();
+  if(!name){toast("empToast","Enter the person's name.",true);return}
+  var contractor=$("eWorkerType").value==="1099",tinType=$("eTinType").value;
+  if(formSsn&&contractor&&tinType==="ein"&&(formSsn.length!==9||formSsn==="000000000")){
+    toast("empToast","That EIN doesn't look complete — it should be 9 digits, XX-XXXXXXX. Fix it or clear it.",true);return}
+  if(formSsn&&!(contractor&&tinType==="ein")&&!validSsn(formSsn)){
+    toast("empToast","That Social Security number doesn't look complete — it should be 9 digits, XXX-XX-XXXX. Fix it or clear it.",true);return}
+  var dob=contractor?"":$("eDob").value;
+  if(dob&&(dob>iso(new Date())||dob<"1900-01-01")){
+    toast("empToast","Check the date of birth — it can't be in the future.",true);return}
+  var emp=editingId?empById(editingId):null;
+  if(!emp){emp=blankEmployee(name);S.employees.push(emp);
+    S.entries[emp.id]={include:true,reg:0,ot:0,night:0,bonus:0,miles:0,billHrs:0}}
+  EMP_FIELDS.forEach(function(p){var v=$(p[0]).value;
+    emp[p[1]]=NUM_KEYS[p[1]]?(parseFloat(v)||0):v.trim()});
+  emp.routing=digits(emp.routing);
+  emp.ssn=formSsn;
+  if(!is1099(emp)){emp.tinType="ssn";emp.businessName="";emp.dob=dob}
+  else emp.dob=emp.dob||"";
+  emp.addrState=String(emp.addrState||"").toUpperCase();
+  save();fillEmpForm(emp);renderEmployees();renderEntryCards();updateRun();
+  toast("empToast","Saved "+emp.name+" as a "+(is1099(emp)?"1099 contractor — paid in full, no withholding":"W-2 employee")+".");
+});
+$("toggleActive").addEventListener("click",function(){
+  var emp=editingId?empById(editingId):null;
+  if(!emp){toast("empToast","Save the person first.",true);return}
+  emp.active=!emp.active;save();fillEmpForm(emp);renderEmployees();renderEntryCards();updateRun();
+  toast("empToast",emp.name+" is now "+(emp.active?"active":"inactive")+".")});
+$("deleteEmp").addEventListener("click",function(){
+  var emp=editingId?empById(editingId):null;
+  if(!emp){fillEmpForm(S.employees[0]||null);return}
+  if(!deleteWarn){deleteWarn=true;$("deleteEmp").textContent="Tap again to delete "+emp.name;
+    toast("empToast","This removes their SSN/TIN, date of birth, bank and contact details from this device. Past runs keep only name and pay amounts. Tap Delete again to confirm.",true);return}
+  S.employees=S.employees.filter(function(e){return e.id!==emp.id});
+  S.runs.forEach(function(r){r.lines.forEach(function(l){
+    if(l.empId===emp.id){delete l.email;delete l.routing;delete l.account;delete l.acctType}})});
+  delete S.entries[emp.id];save();
+  fillEmpForm(S.employees[0]||null);renderEmployees();renderEntryCards();updateRun();
+  toast("empToast","Deleted "+emp.name+".")});
+
+/* ---------- history & reports ---------- */
+function renderHistory(){
+  var box=$("runList");
+  if(!S.runs.length){box.innerHTML='<div class="empty">No saved runs yet. Run payroll and tap<br><b>“Save this payroll run.”</b></div>'}
+  else box.innerHTML=S.runs.map(function(r){
+    return '<div class="list-row"><div class="top"><span class="who">Pay date '+esc(r.payDate)+'</span>'+
+      '<span class="when">'+esc(r.periodStart)+" to "+esc(r.periodEnd)+" · "+
+      r.lines.map(function(l){return esc(l.name)+(is1099(l)?" (1099)":"")}).join(", ")+"</span></div>"+
+      '<div class="nums"><span>Gross <b>'+money(r.totals.gross)+'</b></span>'+
+      '<span>Net paid <b>'+money(r.totals.net)+'</b></span>'+
+      '<span>Taxes set aside <b>'+money(r.totals.fedDeposit+r.totals.stateRemit)+'</b></span>'+
+      '<span>Total cost <b>'+money(r.totals.totalCost)+'</b></span>'+
+      '<span>Margin <b>'+money(r.totals.margin)+"</b></span></div>"+
+      '<div class="rowbtns">'+
+      '<button type="button" class="btn small quiet" data-checks="'+r.id+'">Checks &amp; stubs</button>'+
+      '<button type="button" class="btn small quiet" data-ach="'+r.id+'">Bank ACH file</button>'+
+      r.lines.map(function(l,i){
+        return '<button type="button" class="btn small ghost" data-emailstub="'+r.id+":"+i+'">Email stub — '+esc(l.name)+"</button>"+
+        '<button type="button" class="btn small quiet" data-stubfile="'+r.id+":"+i+'">Stub file — '+esc(l.name)+"</button>"}).join("")+
+      '<button type="button" class="btn small danger" data-delrun="'+r.id+'">Delete run</button></div></div>'
+  }).join("");
+  function runById(id){for(var i=0;i<S.runs.length;i++)if(S.runs[i].id===id)return S.runs[i];return null}
+  Array.prototype.forEach.call(box.querySelectorAll("[data-checks]"),function(b){
+    b.addEventListener("click",function(){var r=runById(b.getAttribute("data-checks"));
+      download("paychecks-"+r.payDate+".html",checksHtml(r),"text/html");
+      toast("histToast","Checks & stubs downloaded — open the file and print it.")})});
+  Array.prototype.forEach.call(box.querySelectorAll("[data-ach]"),function(b){
+    b.addEventListener("click",function(){downloadAch(runById(b.getAttribute("data-ach")),"histToast")})});
+  function lineRef(ref){var p=ref.split(":"),r=runById(p[0]),i=parseInt(p[1],10);
+    return r&&r.lines[i]?{run:r,line:r.lines[i],index:i}:null}
+  Array.prototype.forEach.call(box.querySelectorAll("[data-stubfile]"),function(b){
+    b.addEventListener("click",function(){var ref=lineRef(b.getAttribute("data-stubfile"));
+      if(!ref)return;
+      var single={periodStart:ref.run.periodStart,periodEnd:ref.run.periodEnd,
+        payDate:ref.run.payDate,checkStart:ref.run.checkStart+ref.index,lines:[ref.line]};
+      download("pay-stub-"+ref.line.name.replace(/[^A-Za-z0-9]+/g,"-")+"-"+ref.run.payDate+".html",
+        checksHtml(single),"text/html");
+      toast("histToast","Stub file for "+ref.line.name+" downloaded — attach it to the email if you want the printable copy.")})});
+  Array.prototype.forEach.call(box.querySelectorAll("[data-emailstub]"),function(b){
+    b.addEventListener("click",function(){var ref=lineRef(b.getAttribute("data-emailstub"));
+      if(!ref)return;
+      var email=ref.line.email||((empById(ref.line.empId)||{}).email||"");
+      if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){
+        toast("histToast","Add "+ref.line.name+"'s email in the Employees & 1099s tab first, then tap Email stub again.",true);
+        return}
+      var subject="Your pay stub — "+S.company.name+" — pay date "+ref.run.payDate;
+      window.location.href="mailto:"+encodeURIComponent(email)+
+        "?subject="+encodeURIComponent(subject)+
+        "&body="+encodeURIComponent(stubEmailText(ref.run,ref.line));
+      toast("histToast","Opening your email app addressed to "+email+". Download the stub file first if you want to attach the printable copy.")})});
+  Array.prototype.forEach.call(box.querySelectorAll("[data-delrun]"),function(b){
+    b.addEventListener("click",function(){
+      if(b.getAttribute("data-armed")!=="1"){b.setAttribute("data-armed","1");
+        b.textContent="Tap again to delete";return}
+      S.runs=S.runs.filter(function(r){return r.id!==b.getAttribute("data-delrun")});
+      save();renderHistory();renderEmployees();updateRun();
+      toast("histToast","Run deleted. Year-to-date totals updated.")})});
+  renderReportYears();renderReport();
+}
+$("dlRegister").addEventListener("click",function(){
+  if(!S.runs.length){toast("histToast","No saved runs to export yet.",true);return}
+  var head=["Pay date","Period start","Period end","Employee","Worker type","Hours","Rate","Gross","Reimbursement","1099-NEC amount",
+    "Pre-tax","Federal tax","Social Security","Medicare","State","State tax","Net pay",
+    "Employer taxes","Workers comp","Total cost","Federal deposit","State remit","Revenue","Margin"];
+  var lines=[head.join(",")];
+  S.runs.slice().reverse().forEach(function(r){r.lines.forEach(function(l){
+    lines.push([r.payDate,r.periodStart,r.periodEnd,l.name,is1099(l)?"1099 contractor":"W-2 employee",
+      l.hours,l.rate,l.gross,l.reimb,l.necAmount||0,l.pretax,
+      l.fed,l.ss,r2(l.med+l.addlMed),l.state,l.stateTax,l.net,l.erTaxes,l.wc,l.totalCost,
+      l.fedDeposit,l.stateRemit,l.revenue,l.margin].map(csvCell).join(","))})});
+  download("healing-hands-payroll-register.csv",lines.join("\n"),"text/csv");
+  toast("histToast","Register downloaded.")});
+
+function reportData(){
+  var yr=$("repYear").value,q=parseInt($("repQ").value,10);
+  var qLines=[],yLines=[];
+  S.runs.forEach(function(r){if(String(r.payDate).slice(0,4)!==yr)return;
+    var month=parseInt(String(r.payDate).slice(5,7),10);
+    r.lines.forEach(function(l){yLines.push(l);
+      if(Math.ceil(month/3)===q)qLines.push(l)})});
+  function sum(lines,key){return r2(lines.reduce(function(s,l){return s+(l[key]||0)},0))}
+  var byEmp={};
+  yLines.forEach(function(l){if(!byEmp[l.empId])byEmp[l.empId]={name:l.name,state:l.state,lines:[]};
+    byEmp[l.empId].lines.push(l)});
+  var w2Q=qLines.filter(function(l){return !is1099(l)}),
+      w2Y=yLines.filter(function(l){return !is1099(l)}),
+      cY=yLines.filter(function(l){return is1099(l)});
+  var byContractor={};
+  cY.forEach(function(l){if(!byContractor[l.empId])
+      byContractor[l.empId]={name:l.name,lines:[]};
+    byContractor[l.empId].lines.push(l)});
+  var byW2={};
+  Object.keys(byEmp).forEach(function(id){
+    var ls=byEmp[id].lines.filter(function(l){return !is1099(l)});
+    if(ls.length)byW2[id]={name:byEmp[id].name,state:byEmp[id].state,lines:ls}});
+  return{yr:yr,q:q,qLines:qLines,yLines:yLines,byEmp:byW2,byContractor:byContractor,
+    w2Q:w2Q,w2Y:w2Y,cY:cY,sum:sum};
+}
+function renderReportYears(){
+  var years={},cur=String(new Date().getFullYear());years[cur]=1;
+  S.runs.forEach(function(r){years[String(r.payDate).slice(0,4)]=1});
+  var sel=$("repYear"),keep=sel.value||cur;
+  sel.innerHTML=Object.keys(years).sort().reverse().map(function(y){
+    return '<option value="'+y+'">'+y+"</option>"}).join("");
+  if(sel.getAttribute("data-manual")){sel.value=years[keep]?keep:cur}
+  else if(S.runs.length){var latest=S.runs.slice().sort(function(a,b){
+      return a.payDate<b.payDate?1:-1})[0];
+    sel.value=String(latest.payDate).slice(0,4);
+    if(!$("repQ").getAttribute("data-manual"))
+      $("repQ").value=String(Math.ceil(parseInt(String(latest.payDate).slice(5,7),10)/3))}
+  else{sel.value=cur;
+    if(!$("repQ").getAttribute("data-manual"))
+      $("repQ").value=String(Math.ceil((new Date().getMonth()+1)/3))}
+}
+function boxCell(label,val){return '<div class="boxcell"><div class="bl">'+esc(label)+
+  '</div><div class="bv">'+money(val)+"</div></div>"}
+function renderReport(){
+  var d=reportData(),sum=d.sum,out=$("reportOut");
+  if(!d.yLines.length){out.innerHTML='<div class="empty" style="margin-top:16px">No saved runs in '+esc(d.yr)+
+    " yet — reports fill in as you save payroll.</div>";return}
+  var q=d.w2Q,empCount={};q.forEach(function(l){empCount[l.empId]=1});
+  var ssTaxQ=r2(sum(q,"ss")+sum(q,"erSS")),medTaxQ=r2(sum(q,"med")+sum(q,"addlMed")+sum(q,"erMed"));
+  var h="<h3>Form 941 — "+esc(d.yr)+" Q"+d.q+"</h3><div class=boxes>"+
+    boxCell("Employees paid",0).replace(money(0),Object.keys(empCount).length)+
+    boxCell("Wages (line 2)",sum(q,"incomeWages"))+
+    boxCell("Federal tax withheld (line 3)",sum(q,"fed"))+
+    boxCell("Social Security wages",sum(q,"ssWages"))+
+    boxCell("Social Security tax, both halves",ssTaxQ)+
+    boxCell("Medicare wages",sum(q,"ficaWages"))+
+    boxCell("Medicare tax, both halves",medTaxQ)+
+    boxCell("Total taxes (line 10)",r2(sum(q,"fed")+ssTaxQ+medTaxQ))+"</div>";
+  h+="<h3>Form 940 — "+esc(d.yr)+" (year)</h3><div class=boxes>"+
+    boxCell("Total W-2 payments",sum(d.w2Y,"gross"))+
+    boxCell("FUTA taxable wages",sum(d.w2Y,"futaWages"))+
+    boxCell("FUTA tax (0.6%)",sum(d.w2Y,"futa"))+
+    boxCell("State unemployment paid",sum(d.w2Y,"suta"))+"</div>";
+  h+="<h3>W-2 boxes &amp; year-to-date — "+esc(d.yr)+"</h3>"+
+    '<p class="hint" style="margin:0 0 10px">Name, Social Security number, and address come from '+
+    "each employee file. The SSN stays masked here until you tap Show; the downloaded report CSV "+
+    "includes the full SSN/TIN and address for W-2 and 1099-NEC filing, so keep that file safe.</p>";
+  Object.keys(d.byEmp).forEach(function(id){var e=d.byEmp[id],ls=e.lines;
+    var file=empById(id),fileSsn=digits(file&&file.ssn),fileAddr=mailingAddress(file);
+    h+='<div class="list-row"><div class="top"><span class="who">'+esc(file?file.name:e.name)+
+      '</span><span class="when">'+ls.length+" paycheck"+(ls.length>1?"s":"")+
+      " · net paid "+money(sum(ls,"net"))+"</span></div>"+
+      '<div class="w2-id"><span>SSN '+(fileSsn.length===9?
+        '<b data-ssn-display="'+id+'">'+maskedSsn(fileSsn)+"</b></span>"+
+        '<button type="button" class="btn small quiet" data-show-ssn="'+id+
+        '" aria-pressed="false">Show SSN</button>':
+        "not on file — add it in Employees</span>")+
+      "<span>Address: "+(fileAddr?esc(fileAddr):"not on file — add it in Employees")+
+      "</span></div><div class=boxes>"+
+      boxCell("Box 1 wages",sum(ls,"incomeWages"))+boxCell("Box 2 federal tax",sum(ls,"fed"))+
+      boxCell("Box 3 SS wages",sum(ls,"ssWages"))+boxCell("Box 4 SS tax",sum(ls,"ss"))+
+      boxCell("Box 5 Medicare wages",sum(ls,"ficaWages"))+
+      boxCell("Box 6 Medicare tax",r2(sum(ls,"med")+sum(ls,"addlMed")))+
+      boxCell("Box 16 state wages ("+e.state+")",sum(ls,"incomeWages"))+
+      boxCell("Box 17 state tax",sum(ls,"stateTax"))+"</div></div>"});
+  var cIds=Object.keys(d.byContractor);
+  if(cIds.length){
+    h+="<h3>1099-NEC totals — "+esc(d.yr)+"</h3>"+
+      '<p class="hint" style="margin:0 0 10px">One Form 1099-NEC per contractor in January, if they meet '+
+      "the IRS filing threshold for "+esc(d.yr)+". Box 1 is contractor pay (mileage reimbursement left out). "+
+      "Name, business name, tax classification, taxpayer ID, and address come from each contractor&rsquo;s W-9 file.</p>";
+    cIds.forEach(function(id){var e=d.byContractor[id],ls=e.lines;
+      var file=empById(id),fileTin=digits(file&&file.ssn),fileAddr=mailingAddress(file);
+      var nec=r2(ls.reduce(function(t,l){return t+(l.necAmount!=null?l.necAmount:l.gross)},0));
+      h+='<div class="list-row"><div class="top"><span class="who">'+esc(file?file.name:e.name)+
+        typeBadge({workerType:"1099"})+'</span><span class="when">'+ls.length+" payment"+
+        (ls.length>1?"s":"")+" · total paid "+money(sum(ls,"net"))+"</span></div>"+
+        '<div class="w2-id"><span>'+(file&&file.tinType==="ein"?"EIN ":"SSN ")+
+        (fileTin.length===9?'<b data-ssn-display="'+id+'">'+maskedSsn(fileTin)+"</b></span>"+
+          '<button type="button" class="btn small quiet" data-show-ssn="'+id+
+          '" aria-pressed="false">Show TIN</button>':
+          "not on file — get their W-9</span>")+
+        (file&&file.businessName?"<span>Business: "+esc(file.businessName)+"</span>":"")+
+        (file&&file.taxClass?"<span>"+esc(file.taxClass)+"</span>":"")+
+        "<span>Address: "+(fileAddr?esc(fileAddr):"not on file — add it from their W-9")+
+        "</span></div><div class=boxes>"+
+        boxCell("Box 1 nonemployee compensation",nec)+
+        boxCell("Mileage reimbursed (not in Box 1)",sum(ls,"reimb"))+
+        boxCell("Total paid",sum(ls,"net"))+"</div></div>"});
+  }
+  out.innerHTML=h;
+  Array.prototype.forEach.call(out.querySelectorAll("[data-show-ssn]"),function(btn){
+    btn.addEventListener("click",function(){
+      var file=empById(btn.getAttribute("data-show-ssn")),full=digits(file&&file.ssn);
+      var span=out.querySelector('[data-ssn-display="'+btn.getAttribute("data-show-ssn")+'"]');
+      if(!span||full.length!==9)return;
+      var showing=btn.getAttribute("aria-pressed")==="true";
+      span.textContent=showing?maskedSsn(full):formatTin(full,file&&file.tinType);
+      btn.textContent=showing?(is1099(file)?"Show TIN":"Show SSN"):(is1099(file)?"Hide TIN":"Hide SSN");
+      btn.setAttribute("aria-pressed",showing?"false":"true")})});
+}
+$("repYear").addEventListener("change",function(){
+  $("repYear").setAttribute("data-manual","1");renderReport()});
+$("repQ").addEventListener("change",function(){
+  $("repQ").setAttribute("data-manual","1");renderReport()});
+$("dlReport").addEventListener("click",function(){
+  var d=reportData(),sum=d.sum;
+  if(!d.yLines.length){toast("histToast","No saved runs in "+d.yr+" to report.",true);return}
+  var q=d.w2Q,lines=[["Healing Hands payroll report",d.yr].map(csvCell).join(",")];
+  lines.push(["Form 941 Q"+d.q,"Wages",sum(q,"incomeWages")].map(csvCell).join(","));
+  lines.push(["Form 941 Q"+d.q,"Federal tax withheld",sum(q,"fed")].map(csvCell).join(","));
+  lines.push(["Form 941 Q"+d.q,"Social Security wages",sum(q,"ssWages")].map(csvCell).join(","));
+  lines.push(["Form 941 Q"+d.q,"Social Security tax both halves",r2(sum(q,"ss")+sum(q,"erSS"))].map(csvCell).join(","));
+  lines.push(["Form 941 Q"+d.q,"Medicare wages",sum(q,"ficaWages")].map(csvCell).join(","));
+  lines.push(["Form 941 Q"+d.q,"Medicare tax both halves",r2(sum(q,"med")+sum(q,"addlMed")+sum(q,"erMed"))].map(csvCell).join(","));
+  lines.push(["Form 940","Total W-2 payments",sum(d.w2Y,"gross")].map(csvCell).join(","));
+  lines.push(["Form 940","FUTA taxable wages",sum(d.w2Y,"futaWages")].map(csvCell).join(","));
+  lines.push(["Form 940","FUTA tax",sum(d.w2Y,"futa")].map(csvCell).join(","));
+  lines.push(["Employee","SSN","Address","Box 1 wages","Box 2 federal","Box 3 SS wages","Box 4 SS tax",
+    "Box 5 Medicare wages","Box 6 Medicare tax","State","Box 16 state wages","Box 17 state tax",
+    "Gross YTD","Net YTD"].map(csvCell).join(","));
+  Object.keys(d.byEmp).forEach(function(id){var e=d.byEmp[id],ls=e.lines;
+    var file=empById(id);
+    lines.push([file?file.name:e.name,formatSsn(file&&file.ssn),mailingAddress(file),
+      sum(ls,"incomeWages"),sum(ls,"fed"),sum(ls,"ssWages"),sum(ls,"ss"),
+      sum(ls,"ficaWages"),r2(sum(ls,"med")+sum(ls,"addlMed")),e.state,sum(ls,"incomeWages"),
+      sum(ls,"stateTax"),sum(ls,"gross"),sum(ls,"net")].map(csvCell).join(","))});
+  var cIds=Object.keys(d.byContractor);
+  if(cIds.length){
+    lines.push(["1099-NEC contractor","Business name","Tax classification","TIN type","TIN","Address",
+      "Box 1 nonemployee compensation","Mileage reimbursed","Total paid","Payments"].map(csvCell).join(","));
+    cIds.forEach(function(id){var e=d.byContractor[id],ls=e.lines,file=empById(id);
+      var nec=r2(ls.reduce(function(t,l){return t+(l.necAmount!=null?l.necAmount:l.gross)},0));
+      lines.push([file?file.name:e.name,file?file.businessName||"":"",file?file.taxClass||"":"",
+        file&&file.tinType==="ein"?"EIN":"SSN",formatTin(file&&file.ssn,file&&file.tinType),
+        mailingAddress(file),nec,sum(ls,"reimb"),sum(ls,"net"),ls.length].map(csvCell).join(","))});
+  }
+  download("healing-hands-tax-report-"+d.yr+".csv",lines.join("\n"),"text/csv");
+  toast("histToast","Tax report downloaded. It includes full SSNs/TINs and addresses for W-2 / 1099-NEC filing — keep it safe.")});
+
+/* ---------- setup & backup ---------- */
+var CO_FIELDS=[["cName","name"],["cEin","ein"],["cCompanyId","companyId"],["cAddress","address"],
+  ["cBank","bankName"],["cRouting","routing"]];
+function syncCompanyInputs(){CO_FIELDS.forEach(function(p){$(p[0]).value=S.company[p[1]]||""})}
+CO_FIELDS.forEach(function(p){$(p[0]).addEventListener("input",function(){
+  S.company[p[1]]=$(p[0]).value;save();
+  toast("setupToast","Saved.")})});
+$("exportBackup").addEventListener("click",function(){
+  var copy=JSON.parse(JSON.stringify(S));
+  copy.employees.forEach(function(e){delete e.ssn;delete e.dob;delete e.routing;delete e.account});
+  copy.runs.forEach(function(r){(r.lines||[]).forEach(function(l){
+    delete l.routing;delete l.account;delete l.acctType})});
+  download("healing-hands-payroll-backup-"+iso(new Date())+".json",
+    JSON.stringify(copy,null,2),"application/json");
+  toast("backupToast","Backup exported — no SSNs, dates of birth, or bank numbers in it. It still has names, addresses, and pay history, so keep it somewhere safe.")});
+$("importBackup").addEventListener("change",function(ev){
+  var f=ev.target.files&&ev.target.files[0];if(!f)return;
+  var reader=new FileReader();
+  reader.onload=function(){try{var data=JSON.parse(reader.result);
+    if(!data||!Array.isArray(data.employees)||!Array.isArray(data.runs))throw new Error("bad");
+    var keep={};S.employees.forEach(function(e){keep[e.id]=e});
+    data.employees.forEach(function(e){var old=keep[e.id];if(!old)return;
+      ["ssn","dob","routing","account"].forEach(function(k){
+        if(!e[k]&&old[k])e[k]=old[k]})});
+    S=data;if(!S.entries)S.entries={};if(!S.company)S.company=defaultState().company;
+    if(!S.schedule)S.schedule=defaultState().schedule;
+    save();init();
+    toast("backupToast","Backup imported — "+S.employees.length+" people, "+S.runs.length+" saved runs. Check each employee file: SSNs, dates of birth, and bank numbers aren't in backups, so re-enter any that are missing.");
+  }catch(e){toast("backupToast","That file isn't a payroll backup.",true)}};
+  reader.readAsText(f);ev.target.value=""});
+$("eraseAll").addEventListener("click",function(){
+  if(!eraseWarn){eraseWarn=true;$("eraseAll").textContent="Tap again to erase everything";
+    toast("backupToast","This deletes employees, contractors, runs, and bank info from this browser. Export a backup first if you might need it.",true);return}
+  eraseWarn=false;$("eraseAll").textContent="Erase everything";
+  S=defaultState();save();init();
+  toast("backupToast","Erased. Fresh start with just you as a W-2 employee.")});
+
+/* ---------- schedule & tabs ---------- */
+function syncScheduleInputs(){
+  $("schFreq").value=String(S.schedule.freq);
+  $("schStart").value=S.schedule.start;$("schEnd").value=S.schedule.end;
+  $("schPay").value=S.schedule.pay;$("schCheck").value=S.schedule.checkStart}
+[["schFreq","freq"],["schStart","start"],["schEnd","end"],["schPay","pay"],["schCheck","checkStart"]]
+.forEach(function(p){$(p[0]).addEventListener("input",function(){
+  S.schedule[p[1]]=p[1]==="freq"||p[1]==="checkStart"?parseFloat($(p[0]).value)||0:$(p[0]).value;
+  dupWarn=false;save();updateRun()})});
+Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(tab){
+  tab.addEventListener("click",function(){
+    Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(t){
+      t.setAttribute("aria-selected",t===tab?"true":"false")});
+    Array.prototype.forEach.call(document.querySelectorAll(".view"),function(v){
+      v.classList.toggle("active",v.id==="view-"+tab.getAttribute("data-view"))});
+    window.scrollTo({top:0,behavior:"smooth"})})});
+
+/* ---------- init ---------- */
+function scrubRunLines(){
+  S.runs.forEach(function(r){(r.lines||[]).forEach(function(l){
+    delete l.routing;delete l.account;delete l.acctType})})}
+function init(){
+  scrubRunLines();
+  syncScheduleInputs();syncCompanyInputs();
+  fillEmpForm(empById(editingId)||S.employees[0]||null);
+  renderEntryCards();updateRun();renderEmployees();renderHistory();
+}
+/* Payroll renders only after login or owner SSO — see unlock(). */
+/* ---------- Shift Pickup single sign-on ----------
+   Same live site / same origin: if Shift Pickup (shift-pickup.html) has a
+   signed-in OWNER session in localStorage, Payroll opens directly with no
+   second login. The payroll encryption key is derived from the owner's
+   Shift Pickup credential hash (never the plain password), so SSO visits
+   can re-open payroll saved by earlier SSO visits. Payroll encrypted with
+   an older standalone payroll password cannot be opened this way and is
+   never overwritten: a plain message is shown and the normal login /
+   Forgot password reset below stays available. No owner session = the
+   normal payroll login, unchanged. */
+function shiftPickupOwner(){
+  try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);
+    if(!k||k.indexOf("hh_shift_pickup")<0)continue;
+    var db;try{db=JSON.parse(localStorage.getItem(k))}catch(e){continue}
+    if(!db||!Array.isArray(db.users)||!db.session)continue;
+    for(var j=0;j<db.users.length;j++){var u=db.users[j];
+      if(u&&u.id===db.session&&u.role==="owner"&&u.passHash)return u}
+  }}catch(e){}
+  return null}
+async function tryShiftPickupSSO(){
+  var fromShift=/[?&]from=shift-pickup\b/.test(location.search);
+  if(fromShift){try{sessionStorage.removeItem("hh_payroll_locked")}catch(e){}}
+  var owner=shiftPickupOwner();
+  var locked=false;try{locked=sessionStorage.getItem("hh_payroll_locked")==="1"}catch(e){}
+  if(!owner||locked){renderAuthMode();return}
+  var secret="hh-sso:"+owner.passHash;
+  var username=owner.email||owner.name||"owner";
+  var stored=readStoredData(),auth=getAuth();
+  try{
+    if(stored.kind==="encrypted"){
+      /* Only openable if a previous SSO visit encrypted it with this
+         owner's current Shift Pickup credential. */
+      var opened=false;
+      if(auth&&auth.sso&&auth.encSalt){
+        try{var k=await deriveDataKey(secret,auth.encSalt,auth.iterations);
+          S=await decryptStored(k);dataKey=k;opened=true}catch(e){}}
+      if(!opened){
+        renderAuthMode();
+        $("authError").textContent="You are signed in as owner in Shift Pickup, but the payroll saved on this device is encrypted with your old payroll password, so it cannot open automatically and has not been changed. Enter that payroll password once below, or use Forgot password? Reset it (that keeps the encrypted copy locked and opens a fresh payroll).";
+        return}
+    }else{
+      /* No payroll yet, or plain pre-login data: create/use the owner
+         session and open fresh/intact. Fresh state has Derrick at
+         $70/hr, billed $85/hr. */
+      if(stored.kind==="plain")S=stored.data;
+      var made=await makeAuth(username,secret);
+      made.auth.sso=true;
+      try{localStorage.setItem(AUTH_KEY,JSON.stringify(made.auth))}catch(e){}
+      dataKey=made.key;
+    }
+    editingId=S.employees.length?S.employees[0].id:null;
+    /* Idle-lock / Log out must still lock: remember it for this tab so
+       the reload does not silently SSO straight back in. Clicking
+       Payroll from Shift Pickup again clears it. */
+    var realLock=lock;
+    lock=function(){try{sessionStorage.setItem("hh_payroll_locked","1")}catch(e){}realLock()};
+    unlock();
+    $("signedInAs").textContent="Signed in as owner ("+username+") via Shift Pickup — no second login";
+  }catch(e){renderAuthMode()}
+}
+tryShiftPickupSSO();
+
+})();
+</script>
+</body>
+</html>
