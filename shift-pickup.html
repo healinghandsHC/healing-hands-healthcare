@@ -480,22 +480,30 @@ if(window.speechSynthesis){refreshVoices();if(typeof speechSynthesis.addEventLis
 function pickReadAloudVoice(){
 const voices=cachedVoices.length?cachedVoices:refreshVoices();
 if(!voices.length)return null;
-const maleNames=["daniel","david","mark","guy","christopher","eric","ryan","brian","alex","fred","george","arthur","james","thomas","oliver"];
-const femaleNames=["zira","samantha","karen","moira","fiona","victoria","allison","ava","susan","catherine","joanna","salli","kendra","kimberly","amy","emma","jenny","aria","michelle","ana","elizabeth","female"];
+const maleNames=["daniel","david","mark","guy","christopher","eric","ryan","brian","alex","fred","george","arthur","james","thomas","oliver","liam","noah","william","benjamin","henry","jack","charles","matthew","andrew","joshua","kevin","jason","adam","sam","russell","rishi","aaron","arthur"];
+const femaleNames=["zira","samantha","karen","moira","fiona","victoria","allison","ava","susan","catherine","joanna","salli","kendra","kimberly","amy","emma","jenny","aria","michelle","ana","elizabeth","female","hazel","heera","veena","serena","kate","stephanie","nicole","sara","catherine","linda","heather"];
+function isMale(v){const name=(v.name||"").toLowerCase();
+if(femaleNames.some(f=>new RegExp("\\b"+f+"\\b").test(name)))return false;
+if(/\bmale\b/.test(name))return true;
+return maleNames.some(m=>new RegExp("\\b"+m+"\\b").test(name))}
 function score(v){
 const name=(v.name||"").toLowerCase(),lang=(v.lang||"").toLowerCase().replace("_","-");
 let n=0;
 if(lang==="en-us")n+=60;else if(lang.startsWith("en-"))n+=35;else if(lang==="en")n+=25;else return -1000;
-if(name.includes("google us english"))n+=120;
 if(name.includes("microsoft")&&name.includes("natural"))n+=110;
 if(name.includes("natural")||name.includes("neural"))n+=55;
 if(name.includes("daniel"))n+=90;
-if(maleNames.some(m=>new RegExp("\\b"+m+"\\b").test(name)))n+=45;
-if(name.includes("male"))n+=35;
-if(femaleNames.some(f=>name.includes(f)))n-=45;
+if(name.includes("google uk english male"))n+=85;
+if(isMale(v))n+=45;
+if(name.includes("google us english"))n+=40;
+if(femaleNames.some(f=>new RegExp("\\b"+f+"\\b").test(name)))n-=220;
 if(v.default)n+=5;
 return n}
-return voices.map(v=>({v,s:score(v)})).filter(x=>x.s>-1000).sort((a,b)=>b.s-a.s)[0]?.v||null}
+const english=voices.filter(v=>{const lang=(v.lang||"").toLowerCase().replace("_","-");return lang==="en"||lang.startsWith("en-")});
+const males=english.filter(isMale);
+/* Male voice only whenever any male English voice exists — never a female voice then. */
+const pool=males.length?males:english;
+return pool.map(v=>({v,s:score(v)})).filter(x=>x.s>-1000).sort((a,b)=>b.s-a.s)[0]?.v||null}
 function stopReadAloud(){if(!window.speechSynthesis)return;try{if(speechSynthesis.paused)speechSynthesis.resume()}catch(e){}speechSynthesis.cancel()}
 window.stopReadAloud=stopReadAloud;
 window.readLessonAloud=function(){if(!lessonState)return;
@@ -504,8 +512,8 @@ stopReadAloud();const page=lessonState.pages[lessonState.page];
 const u=new SpeechSynthesisUtterance(page.title+". "+page.body);
 const voice=pickReadAloudVoice();
 if(voice){u.voice=voice;u.lang=voice.lang||"en-US"}else u.lang="en-US";
-u.rate=0.95;u.pitch=0.95;u.volume=1;
-const el=document.getElementById("lessonMsg");if(el)el.textContent=voice?("Reading aloud with "+voice.name+"."):"Reading aloud.";
+u.rate=0.95;u.pitch=0.9;u.volume=1;
+const el=document.getElementById("lessonMsg");if(el)el.textContent=voice?("Reading aloud — voice: "+voice.name+"."):"Reading aloud.";
 u.onend=u.onerror=function(){const m=document.getElementById("lessonMsg");if(m&&m.textContent.startsWith("Reading aloud"))m.textContent=""};
 speechSynthesis.speak(u)};
 function renderLesson(){if(!lessonState)return;
