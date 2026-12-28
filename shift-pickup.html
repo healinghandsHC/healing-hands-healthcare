@@ -744,6 +744,14 @@ $("#ownerApp").innerHTML=`
 <button class="btn primary" onclick="invitePop('facility')">Invite facility</button>
 <a class="btn ghost" href="payroll.html?from=shift-pickup">Open Healing Hands Payroll</a></div>
 <p class="hint">Payroll is owner-only — it appears only inside your owner access, never on the public site. You are already signed in as owner, so Payroll opens without a second login.</p>
+<div class="item inviteBox" style="margin-top:18px"><h3>Background invite email</h3>
+<p class="hint">When the mailer URL and token are saved here, Generate &amp; send emails the invite in the background from healinghandstogether@gmail.com — no Gmail window opens. One-time setup: deploy the invite mailer (invite-mailer/Code.gs) as a Google Apps Script web app under that account, then paste its URL and your token here. Settings stay on this device only. If this is blank, invites use the Gmail-compose fallback.</p>
+<label for="mailerUrl">Mailer web-app URL</label><input id="mailerUrl" type="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(localStorage.getItem("hh_invite_mailer_url")||"")}">
+<label for="mailerToken">Mailer token</label><input id="mailerToken" type="password" autocomplete="off" placeholder="Shared secret token" value="${esc(localStorage.getItem("hh_invite_mailer_token")||"")}">
+<div class="row"><button class="btn primary" type="button" onclick="saveMailerSettings()">Save mailer settings</button>
+<button class="btn ghost" type="button" onclick="testMailer()">Test connection</button>
+<button class="btn ghost" type="button" onclick="clearMailerSettings()">Clear</button></div>
+<p class="msg" id="mailerMsg" role="status">${localStorage.getItem("hh_invite_mailer_url")&&localStorage.getItem("hh_invite_mailer_token")?"Background sending is set up on this device ✓":"Background sending is not set up on this device yet."}</p></div>
 <div class="grid" style="margin-top:18px">
 <form id="inlineInviteEmployee" class="item inviteBox"><h3>Invite employee</h3>
 <p class="hint">Type the employee's name and email address (or phone number), then tap Generate &amp; send. A one-time code is created automatically.</p>
@@ -782,15 +790,40 @@ const c=mkCode();db.invites.unshift({id:uid(),role:kind,name,contact:email||phon
 const link=location.origin+location.pathname;
 const body=`Hello ${name}, you are invited to Healing Hands Healthcare Shift Pickup. Go to ${link}, tap ${kind==="employee"?"Employee":"Facility"}, choose Register with invite, and enter your one-time code: ${c}`;
 return{code:c,body}}
-function inviteResultHTML(kind,name,email,phone,inv,doneOnclick){
+function mailerSettings(){return{url:(localStorage.getItem("hh_invite_mailer_url")||"").trim(),token:(localStorage.getItem("hh_invite_mailer_token")||"").trim()}}
+function mailerConfigured(){const m=mailerSettings();return !!(m.url&&m.token)}
+window.saveMailerSettings=function(){const url=$("#mailerUrl").value.trim(),token=$("#mailerToken").value.trim(),msg=$("#mailerMsg");
+if(!url||!token){msg.className="msg err";msg.textContent="Paste both the mailer URL and the token, then save.";return}
+localStorage.setItem("hh_invite_mailer_url",url);localStorage.setItem("hh_invite_mailer_token",token);
+msg.className="msg ok";msg.textContent="Saved \u2713 Invites will now send in the background from healinghandstogether@gmail.com. Tap Test connection to check."};
+window.clearMailerSettings=function(){localStorage.removeItem("hh_invite_mailer_url");localStorage.removeItem("hh_invite_mailer_token");
+$("#mailerUrl").value="";$("#mailerToken").value="";const msg=$("#mailerMsg");msg.className="msg";msg.textContent="Cleared. Invites will use the Gmail-compose fallback."};
+async function mailerPost(payload){const m=mailerSettings();
+const res=await fetch(m.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({token:m.token},payload))});
+let data=null;try{data=await res.json()}catch(e){}
+if(!res.ok||!data||data.ok!==true)throw new Error((data&&data.error)||("Mailer returned HTTP "+res.status));
+return data}
+window.testMailer=async function(){const msg=$("#mailerMsg");
+if(!mailerConfigured()){msg.className="msg err";msg.textContent="Save the mailer URL and token first, then test.";return}
+msg.className="msg";msg.textContent="Testing\u2026";
+try{await mailerPost({action:"ping"});msg.className="msg ok";msg.textContent="Connected \u2713 Background invites will send from healinghandstogether@gmail.com."}
+catch(err){msg.className="msg err";msg.textContent="Test failed: "+err.message+" Check the URL, token, and that the web app is deployed with access set to Anyone."}};
+async function sendInviteBackground(email,inv){return mailerPost({to:email,subject:"Healing Hands Shift Pickup invite",body:inv.body})}
+function inviteResultHTML(kind,name,email,phone,inv,doneOnclick,status,errText){
+const sent=status==="sent",failed=status==="failed",sending=status==="sending";
 return `<h3 style="margin-top:16px">Invite ready for ${esc(name)}</h3>
 <p>One-time ${kind} code: <code>${inv.code}</code></p>
-<p class="hint">${email?"Tap Send to open Gmail with the invite already written, then tap send there. It sends from healinghandstogether@gmail.com — make sure you are signed into that account in Gmail.":"Tap Send to open your messages app with the invite already written, then tap send there."} Copy is a backup.</p>
+<p class="hint">${sending?"Sending the invite email in the background from healinghandstogether@gmail.com\u2026":sent?"Invite email sent \u2713 from healinghandstogether@gmail.com to "+esc(email)+". Nothing else to tap.":failed?"Background sending failed: "+esc(errText||"unknown error")+". Use the Gmail button below instead \u2014 it sends from healinghandstogether@gmail.com if you are signed into that account in Gmail.":email?"Background sending is not set up on this device yet (see Background invite email in Owner tools). Tap Send to open Gmail with the invite already written, then tap send there. It sends from healinghandstogether@gmail.com \u2014 make sure you are signed into that account in Gmail.":"Tap Send to open your messages app with the invite already written, then tap send there."} Copy is a backup.</p>
 <div class="row">
-${email?`<a class="btn primary" target="_blank" rel="noopener" href="https://mail.google.com/mail/?authuser=healinghandstogether@gmail.com&view=cm&fs=1&to=${encodeURIComponent(email)}&su=${encodeURIComponent("Healing Hands Shift Pickup invite")}&body=${encodeURIComponent(inv.body)}">Send invite by email</a><a class="btn ghost" style="font-size:13px" href="mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent("Healing Hands Shift Pickup invite")}&body=${encodeURIComponent(inv.body)}">Use email app instead</a>`:""}
+${email&&!sent&&!sending?`<a class="btn primary" target="_blank" rel="noopener" href="https://mail.google.com/mail/?authuser=healinghandstogether@gmail.com&view=cm&fs=1&to=${encodeURIComponent(email)}&su=${encodeURIComponent("Healing Hands Shift Pickup invite")}&body=${encodeURIComponent(inv.body)}">Send invite by email</a><a class="btn ghost" style="font-size:13px" href="mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent("Healing Hands Shift Pickup invite")}&body=${encodeURIComponent(inv.body)}">Use email app instead</a>`:""}
 ${phone?`<a class="btn primary" href="sms:${encodeURIComponent(phone)}?&body=${encodeURIComponent(inv.body)}">Send invite by text</a>`:""}
 <button class="btn ghost" type="button" onclick="navigator.clipboard&&navigator.clipboard.writeText('${inv.code}');this.textContent='Copied \u2713'">Copy code</button>
 <button class="btn ghost" type="button" onclick="${doneOnclick}">Done</button></div>`}
+async function deliverInvite(kind,name,email,phone,inv,show){
+if(email&&mailerConfigured()){show("sending","");
+try{await sendInviteBackground(email,inv);show("sent","")}
+catch(err){show("failed",err.message)}}
+else show("","")}
 window.invitePop=function(kind){const isEmp=kind==="employee";
 openModal(`<h2>Invite ${kind}</h2>
 <p class="hint">Enter ${isEmp?"the employee":"the facility/contact"} details \u2014 a one-time code is generated automatically, then send it by email${isEmp?" or text":""}.</p>
@@ -800,30 +833,34 @@ ${isEmp?'<label>Or phone number (for text invite)</label><input id="invPhone" ty
 <div class="row"><button class="btn primary" type="submit">Generate code &amp; send invite</button>
 <button class="btn ghost" type="button" onclick="closeModal()">Cancel</button></div>
 <p class="msg" id="invMsg"></p></form>`);
-$("#invForm").onsubmit=e=>{e.preventDefault();
+$("#invForm").onsubmit=async e=>{e.preventDefault();
 const name=$("#invName").value.trim(),email=$("#invEmail").value.trim();
 const phone=isEmp?$("#invPhone").value.trim():"";
 if(!email&&!phone){$("#invMsg").className="msg err";$("#invMsg").textContent="Enter an email address"+(isEmp?" or phone number":"")+".";return}
 const inv=createInvite(kind,name,email,phone);
-openModal(inviteResultHTML(kind,name,email,phone,inv,"closeModal();render()"))}};
+await deliverInvite(kind,name,email,phone,inv,(status,errText)=>openModal(inviteResultHTML(kind,name,email,phone,inv,"closeModal();render()",status,errText)))};};
 function wireInlineInvites(){
 const emp=$("#inlineInviteEmployee"),fac=$("#inlineInviteFacility");
-if(emp)emp.onsubmit=e=>{e.preventDefault();
+if(emp)emp.onsubmit=async e=>{e.preventDefault();
 const name=$("#iiEmpName").value.trim(),email=$("#iiEmpEmail").value.trim(),phone=$("#iiEmpPhone").value.trim();
 const msg=$("#iiEmpMsg");
 if(!name){msg.className="msg err";msg.textContent="Enter the employee name.";return}
 if(!email&&!phone){msg.className="msg err";msg.textContent="Enter an email address or phone number.";return}
 const inv=createInvite("employee",name,email,phone);
-msg.className="msg ok";msg.textContent="Invite created for "+name+". Tap Send below.";
-$("#iiEmpResult").innerHTML=inviteResultHTML("employee",name,email,phone,inv,"render()")};
-if(fac)fac.onsubmit=e=>{e.preventDefault();
+await deliverInvite("employee",name,email,phone,inv,(status,errText)=>{
+msg.className=status==="failed"?"msg err":"msg ok";
+msg.textContent=status==="sending"?"Sending invite to "+email+" in the background…":status==="sent"?"Invite sent ✓ to "+email+" from healinghandstogether@gmail.com.":status==="failed"?"Background sending failed. Use the Gmail button below.":"Invite created for "+name+". Tap Send below.";
+$("#iiEmpResult").innerHTML=inviteResultHTML("employee",name,email,phone,inv,"render()",status,errText)})};
+if(fac)fac.onsubmit=async e=>{e.preventDefault();
 const name=$("#iiFacName").value.trim(),email=$("#iiFacEmail").value.trim();
 const msg=$("#iiFacMsg");
 if(!name){msg.className="msg err";msg.textContent="Enter the facility/contact name.";return}
 if(!email){msg.className="msg err";msg.textContent="Enter an email address.";return}
 const inv=createInvite("facility",name,email,"");
-msg.className="msg ok";msg.textContent="Invite created for "+name+". Tap Send below.";
-$("#iiFacResult").innerHTML=inviteResultHTML("facility",name,email,"",inv,"render()")}}
+await deliverInvite("facility",name,email,"",inv,(status,errText)=>{
+msg.className=status==="failed"?"msg err":"msg ok";
+msg.textContent=status==="sending"?"Sending invite to "+email+" in the background…":status==="sent"?"Invite sent ✓ to "+email+" from healinghandstogether@gmail.com.":status==="failed"?"Background sending failed. Use the Gmail button below.":"Invite created for "+name+". Tap Send below.";
+$("#iiFacResult").innerHTML=inviteResultHTML("facility",name,email,"",inv,"render()",status,errText)})}}
 function setRole(r){role=r;$$(".tab").forEach(t=>t.setAttribute("aria-selected",t.dataset.role===r?"true":"false"));
 const cap=r[0].toUpperCase()+r.slice(1);$("#loginTitle").textContent=cap+" login";
 const ownerExists=db.users.some(u=>u.role==="owner");
