@@ -269,13 +269,14 @@ p.docs[doc]={name:"On file",uploaded:"on record",expiry};changed=true}});
 ["Hepatitis A","On file — dose 1, 2021-12-01"],
 ["HPV","On file — 2 doses, last 2022-09-15"],
 ["Vaccinia (monkeypox)","On file — complete, 2 doses, last 2022-09-15"],
+["Physical exam","On file — Concentra, exam 2026-06-19, may work without limitations"],
 ["TB test","On file — T-SPOT negative, collected 2026-04-08, reported 2026-04-11, Quest"],
 ["MMR","On file — titers immune (measles, mumps, rubella positive), 2020-11-02"],
 ["Hepatitis B","On file — titer positive, immune, 2020-11-02"],
 ["Varicella (chickenpox)","On file — titer positive, immune, 2020-11-02"]]
 .forEach(([doc,name])=>{if(!p.docs[doc]||p.docs[doc].name==="On file"){
 p.docs[doc]={name,uploaded:"on record",expiry:""};changed=true}});
-[["TB test","2026-04-08"],["Influenza (flu)","2026-10-12"]].forEach(([doc,date])=>{
+[["Physical exam","2026-06-19"],["TB test","2026-04-08"],["Influenza (flu)","2026-10-12"]].forEach(([doc,date])=>{
 const f=p.docs[doc];if(f&&!f.expiry){f.date=f.date||date;f.expiry=addOneYear(f.date);changed=true}});
 if(!p.identityDocs.passportCard&&!p.identityDocs.passport){
 p.identityDocs.passportCard={name:"Passport card on file",uploaded:"on record",expiry:"2035-05-21"};
