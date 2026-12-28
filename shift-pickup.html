@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Shift Pickup — Healing Hands Healthcare</title>
+<meta name="description" content="Healing Hands Healthcare Shift Pickup. Invite-only employee, facility, and owner login.">
+<style>
+:root{--ink:#0b2a3a;--muted:#52707e;--line:#d7ecec;--teal:#00a99d;--green:#12b76a;--blue:#1479e6;--navy:#073b5c;--bg:#f4fbf9;--card:#fff;--red:#b42318;--shadow:0 18px 45px rgba(7,90,110,.13)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);
+background:radial-gradient(900px 480px at 85% -5%,#c9f5e3,transparent 60%),radial-gradient(800px 460px at -10% 10%,#cfeaff,transparent 55%),linear-gradient(180deg,#f7fffc,var(--bg));min-height:100vh}
+a{color:var(--blue)}button,input,select{font:inherit}
+.wrap{max-width:1120px;margin:0 auto;padding:22px 16px 70px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{font-family:Georgia,"Times New Roman",serif;font-size:24px;font-weight:700;color:var(--navy);text-decoration:none}
+.brand span{background:linear-gradient(90deg,var(--teal),var(--green),var(--blue));-webkit-background-clip:text;background-clip:text;color:transparent}
+.nav a{margin-left:18px;text-decoration:none;font-weight:700;color:var(--navy);font-size:15px}
+.hero{padding:46px 0 26px;max-width:780px}
+.eyebrow{letter-spacing:.16em;text-transform:uppercase;font-size:12px;font-weight:800;color:var(--teal);margin:0 0 10px}
+h1{font-family:Georgia,"Times New Roman",serif;font-weight:600;font-size:clamp(40px,6.5vw,68px);line-height:1.02;margin:0 0 14px;color:var(--navy)}
+h1 em{font-style:normal;background:linear-gradient(90deg,var(--teal),var(--green) 55%,var(--blue));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{font-size:18px;line-height:1.6;color:var(--muted);margin:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:26px;margin:20px 0}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.tab{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:11px 22px;font-weight:800;color:var(--navy);cursor:pointer;min-height:46px}
+.tab[aria-selected="true"]{background:linear-gradient(90deg,var(--teal),var(--green),var(--blue));color:#fff;border-color:transparent}
+label{display:block;font-weight:700;font-size:14px;margin:14px 0 6px;color:var(--navy)}
+input,select{width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fbfffe}
+input:focus,select:focus{outline:3px solid #bdeee4;border-color:var(--teal)}
+.btn{display:inline-block;border:0;border-radius:999px;padding:13px 26px;font-weight:800;cursor:pointer;text-decoration:none;min-height:48px}
+.btn.primary{background:linear-gradient(90deg,var(--teal),var(--green),var(--blue));color:#fff}
+.btn.ghost{background:#fff;border:1.5px solid var(--line);color:var(--navy)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.msg{margin-top:14px;font-weight:700}.msg.err{color:var(--red)}.msg.ok{color:#087a4b}
+.hint{color:var(--muted);font-size:14px;line-height:1.55}
+.pill{display:inline-block;background:#e2f7ef;color:#087a4b;font-weight:800;font-size:12.5px;border-radius:999px;padding:5px 12px}
+.shift{border:1px solid var(--line);border-radius:16px;padding:16px;background:#fbfffe}
+.shift h3{margin:0 0 6px;font-family:Georgia,serif;color:var(--navy)}
+code{background:#eef8f5;padding:3px 8px;border-radius:8px;font-weight:800}
+footer{color:var(--muted);font-size:13.5px;padding:26px 0}
+</style></head><body><div class="wrap">
+<header class="top"><a class="brand" href="index.html">Healing <span>Hands</span> Healthcare</a>
+<nav class="nav"><a href="index.html">Home</a><a href="shift-pickup.html" aria-current="page">Shift Pickup</a></nav></header>
+
+<section class="hero"><p class="eyebrow">Invite-only · Employees · Facilities · Owner</p>
+<h1>Shift <em>Pickup</em></h1>
+<p class="lede">Log in with the credentials from your invite to view and pick up shifts, post staffing needs, or manage Healing Hands. No public sign-up.</p></section>
+
+<!-- AUTH -->
+<section class="card" id="authCard">
+<div class="tabs" role="tablist" aria-label="Login type">
+<button class="tab" role="tab" data-role="employee" aria-selected="true">Employee</button>
+<button class="tab" role="tab" data-role="facility" aria-selected="false">Facility</button>
+<button class="tab" role="tab" data-role="owner" aria-selected="false">Owner</button></div>
+
+<form id="loginForm"><h2 id="loginTitle" style="font-family:Georgia,serif;color:var(--navy);margin:0">Employee login</h2>
+<label for="liEmail">Email</label><input id="liEmail" type="email" required autocomplete="username">
+<label for="liPass">Password</label><input id="liPass" type="password" required autocomplete="current-password">
+<div class="row"><button class="btn primary" type="submit">Log in</button>
+<button class="btn ghost" type="button" id="showRegister">Register with invite</button></div>
+<p class="msg" id="loginMsg" role="status"></p></form>
+
+<form id="registerForm" hidden><h2 style="font-family:Georgia,serif;color:var(--navy);margin:0" id="regTitle">Register with invite</h2>
+<p class="hint" id="regHint">Enter the one-time invite code the owner sent you.</p>
+<div id="inviteField"><label for="rgInvite">Invite code</label><input id="rgInvite" autocomplete="off" placeholder="HH-XXXXXX"></div>
+<label for="rgName">Full name</label><input id="rgName" required autocomplete="name">
+<label for="rgEmail">Email</label><input id="rgEmail" type="email" required autocomplete="email">
+<div id="titleField"><label for="rgTitle2">Job title</label>
+<select id="rgTitle2"><option>Registered Nurse (RN)</option><option>Certified Nursing Assistant (CNA)</option>
+<option>Respiratory Therapist</option><option>Physical Therapist</option></select></div>
+<label for="rgPass">Create password</label><input id="rgPass" type="password" required autocomplete="new-password">
+<p class="hint">Minimum 12 characters with uppercase, lowercase, a number, and a special character.</p>
+<div class="row"><button class="btn primary" type="submit">Create account</button>
+<button class="btn ghost" type="button" id="showLogin">Back to login</button></div>
+<p class="msg" id="regMsg" role="status"></p></form>
+</section>
+
+<!-- APP -->
+<section id="app" hidden>
+<div class="card"><span class="pill" id="rolePill"></span>
+<h2 style="font-family:Georgia,serif;color:var(--navy);font-size:30px;margin:10px 0 4px" id="welcome"></h2>
+<p class="hint" id="appHint"></p>
+<div class="row">
+<a class="btn primary" id="payrollBtn" href="https://healing-hands-payroll.pages.dev" target="_blank" rel="noopener" hidden>Open Healing Hands Payroll</a>
+<button class="btn ghost" id="logoutBtn" type="button">Log out</button></div></div>
+
+<div class="card" id="ownerPanel" hidden><h2 style="font-family:Georgia,serif;color:var(--navy);margin-top:0">Owner tools</h2>
+<p class="hint">Generate a one-time invite code, then send it to the employee or facility. Codes are stored in this browser.</p>
+<div class="row"><button class="btn primary" id="inviteEmployee" type="button">Invite employee</button>
+<button class="btn ghost" id="inviteFacility" type="button">Invite facility</button></div>
+<p class="msg ok" id="inviteOut"></p><div id="inviteList" class="hint"></div></div>
+
+<div class="card" id="postPanel" hidden><h2 style="font-family:Georgia,serif;color:var(--navy);margin-top:0">Post a shift</h2>
+<form id="shiftForm"><div class="grid">
+<div><label>Facility</label><input id="shFacility" required></div>
+<div><label>Unit</label><input id="shUnit"></div>
+<div><label>Role needed</label><select id="shRole"><option>Registered Nurse (RN)</option><option>Certified Nursing Assistant (CNA)</option><option>Respiratory Therapist</option><option>Physical Therapist</option></select></div>
+<div><label>Date</label><input id="shDate" type="date" required></div>
+<div><label>Start</label><input id="shStart" type="time" required></div>
+<div><label>End</label><input id="shEnd" type="time" required></div>
+<div><label>City / State</label><input id="shPlace"></div></div>
+<div class="row"><button class="btn primary" type="submit">Post shift</button></div>
+<p class="hint">Pay is set by Healing Hands under the facility contract and is never posted by facilities.</p></form></div>
+
+<div class="card"><h2 style="font-family:Georgia,serif;color:var(--navy);margin-top:0">Open shifts</h2>
+<div class="grid" id="shiftList"></div><p class="hint" id="noShifts">No open shifts posted yet.</p></div>
+</section>
+<footer>Healing Hands Healthcare · Shift Pickup is invite-only. Accounts and shifts on this page are stored in this browser (localStorage) until a shared backend is connected.</footer>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('hhsp_'+k))??d}catch(e){return d}},set(k,v){localStorage.setItem('hhsp_'+k,JSON.stringify(v))}};
+let role='employee',session=store.get('session',null);
+async function hash(pw,salt){const data=new TextEncoder().encode(salt+'|'+pw);
+ if(crypto.subtle){const b=await crypto.subtle.digest('SHA-256',data);return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+ let h=0;for(const c of salt+pw)h=(h*31+c.charCodeAt(0))>>>0;return 'x'+h}
+const strong=p=>p.length>=12&&/[A-Z]/.test(p)&&/[a-z]/.test(p)&&/\d/.test(p)&&/[^A-Za-z0-9]/.test(p);
+const users=()=>store.get('users',[]),invites=()=>store.get('invites',[]),shifts=()=>store.get('shifts',[]);
+function setRole(r){role=r;document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.role===r));
+ $('loginTitle').textContent=r[0].toUpperCase()+r.slice(1)+' login';
+ const ownerFirst=r==='owner'&&!users().some(u=>u.role==='owner');
+ $('regTitle').textContent=ownerFirst?'Create owner account':'Register with invite';
+ $('regHint').textContent=ownerFirst?'First-time setup: create the owner account. Only one owner account can be created here.':'Enter the one-time invite code the owner sent you.';
+ $('inviteField').hidden=ownerFirst;$('titleField').hidden=r!=='employee';
+ $('showRegister').textContent=ownerFirst?'Create owner account':'Register with invite';}
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>setRole(t.dataset.role));
+$('showRegister').onclick=()=>{$('loginForm').hidden=true;$('registerForm').hidden=false;setRole(role)};
+$('showLogin').onclick=()=>{$('registerForm').hidden=true;$('loginForm').hidden=false};
+$('registerForm').onsubmit=async e=>{e.preventDefault();const m=$('regMsg');m.className='msg err';
+ const email=$('rgEmail').value.trim().toLowerCase(),pw=$('rgPass').value;
+ if(!strong(pw)){m.textContent='Password needs 12+ characters with uppercase, lowercase, a number, and a special character.';return}
+ if(users().some(u=>u.email===email&&u.role===role)){m.textContent='An account with that email already exists for this login type.';return}
+ let inv=null;
+ if(role==='owner'){if(users().some(u=>u.role==='owner')){m.textContent='Owner account already exists. Log in instead.';return}}
+ else{inv=invites().find(i=>i.code===$('rgInvite').value.trim().toUpperCase()&&i.role===role&&!i.used);
+  if(!inv){m.textContent='That invite code is not valid for '+role+' registration.';return}}
+ const salt=Math.random().toString(36).slice(2)+Date.now();
+ const user={role,name:$('rgName').value.trim(),email,title:role==='employee'?$('rgTitle2').value:'',salt,pass:await hash(pw,salt)};
+ store.set('users',[...users(),user]);
+ if(inv)store.set('invites',invites().map(i=>i.code===inv.code?{...i,used:true,usedBy:email}:i));
+ session={role,email};store.set('session',session);renderApp();};
+$('loginForm').onsubmit=async e=>{e.preventDefault();const m=$('loginMsg');m.className='msg err';
+ const email=$('liEmail').value.trim().toLowerCase();
+ const u=users().find(u=>u.email===email&&u.role===role);
+ if(!u||u.pass!==await hash($('liPass').value,u.salt)){m.textContent='Email or password not recognized for '+role+' login.';return}
+ session={role,email};store.set('session',session);renderApp();};
+$('logoutBtn').onclick=()=>{session=null;localStorage.removeItem('hhsp_session');renderApp()};
+function makeInvite(r){const code='HH-'+Math.random().toString(36).slice(2,8).toUpperCase();
+ store.set('invites',[...invites(),{code,role:r,used:false,created:new Date().toISOString()}]);
+ $('inviteOut').innerHTML=r[0].toUpperCase()+r.slice(1)+' invite code: <code>'+code+'</code> — send this to them to register under the '+r+' tab.';renderInvites();}
+$('inviteEmployee').onclick=()=>makeInvite('employee');
+$('inviteFacility').onclick=()=>makeInvite('facility');
+function renderInvites(){$('inviteList').innerHTML=invites().map(i=>'<div><code>'+i.code+'</code> '+i.role+' — '+(i.used?'used by '+i.usedBy:'unused')+'</div>').join('')||'No invites yet.'}
+$('shiftForm').onsubmit=e=>{e.preventDefault();
+ const s={id:Date.now(),facility:$('shFacility').value,unit:$('shUnit').value,role:$('shRole').value,date:$('shDate').value,start:$('shStart').value,end:$('shEnd').value,place:$('shPlace').value,takenBy:null};
+ store.set('shifts',[...shifts(),s]);e.target.reset();renderShifts();};
+function renderShifts(){const list=shifts(),me=users().find(u=>session&&u.email===session.email&&u.role===session.role);
+ $('noShifts').hidden=list.length>0;
+ $('shiftList').innerHTML=list.map(s=>'<div class="shift"><h3>'+s.facility+'</h3><div class="hint">'+s.role+(s.unit?' · '+s.unit:'')+'<br>'+s.date+' · '+s.start+'–'+s.end+(s.place?'<br>'+s.place:'')+'</div>'+
+ (s.takenBy?'<span class="pill">Picked up</span>':(session&&session.role==='employee'?'<button class="btn primary" onclick="pickup('+s.id+')">I accept the shift</button>':'<span class="pill">Open</span>'))+'</div>').join('');}
+window.pickup=id=>{store.set('shifts',shifts().map(s=>s.id===id?{...s,takenBy:session.email}:s));renderShifts()};
+function renderApp(){const me=session&&users().find(u=>u.email===session.email&&u.role===session.role);
+ $('authCard').hidden=!!me;$('app').hidden=!me;if(!me){setRole(role);return}
+ $('rolePill').textContent=me.role.toUpperCase()+(me.title?' · '+me.title:'');
+ $('welcome').textContent='Welcome, '+me.name;
+ $('appHint').textContent=me.role==='owner'?'You can invite employees and facilities, post shifts, and open Payroll.':me.role==='facility'?'Post your staffing needs below. Pay is set by Healing Hands under your contract.':'Pick up open shifts below.';
+ $('payrollBtn').hidden=me.role!=='owner';
+ $('ownerPanel').hidden=me.role!=='owner';
+ $('postPanel').hidden=!(me.role==='owner'||me.role==='facility');
+ if(me.role==='owner')renderInvites();renderShifts();}
+setRole('employee');renderApp();
+</script></body></html>
