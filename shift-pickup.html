@@ -1038,12 +1038,16 @@ const lines=["Healing Hands Healthcare — Employment Verification","",data.date
 data.includePay&&data.payInfo?"Compensation: "+data.payInfo+".":"",
 "Purpose: "+r.purpose+". Provided at the employee's request and with the employee's authorization.","",
 "Sincerely,","Healing Hands Healthcare","healinghandstogether@gmail.com"].filter(Boolean);
-recordSignedForm(pay,"Employment verification letter",lines,{name:"Healing Hands Healthcare",date:new Date().toISOString().slice(0,10),image:""},data);
+const letterEntry=recordSignedForm(pay,"Employment verification letter",lines,{name:"Healing Hands Healthcare",date:new Date().toISOString().slice(0,10),image:""},data);
 r.status="Approved";save();
-const msg=document.getElementById("vrMsg-"+reqId);if(msg){msg.className="msg";msg.textContent="Approved. Emailing the letter to "+r.recipientEmail+"…"}
-try{await mailerPost({to:r.recipientEmail,subject:"Employment verification — "+e.name+" (Healing Hands Healthcare)",
-body:lines.join("\n")+"\n\nA signed PDF copy of this letter is saved in the employee's Healing Hands Pay file and is available from Healing Hands Healthcare on request.\n\nHealing Hands Healthcare\nhealinghandstogether@gmail.com"});
-r.emailed=true;save();render()}
+const msg=document.getElementById("vrMsg-"+reqId);if(msg){msg.className="msg";msg.textContent="Approved. Emailing the letterhead PDF to "+r.recipientEmail+"…"}
+try{const pdfBlob=makeFormPdfBlob(letterEntry);const pdfBytes=new Uint8Array(await pdfBlob.arrayBuffer());
+let pdfBinary="";for(let i=0;i<pdfBytes.length;i+=0x8000)pdfBinary+=String.fromCharCode.apply(null,pdfBytes.subarray(i,i+0x8000));
+const mailResult=await mailerPost({to:r.recipientEmail,subject:"Employment verification — "+e.name+" (Healing Hands Healthcare)",
+body:"Dear "+r.recipientName+",\n\nAttached is the employment verification letter for "+e.name+" on Healing Hands Healthcare letterhead (PDF).\n\n"+lines.join("\n")+"\n\nHealing Hands Healthcare\nhealinghandstogether@gmail.com",
+attachment:{fileName:letterEntry.fileName||"employment-verification-letter.pdf",pdfBase64:btoa(pdfBinary)}});
+r.emailed=true;r.pdfAttached=!!(mailResult&&mailResult.attachment);save();render();
+if(!r.pdfAttached)alert("The email sent, but the mailer did not confirm the PDF attachment. Redeploy the updated invite-mailer Code.gs as a new web-app version, then approve a new verification to attach the letterhead PDF.")}
 catch(err){save();render();alert("Letter approved and saved to "+e.name+"'s Pay file, but the email failed: "+err.message)}};
 
 function renderEmployee(u){seedDerrick(u);u.profile=u.profile||blankProfile();const p=u.profile,pct=profilePct(u);
