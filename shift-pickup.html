@@ -630,6 +630,8 @@ const cell=(x,y,w,h,label,value,vs)=>{g.rect(x,y,w,h,null,"#000000");g.text(x+4,
 const amtBox=(x,y,w,value)=>{g.rect(x,y,w,20,null,"#000000");g.text(x+5,y+6,"$",9,true);const a=amt(value);if(a)g.text(x+w-6-a.length*6,y+6,a,10,true)};
 const stepBand=(y,step,title)=>{g.rect(36,y,540,19,"#e9e9e9","#000000");g.text(42,y+5.5,step,10.5,true);g.text(104,y+5.5,title,10.5,true)};
 const yr=(sig.date||"").slice(0,4)||String(new Date().getFullYear());
+const emp=employerSettings(),empName=d.employerName||emp.name,empAddress=d.employerAddress||emp.address,empEin=d.employerEin||emp.ein;
+const employerCell=(x,y,w,h,label)=>{g.rect(x,y,w,h,null,"#000000");g.text(x+4,y+h-11,label,6.8,false,"#333333");g.text(x+4,y+12,String(empName).slice(0,Math.floor(w/(9.5*0.52))),9.5);g.text(x+4,y+3,String(empAddress).slice(0,Math.floor(w/(7.8*0.52))),7.8)};
 if(/W-4/.test(f.formType)){
 const parts=String(d.name||"").trim().split(/\s+/),lastName=parts.length>1?parts.pop():"",firstName=parts.join(" ");
 const childAmt=(Number(d.children)||0)*2200,otherDepAmt=(Number(d.otherDependents)||0)*500,creditAmt=Number(d.otherCredits)||0;
@@ -678,23 +680,23 @@ g.wrap(42,180,"Under penalties of perjury, I declare that this certificate, to t
 cell(36,132,360,34,"Employee's signature (electronic)",sig.name,12);
 cell(396,132,180,34,"Date",sig.date,11);
 g.rect(36,68,540,56,null,"#000000");g.text(42,110,"Employers Only",10,true);
-cell(42,74,252,30,"Employer's name and address","Healing Hands Healthcare",9.5);
+employerCell(42,74,252,30,"Employer's name and address");
 cell(300,74,132,30,"First date of employment",d.hireDate?fmtHireDate(d.hireDate):"",9);
-cell(438,74,132,30,"Employer identification number (EIN)","",9);
+cell(438,74,132,30,"Employer identification number (EIN)",empEin,10);
 g.text(36,52,"Form W-4 ("+yr+")",8,true);
 g.text(150,52,"Electronic signature consent on file. Signed copy saved in the employee's Healing Hands Pay file. SSN masked on this copy.",7.3,false,"#555555");
 return pdfDoc([g.out()],f.signatureImage,[44,138,200,22])}
 if(/State withholding/.test(f.formType)){
-const stName=d.stateName||d.state||"State";
+const stName=d.stateName||stateNameOf(d.state)||"State";
 g.line(36,760,576,760,"#000000",2.5);
 g.text(36,732,stName+" Employee's Withholding Certificate",19,true);
 g.text(36,716,"State income tax withholding certificate — complete and return to your employer. Do not send to the IRS.",8.5);
-g.text(36,702,"Employer: Healing Hands Healthcare",8.5,true);
+g.text(36,702,"Employer: "+empName+"  \u00b7  "+empAddress+"  \u00b7  EIN "+empEin,8.5,true);
 stepBand(674,"Part 1","Employee Information");
 cell(36,640,270,34,"1  Employee name (first, middle initial, last)",d.name,10.5);
 cell(306,640,270,34,"2  Social security number","***-**-"+(d.ssnLast4||"****"),11);
 cell(36,606,270,34,"3  Home address (number and street)",d.address||"",10);
-cell(306,606,270,34,"4  City, state, and ZIP code",[d.city,d.state,d.zip].filter(Boolean).join(", "),10);
+cell(306,606,270,34,"4  City, state, and ZIP code",[d.city,d.homeState||d.state,d.zip].filter(Boolean).join(", "),10);
 cell(36,572,270,34,"5  State of withholding",stName+(d.state?" ("+d.state+")":""),10.5);
 cell(306,572,270,34,"Email (for employer records)",d.email||"",9.5);
 stepBand(544,"Part 2","Withholding Elections");
@@ -712,9 +714,9 @@ g.wrap(42,412,"Under penalties of perjury, I certify that I am entitled to the a
 cell(36,356,360,34,"Employee's signature (electronic)",sig.name,12);
 cell(396,356,180,34,"Date",sig.date,11);
 g.rect(36,282,540,56,null,"#000000");g.text(42,324,"Employer Use Only",10,true);
-cell(42,288,252,30,"Employer's name","Healing Hands Healthcare",9.5);
-cell(300,288,132,30,"Date received",sig.date,9.5);
-cell(438,288,132,30,"State withholding account no.","",9);
+employerCell(42,288,252,30,"Employer's name and address");
+cell(300,288,132,30,"First date of employment",d.hireDate?fmtHireDate(d.hireDate):"",9);
+cell(438,288,132,30,"Employer identification number (EIN)",empEin,10);
 g.text(36,262,"Electronic signature consent on file. Signed copy saved in the employee's Healing Hands Pay file. SSN masked on this copy.",7.3,false,"#555555");
 g.wrap(36,244,"Note: some states require their own official withholding form (for example Maryland Form MW 507, New York Form IT-2104, New Jersey Form NJ-W4). This certificate records the employee's "+stName+" elections exactly as entered; file the state's official form where the state requires it.",7.8,540,10.5);
 return pdfDoc([g.out()],f.signatureImage,[44,362,200,22])}
@@ -1210,6 +1212,7 @@ otherCredits:d.otherCredits||"",dependents:d.dependents||(step3Calc?String(step3
 otherIncome:d.otherIncome||"",
 deductions:d.deductions||"",extraWithholding:d.extraWithholding||"",submitted:new Date().toLocaleDateString(),
 signedBy:sig.name,signedDate:sig.date};
+if(u.profile){u.profile.address=pay.w4.address;u.profile.city=pay.w4.city;u.profile.state=pay.w4.homeState;u.profile.zip=pay.w4.zip}
 pay.stateWithholding={state:(d.state||"").trim().toUpperCase(),allowances:d.allowances||"",
 filingStatus:d.stateFilingStatus||"",exempt:d.stateExempt==="yes",
 extraWithholding:d.stateExtra||"",submitted:new Date().toLocaleDateString(),
@@ -1226,7 +1229,7 @@ recordSignedForm(pay,"Form W-4 (federal withholding)",
 "Under penalties of perjury, I declare that this certificate, to the best of my",
 "knowledge and belief, is true, correct, and complete.","",
 "Electronic signature: "+sig.name,"Date signed: "+sig.date,
-"Consent: I consented to sign this form electronically."],sig,{name:(pay.w4.firstName+" "+pay.w4.lastName).trim()||u.name,email:u.email,ssnLast4:(u.profile&&u.profile.ssnLast4)||"",address:pay.w4.address,city:pay.w4.city,state:pay.w4.homeState,zip:pay.w4.zip,filingStatus:d.filingStatus,step2Method:pay.w4.step2Method,step2c:pay.w4.step2c,children:d.children,otherDependents:d.otherDependents,otherCredits:d.otherCredits,dependents:pay.w4.dependents,exempt:pay.w4.exempt,otherIncome:d.otherIncome,deductions:d.deductions,extraWithholding:d.extraWithholding,hireDate:hireDateOf(u)});
+"Consent: I consented to sign this form electronically."],sig,{name:(pay.w4.firstName+" "+pay.w4.lastName).trim()||u.name,email:u.email,ssnLast4:(u.profile&&u.profile.ssnLast4)||"",address:pay.w4.address,city:pay.w4.city,state:pay.w4.homeState,zip:pay.w4.zip,filingStatus:d.filingStatus,step2Method:pay.w4.step2Method,step2c:pay.w4.step2c,children:d.children,otherDependents:d.otherDependents,otherCredits:d.otherCredits,dependents:pay.w4.dependents,exempt:pay.w4.exempt,otherIncome:d.otherIncome,deductions:d.deductions,extraWithholding:d.extraWithholding,hireDate:hireDateOf(u),employerName:employerSettings().name,employerAddress:employerSettings().address,employerEin:employerSettings().ein});
 recordSignedForm(pay,"State withholding form",
 ["Healing Hands Healthcare — State Withholding Form","",
 "Employee: "+u.name,"Email: "+u.email,
@@ -1235,7 +1238,7 @@ recordSignedForm(pay,"State withholding form",
 "Extra state withholding each pay period ($): "+(d.stateExtra||"0"),"",
 "I certify the withholding information above is correct.","",
 "Electronic signature: "+sig.name,"Date signed: "+sig.date,
-"Consent: I consented to sign this form electronically."],sig,{name:(pay.w4.firstName+" "+pay.w4.lastName).trim()||u.name,email:u.email,ssnLast4:(u.profile&&u.profile.ssnLast4)||"",address:pay.w4.address,city:pay.w4.city,zip:pay.w4.zip,state:pay.stateWithholding.state,filingStatus:pay.stateWithholding.filingStatus,exempt:pay.stateWithholding.exempt,allowances:d.allowances,extraWithholding:d.stateExtra});
+"Consent: I consented to sign this form electronically."],sig,{name:(pay.w4.firstName+" "+pay.w4.lastName).trim()||u.name,email:u.email,ssnLast4:(u.profile&&u.profile.ssnLast4)||"",address:pay.w4.address,city:pay.w4.city,homeState:pay.w4.homeState,zip:pay.w4.zip,state:pay.stateWithholding.state,stateName:stateNameOf(pay.stateWithholding.state),filingStatus:pay.stateWithholding.filingStatus,exempt:pay.stateWithholding.exempt,allowances:d.allowances,extraWithholding:d.stateExtra,hireDate:hireDateOf(u),employerName:employerSettings().name,employerAddress:employerSettings().address,employerEin:employerSettings().ein});
 queuePayFormsOutbox(u);
 save();render();setEmployeeTab("pay")};
 const w9Form=$("#w9Form");if(w9Form)w9Form.onsubmit=e=>{e.preventDefault();
@@ -1559,6 +1562,14 @@ $("#ownerApp").innerHTML=`
 <button class="btn ghost" type="button" onclick="testMailer()">Test connection</button>
 <button class="btn ghost" type="button" onclick="clearMailerSettings()">Clear</button></div>
 <p class="msg" id="mailerMsg" role="status">${mailerConfigured()?"Background sending is set up ✓ Invites send from healinghandstogether@gmail.com.":"Background sending is not set up yet."}</p></div>
+<div class="item inviteBox" style="margin-top:18px"><h3>Employer information (Employers Only box)</h3>
+<p class="hint">Prefilled on the <b>Employers Only</b> box of every signed W-4 and state withholding PDF, with each employee's first date of employment from their date hired. Defaults are from the Healing Hands EIN notice (265 Dolores Street, San Francisco, CA — ZIP left blank, add it here when you have it). Edit and save if the employer name, address, or EIN changes; saved values stay on this device.</p>
+<label for="employerName">Employer name</label><input id="employerName" autocomplete="off" value="${esc(employerSettings().name)}">
+<label for="employerAddress">Employer address</label><input id="employerAddress" autocomplete="off" value="${esc(employerSettings().address)}">
+<label for="employerEin">Employer identification number (EIN)</label><input id="employerEin" autocomplete="off" value="${esc(employerSettings().ein)}">
+<div class="row"><button class="btn primary" type="button" onclick="saveEmployerSettings()">Save employer information</button>
+<button class="btn ghost" type="button" onclick="clearEmployerSettings()">Reset to EIN-notice defaults</button></div>
+<p class="msg" id="employerMsg" role="status"></p></div>
 <div class="item inviteBox" style="margin-top:18px"><h3>Pay forms transfer to Payroll</h3>
 <p class="hint">Employees fill out and e-sign direct deposit, W-4 / state withholding, and W-9 forms online in their <b>Pay</b> tab; submitting sends the forms to Payroll automatically (same site, same browser) and saves a signed PDF copy in their Pay file. As a backup, tap <b>Export pay forms</b> to download those forms as a JSON file, then open Payroll &rarr; Employees &amp; 1099s &rarr; <b>Import pay forms</b> and choose the file. The export carries <b>masked</b> bank/TIN details only (last 4 digits) — full account and TIN numbers are never in it.</p>
 <p class="hint"><b>Please note:</b> Shift Pickup currently saves accounts and forms in this browser on this device only (localStorage) — there is no shared backend yet. This export only includes employees saved in <b>this</b> browser. A form an employee submits on their own phone will not appear here until a shared backend connects the devices.</p>
@@ -1658,6 +1669,16 @@ const DEFAULT_MAILER_TOKEN_PARTS=["aGhfN2YzYTljMWU4YjRkNmEy","ZjkwYzVlMWI4ZDNhNm
 function decodeMailerDefault(parts){try{return atob(parts.join(""))}catch(e){return""}}
 function mailerSettings(){return{url:((localStorage.getItem("hh_invite_mailer_url")||"").trim()||decodeMailerDefault(DEFAULT_MAILER_URL_PARTS)),token:((localStorage.getItem("hh_invite_mailer_token")||"").trim()||decodeMailerDefault(DEFAULT_MAILER_TOKEN_PARTS))}}
 function mailerConfigured(){const m=mailerSettings();return !!(m.url&&m.token)}
+const EMPLOYER_DEFAULTS={name:"Healing Hands Healthcare",address:"265 Dolores Street, San Francisco, CA",ein:"93-1573062"};
+function employerSettings(){return{name:(localStorage.getItem("hh_employer_name")||"").trim()||EMPLOYER_DEFAULTS.name,address:(localStorage.getItem("hh_employer_address")||"").trim()||EMPLOYER_DEFAULTS.address,ein:(localStorage.getItem("hh_employer_ein")||"").trim()||EMPLOYER_DEFAULTS.ein}}
+window.saveEmployerSettings=function(){const o=me();if(!o||o.role!=="owner")return;const name=$("#employerName").value.trim(),address=$("#employerAddress").value.trim(),ein=$("#employerEin").value.trim(),msg=$("#employerMsg");
+if(!name||!address||!ein){msg.className="msg err";msg.textContent="Employer name, address, and EIN are all required.";return}
+localStorage.setItem("hh_employer_name",name);localStorage.setItem("hh_employer_address",address);localStorage.setItem("hh_employer_ein",ein);
+msg.className="msg ok";msg.textContent="Saved \u2713 The Employers Only box on the W-4 and state withholding PDFs will use this name, address, and EIN."};
+window.clearEmployerSettings=function(){const o=me();if(!o||o.role!=="owner")return;["hh_employer_name","hh_employer_address","hh_employer_ein"].forEach(k=>localStorage.removeItem(k));
+const e=employerSettings();$("#employerName").value=e.name;$("#employerAddress").value=e.address;$("#employerEin").value=e.ein;const msg=$("#employerMsg");msg.className="msg ok";msg.textContent="Reset to the EIN-notice defaults \u2713"};
+const STATE_NAMES={AL:"Alabama",AK:"Alaska",AZ:"Arizona",AR:"Arkansas",CA:"California",CO:"Colorado",CT:"Connecticut",DE:"Delaware",DC:"District of Columbia",FL:"Florida",GA:"Georgia",HI:"Hawaii",ID:"Idaho",IL:"Illinois",IN:"Indiana",IA:"Iowa",KS:"Kansas",KY:"Kentucky",LA:"Louisiana",ME:"Maine",MD:"Maryland",MA:"Massachusetts",MI:"Michigan",MN:"Minnesota",MS:"Mississippi",MO:"Missouri",MT:"Montana",NE:"Nebraska",NV:"Nevada",NH:"New Hampshire",NJ:"New Jersey",NM:"New Mexico",NY:"New York",NC:"North Carolina",ND:"North Dakota",OH:"Ohio",OK:"Oklahoma",OR:"Oregon",PA:"Pennsylvania",RI:"Rhode Island",SC:"South Carolina",SD:"South Dakota",TN:"Tennessee",TX:"Texas",UT:"Utah",VT:"Vermont",VA:"Virginia",WA:"Washington",WV:"West Virginia",WI:"Wisconsin",WY:"Wyoming"};
+function stateNameOf(code){const c=String(code||"").trim().toUpperCase();return STATE_NAMES[c]||String(code||"")}
 window.saveMailerSettings=function(){const url=$("#mailerUrl").value.trim(),token=$("#mailerToken").value.trim(),msg=$("#mailerMsg");
 if(!url||!token){msg.className="msg err";msg.textContent="Paste both the mailer URL and the token, then save.";return}
 localStorage.setItem("hh_invite_mailer_url",url);localStorage.setItem("hh_invite_mailer_token",token);
