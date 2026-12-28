@@ -322,7 +322,11 @@ body:not(.locked) .auth-screen{display:none}
       <b>W-2 employee</b> (taxes withheld) or a <b>1099 contractor</b> (paid in full, no withholding).
       They show up on the next payroll run either way.</p>
       <div id="empList"></div>
-      <div class="actions"><button type="button" class="btn" id="addEmp">Add person</button></div>
+      <div class="actions"><button type="button" class="btn" id="addEmp">Add person</button>
+      <label class="btn ghost" style="display:inline-flex;align-items:center;margin:0">Import pay forms
+        <input id="importPayForms" type="file" accept="application/json,.json" style="display:none"></label></div>
+      <p class="hint"><b>Import pay forms:</b> in Shift Pickup Owner tools, tap <b>Export pay forms</b>, then choose that JSON file here. Each person is matched to payroll by email first, then by name; anyone new is added. Their direct-deposit (masked, last 4 only), W-4 / state withholding, and W-9 details merge into their record below. Full bank and TIN numbers are never in the file, so enter/verify those securely before paying. <b>Please note:</b> Shift Pickup saves forms in the browser/device where they were submitted (localStorage, no shared backend yet), so the export only carries employees saved in that browser.</p>
+      <p class="toast" id="importPayToast" role="status" aria-live="polite"></p>
     </section>
 
     <section class="card" id="empFormCard">
@@ -428,6 +432,7 @@ body:not(.locked) .auth-screen{display:none}
           <select id="eAcctType"><option value="checking">Checking</option><option value="savings">Savings</option></select>
         </label>
       </div>
+      <div id="importedPayForms"></div>
       <div class="actions">
         <button type="button" class="btn" id="saveEmp">Save record</button>
         <button type="button" class="btn quiet" id="toggleActive">Mark inactive</button>
@@ -446,7 +451,9 @@ body:not(.locked) .auth-screen{display:none}
       just their printable stub to attach. Download a backup now and then (Setup &amp; filing) —
       clearing browser data would erase this.</p>
       <div id="runList"></div>
-      <div class="actions"><button type="button" class="btn quiet" id="dlRegister">Download register (CSV)</button></div>
+      <div class="actions"><button type="button" class="btn quiet" id="dlRegister">Download register (CSV)</button>
+<button type="button" class="btn" id="exportPayStubs">Export pay stubs</button></div>
+<p class="hint"><b>Pay stubs to Shift Pickup:</b> saving a payroll run sends each person's stub to their <b>Pay</b> tab in Shift Pickup automatically when Payroll and Shift Pickup are on the same site in the same browser. <b>Export pay stubs</b> also downloads them as a JSON file you can import in Shift Pickup Owner tools &rarr; <b>Import pay stubs</b> (matched by email) — use the file if the employee account lives in a different browser/device, since browser storage does not sync across devices.</p>
       <p class="toast" id="histToast" role="status" aria-live="polite"></p>
     </section>
 
@@ -1171,12 +1178,52 @@ $("finalize").addEventListener("click",function(){
   S.runs.unshift(run);
   S.schedule.checkStart=run.checkStart+lines.length;
   var paid=money(run.totals.net),tax=money(run.totals.fedDeposit+run.totals.stateRemit);
+  var stubCount=writePayStubsOutbox(payStubsData([run]).stubs);
   advanceSchedule();save();renderHistory();updateRun();
   toast("runToast","Saved. Paid out "+paid+(run.totals.fedDeposit+run.totals.stateRemit>0?
     " · set aside "+tax+" for taxes":" · no tax withholding to set aside (1099)")+". "+
-    "In History & reports you can download the ACH file for your bank and email each person their stub. Dates rolled to the next period.");
+    "Pay stubs sent to each employee's Pay tab in Shift Pickup (same site/browser). In History & reports you can download the ACH file, email stubs, or Export pay stubs as a file. Dates rolled to the next period.");
 });
 
+/* ---------- pay stubs back to Shift Pickup ---------- */
+var PAY_STUBS_OUTBOX_KEY="hh_pay_stubs_outbox";
+function payStubForLine(run,l){
+  var emp=empById(l.empId);
+  return{id:run.id+":"+(l.empId||l.email||l.name),runId:run.id,
+    type:"Pay stub",title:"Pay stub — pay date "+run.payDate,
+    name:l.name||"",email:String(l.email||(emp&&emp.email)||"").trim().toLowerCase(),
+    period:run.periodStart+" to "+run.periodEnd,
+    periodStart:run.periodStart,periodEnd:run.periodEnd,
+    date:run.payDate,payDate:run.payDate,
+    gross:l.gross,net:l.net,hours:l.hours,rate:l.rate,
+    workerType:is1099(l)?"1099":"w2",earnings:l.earnings||[],
+    pretax:l.pretax,fed:l.fed,ss:l.ss,med:l.med,stateTax:l.stateTax,sdi:l.sdi,
+    reimb:l.reimb,
+    ytdGross:r2((l.ytdGrossBefore||0)+(l.gross||0)),
+    ytdNet:r2((l.ytdNetBefore||0)+(l.net||0)),
+    issuedAt:new Date().toISOString(),source:"Healing Hands Payroll"}}
+function payStubsData(runs){
+  var stubs=[];
+  (runs||S.runs).forEach(function(run){
+    (run.lines||[]).forEach(function(l){stubs.push(payStubForLine(run,l))})});
+  return{format:"healing-hands-pay-stubs",version:1,
+    exportedAt:new Date().toISOString(),source:"Healing Hands Payroll",
+    note:"Pay stubs matched to Shift Pickup employees by email. No SSN/TIN or bank account numbers are included.",
+    stubs:stubs}}
+function writePayStubsOutbox(stubs){
+  /* Same site / same origin: Shift Pickup reads hh_pay_stubs_outbox on
+     load and merges each stub into that employee's Pay tab by email. */
+  try{
+    var cur=null;try{cur=JSON.parse(localStorage.getItem(PAY_STUBS_OUTBOX_KEY))}catch(e){}
+    var existing=cur&&Array.isArray(cur.stubs)?cur.stubs:[];
+    var byId={};existing.forEach(function(st){if(st&&st.id)byId[st.id]=st});
+    (stubs||[]).forEach(function(st){if(st&&st.id)byId[st.id]=st});
+    var all=Object.keys(byId).map(function(k){return byId[k]});
+    localStorage.setItem(PAY_STUBS_OUTBOX_KEY,JSON.stringify(
+      {format:"healing-hands-pay-stubs",version:1,
+       updatedAt:new Date().toISOString(),stubs:all}));
+    return all.length;
+  }catch(e){return 0}}
 /* ---------- downloads ---------- */
 function download(name,content,type){var blob=new Blob([content],{type:type});
   var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
@@ -1423,6 +1470,7 @@ function fillEmpForm(emp){
   $("eAccount").type="password";$("toggleAcct").textContent="Show";
   $("toggleAcct").setAttribute("aria-pressed","false");
   $("toggleActive").textContent=emp&&!emp.active?"Mark active":"Mark inactive";
+  renderImportedPayForms(emp);
 }
 function renderEmployees(){
   var yr=String(new Date().getFullYear());
@@ -1439,6 +1487,7 @@ function renderEmployees(){
       (emp.hireDate?'<span>'+(is1099(emp)?"Started ":"Hired ")+esc(emp.hireDate)+"</span>":"")+
       '<span>'+esc(emp.state)+acct+"</span>"+
       (emp.email?'<span>'+esc(emp.email)+"</span>":"")+
+      importedPaySummary(emp)+
       '<span>'+yr+(is1099(emp)?' paid ':' gross ')+'<b>'+money(y.gross)+'</b></span>'+
       (is1099(emp)?"":'<span>'+yr+' net <b>'+money(y.net)+"</b></span>")+"</div>"+
       '<div class="rowbtns"><button type="button" class="btn small quiet" data-edit="'+emp.id+'">Edit record</button></div></div>'
@@ -1492,6 +1541,127 @@ $("deleteEmp").addEventListener("click",function(){
   delete S.entries[emp.id];save();
   fillEmpForm(S.employees[0]||null);renderEmployees();renderEntryCards();updateRun();
   toast("empToast","Deleted "+emp.name+".")});
+
+/* ---------- Shift Pickup pay-forms import ---------- */
+function last4(v){var d=digits(v);return d?d.slice(-4):""}
+function sanitizeImportedPay(pay){
+  pay=(pay&&typeof pay==="object")?pay:{};
+  var dd=pay.directDeposit,w9=pay.w9||{};
+  return{workerType:pay.workerType==="1099"?"1099":"w2",
+    directDeposit:dd?{bankName:String(dd.bankName||""),accountType:dd.accountType==="savings"?"savings":"checking",
+      routingLast4:last4(dd.routingLast4),accountLast4:last4(dd.accountLast4),
+      status:String(dd.status||"Pending owner verification"),submitted:String(dd.submitted||"")}:null,
+    w4:(pay.w4&&typeof pay.w4==="object")?pay.w4:{},
+    stateWithholding:(pay.stateWithholding&&typeof pay.stateWithholding==="object")?pay.stateWithholding:{},
+    w9:{legalName:String(w9.legalName||""),businessName:String(w9.businessName||""),
+      classification:String(w9.classification||""),address:String(w9.address||""),
+      city:String(w9.city||""),state:String(w9.state||""),zip:String(w9.zip||""),
+      tinLast4:last4(w9.tinLast4),certified:!!w9.certified,submitted:String(w9.submitted||"")},
+    signedForms:Array.isArray(pay.signedForms)?pay.signedForms.map(function(f){
+      return{formType:String((f&&f.formType)||""),fileName:String((f&&f.fileName)||""),
+        uploaded:String((f&&f.uploaded)||"")}}):[]}}
+function importedPaySummary(emp){
+  var p=emp&&emp.importedPayForms;if(!p)return"";
+  var bits=[];
+  if(p.directDeposit)bits.push("direct deposit ••••"+esc(p.directDeposit.accountLast4||"")+
+    " ("+esc(p.directDeposit.status||"pending verification")+")");
+  if(p.w4&&p.w4.filingStatus)bits.push("W-4 "+esc(p.w4.filingStatus));
+  if(p.stateWithholding&&p.stateWithholding.state)bits.push(esc(p.stateWithholding.state)+" withholding");
+  if(p.w9&&p.w9.tinLast4)bits.push("W-9 TIN ••••"+esc(p.w9.tinLast4));
+  if(p.signedForms&&p.signedForms.length)bits.push(p.signedForms.length+" signed form(s)");
+  return bits.length?'<span>Pay forms imported: <b>'+bits.join(" · ")+"</b></span>":""}
+function renderImportedPayForms(emp){
+  var box=$("importedPayForms");if(!box)return;
+  var p=emp&&emp.importedPayForms;
+  if(!p){box.innerHTML="";return}
+  var dd=p.directDeposit,w4=p.w4||{},sw=p.stateWithholding||{},w9=p.w9||{};
+  var rows=[];
+  if(dd)rows.push("<b>Direct deposit (masked):</b> "+esc(dd.bankName||"Bank")+" · "+
+    esc(dd.accountType==="savings"?"Savings":"Checking")+" account ending ••••"+esc(dd.accountLast4||"")+
+    " · routing ending ••••"+esc(dd.routingLast4||"")+" · "+esc(dd.status||"Pending owner verification")+
+    (dd.submitted?" · submitted "+esc(dd.submitted):"")+
+    "<br>Full routing/account numbers are not in the import — verify and enter them securely above before paying by direct deposit.");
+  if(w4.filingStatus||w4.submitted)rows.push("<b>W-4 federal withholding:</b> filing status "+
+    esc(w4.filingStatus||"—")+" · dependents $"+esc(w4.dependents||0)+" · other income $"+
+    esc(w4.otherIncome||0)+" · deductions $"+esc(w4.deductions||0)+" · extra withholding $"+
+    esc(w4.extraWithholding||0)+" per period"+(w4.submitted?" · submitted "+esc(w4.submitted):""));
+  if(sw.state||sw.submitted)rows.push("<b>State withholding:</b> "+esc(sw.state||"—")+
+    " · allowances/exemptions "+esc(sw.allowances||0)+" · extra $"+esc(sw.extraWithholding||0)+
+    " per period"+(sw.submitted?" · submitted "+esc(sw.submitted):""));
+  if(w9.legalName||w9.tinLast4)rows.push("<b>W-9:</b> "+esc(w9.legalName||"")+
+    (w9.businessName?" · "+esc(w9.businessName):"")+" · "+esc(w9.classification||"")+
+    " · TIN ending ••••"+esc(w9.tinLast4||"")+(w9.certified?" · certified ✓":"")+
+    (w9.submitted?" · submitted "+esc(w9.submitted):"")+
+    "<br>Full TIN is not in the import — enter it securely above for the 1099-NEC.");
+  if(p.signedForms&&p.signedForms.length)rows.push("<b>Signed forms on file:</b> "+
+    p.signedForms.map(function(f){return esc(f.formType)+" ("+esc(f.fileName)+
+      (f.uploaded?", "+esc(f.uploaded):"")+")"}).join("; "));
+  box.innerHTML='<div class="type-note" style="margin:14px 0"><b>Imported from Shift Pickup pay forms</b>'+
+    (p.importedAt?" · "+esc(p.importedAt):"")+
+    (rows.length?"<br>"+rows.join("<br>"):"<br>No pay-form details in the import for this person.")+"</div>"}
+var W9_CLASS_MAP={"individual":"Individual / sole proprietor","c-corp":"C corporation",
+  "s-corp":"S corporation","partnership":"Partnership","llc":"Other","trust":"Other","other":"Other"};
+$("importPayForms").addEventListener("change",function(ev){
+  var f=ev.target.files&&ev.target.files[0];if(!f)return;
+  var reader=new FileReader();
+  reader.onload=function(){try{
+    var data=JSON.parse(reader.result);
+    if(!data||data.format!=="healing-hands-pay-forms"||!Array.isArray(data.employees))
+      throw new Error("bad");
+    var created=0,updated=0,skipped=0;
+    data.employees.forEach(function(src){
+      if(!src||(!String(src.email||"").trim()&&!String(src.name||"").trim())){skipped++;return}
+      var email=String(src.email||"").trim().toLowerCase();
+      var nameKey=String(src.name||"").trim().toLowerCase().replace(/\s+/g," ");
+      var emp=null;
+      if(email)emp=S.employees.filter(function(e){
+        return String(e.email||"").trim().toLowerCase()===email})[0]||null;
+      if(!emp&&nameKey)emp=S.employees.filter(function(e){
+        return String(e.name||"").trim().toLowerCase().replace(/\s+/g," ")===nameKey})[0]||null;
+      var isNew=!emp;
+      if(isNew){emp=blankEmployee(String(src.name||src.email||"").trim());
+        S.employees.push(emp);
+        S.entries[emp.id]={include:true,reg:0,ot:0,night:0,bonus:0,miles:0,billHrs:0};created++}
+      else updated++;
+      var pay=sanitizeImportedPay(src.pay);
+      emp.importedPayForms=pay;
+      emp.importedPayForms.importedAt=new Date().toLocaleDateString();
+      if(src.email)emp.email=String(src.email).trim();
+      if(src.title&&!emp.title)emp.title=String(src.title);
+      if(src.phone&&!emp.phone)emp.phone=String(src.phone);
+      emp.workerType=pay.workerType;
+      var w9=pay.w9,w4=pay.w4,sw=pay.stateWithholding;
+      if(pay.workerType==="1099"){
+        if(w9.legalName)emp.name=w9.legalName;
+        if(w9.businessName)emp.businessName=w9.businessName;
+        if(W9_CLASS_MAP[w9.classification])emp.taxClass=W9_CLASS_MAP[w9.classification];
+        if(w9.address)emp.address=w9.address;
+        if(w9.city)emp.city=w9.city;
+        if(w9.state)emp.addrState=String(w9.state).toUpperCase();
+        if(w9.zip)emp.zip=w9.zip;
+      }else{
+        if(src.address&&!emp.address)emp.address=String(src.address);
+        if(src.city&&!emp.city)emp.city=String(src.city);
+        if(src.state&&!emp.addrState)emp.addrState=String(src.state).toUpperCase();
+        if(src.zip&&!emp.zip)emp.zip=String(src.zip);
+        if(w4.filingStatus)emp.filing=w4.filingStatus==="head"?"hoh":
+          (w4.filingStatus==="married"?"married":"single");
+        if(w4.dependents!=null&&w4.dependents!=="")emp.w4Credits=parseFloat(w4.dependents)||0;
+        if(w4.otherIncome!=null&&w4.otherIncome!=="")emp.w4OtherIncome=parseFloat(w4.otherIncome)||0;
+        if(w4.extraWithholding!=null&&w4.extraWithholding!=="")
+          emp.extraFed=parseFloat(w4.extraWithholding)||0;
+        var st=String(sw.state||"").toUpperCase();
+        if(st&&STATES[st])emp.state=st;
+      }
+      if(pay.directDeposit)emp.acctType=pay.directDeposit.accountType;
+    });
+    save();renderEmployees();renderEntryCards();updateRun();
+    fillEmpForm(empById(editingId)||S.employees[0]||null);
+    toast("importPayToast","Pay forms imported — "+updated+" matched/updated, "+created+
+      " added"+(skipped?", "+skipped+" skipped (no name/email)":"")+
+      ". Direct deposit and TIN details are masked (last 4 only); verify and enter full numbers securely in each record before paying.");
+  }catch(e){toast("importPayToast","That file isn't a Shift Pickup pay-forms export. In Owner tools tap Export pay forms and choose that JSON file.",true)}};
+  reader.readAsText(f);ev.target.value=""});
 
 /* ---------- history & reports ---------- */
 function renderHistory(){
@@ -1733,6 +1903,13 @@ function syncCompanyInputs(){CO_FIELDS.forEach(function(p){$(p[0]).value=S.compa
 CO_FIELDS.forEach(function(p){$(p[0]).addEventListener("input",function(){
   S.company[p[1]]=$(p[0]).value;save();
   toast("setupToast","Saved.")})});
+$("exportPayStubs").addEventListener("click",function(){
+  if(!S.runs.length){toast("histToast","No saved payroll runs yet — save a run first, then export its pay stubs.",true);return}
+  var data=payStubsData();
+  writePayStubsOutbox(data.stubs);
+  download("healing-hands-pay-stubs-"+iso(new Date())+".json",
+    JSON.stringify(data,null,2),"application/json");
+  toast("histToast","Exported "+data.stubs.length+" pay stub(s). They were also sent to Shift Pickup in this browser; or import the file in Shift Pickup Owner tools → Import pay stubs (matched by email).")});
 $("exportBackup").addEventListener("click",function(){
   var copy=JSON.parse(JSON.stringify(S));
   copy.employees.forEach(function(e){delete e.ssn;delete e.dob;delete e.routing;delete e.account});

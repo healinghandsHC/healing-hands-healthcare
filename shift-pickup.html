@@ -180,6 +180,73 @@ if(!db.session&&old.session&&db.users.some(u=>u.id===old.session)){db.session=ol
 if(merged){try{localStorage.setItem(DB_KEY,JSON.stringify(db))}catch(e){}}
 return db}
 function save(){localStorage.setItem(DB_KEY,JSON.stringify(db))}
+const PAY_STUBS_OUTBOX_KEY="hh_pay_stubs_outbox";
+function ensurePayStubs(u){u.profile=u.profile||{};const p=u.profile;
+if(!p.pay||typeof p.pay!=="object")p.pay={};
+if(!Array.isArray(p.pay.payStubs))p.pay.payStubs=[];return p.pay.payStubs}
+function sanitizePayStub(st){if(!st||typeof st!=="object")return null;
+const num=v=>{const n=Number(v);return isFinite(n)?n:null};
+return{id:String(st.id||((st.runId||"stub")+":"+(st.email||st.name||"")+":"+(st.date||st.payDate||""))),
+type:"Pay stub",title:String(st.title||("Pay stub"+((st.date||st.payDate)?" — pay date "+(st.date||st.payDate):""))),
+name:String(st.name||""),email:String(st.email||"").trim().toLowerCase(),
+period:String(st.period||((st.periodStart&&st.periodEnd)?st.periodStart+" to "+st.periodEnd:"")),
+periodStart:String(st.periodStart||""),periodEnd:String(st.periodEnd||""),
+date:String(st.date||st.payDate||""),payDate:String(st.payDate||st.date||""),
+gross:num(st.gross),net:num(st.net),hours:num(st.hours),rate:num(st.rate),
+workerType:st.workerType==="1099"?"1099":"w2",
+earnings:Array.isArray(st.earnings)?st.earnings.map(e=>Array.isArray(e)?[String(e[0]||""),String(e[1]||""),num(e[2])]:null).filter(Boolean):[],
+pretax:num(st.pretax),fed:num(st.fed),ss:num(st.ss),med:num(st.med),stateTax:num(st.stateTax),sdi:num(st.sdi),
+reimb:num(st.reimb),ytdGross:num(st.ytdGross),ytdNet:num(st.ytdNet),
+runId:String(st.runId||""),issuedAt:String(st.issuedAt||""),source:String(st.source||"Healing Hands Payroll")}}
+function mergePayStubs(stubs){let added=0,matched=0;const unmatched=[];
+(stubs||[]).forEach(raw=>{const st=sanitizePayStub(raw);if(!st||!st.email){if(raw)unmatched.push(raw);return}
+const u=db.users.find(x=>x.role==="employee"&&(x.email||"").trim().toLowerCase()===st.email);
+if(!u){unmatched.push(st);return}
+matched++;const list=ensurePayStubs(u);
+const i=list.findIndex(x=>x&&x.id===st.id);
+if(i>=0)list[i]=st;else{list.unshift(st);added++}
+list.sort((a,b)=>String(b.date||"").localeCompare(String(a.date||"")))});
+if(matched)save();
+return{added,matched,unmatched}}
+function mergePayStubsOutbox(){let data;try{data=JSON.parse(localStorage.getItem(PAY_STUBS_OUTBOX_KEY))}catch(e){}
+const stubs=data&&Array.isArray(data.stubs)?data.stubs:(Array.isArray(data)?data:null);
+if(!stubs||!stubs.length)return{added:0,matched:0,unmatched:[]};
+const res=mergePayStubs(stubs);
+try{if(res.unmatched.length)localStorage.setItem(PAY_STUBS_OUTBOX_KEY,JSON.stringify(
+{format:"healing-hands-pay-stubs",version:1,updatedAt:new Date().toISOString(),stubs:res.unmatched}));
+else localStorage.removeItem(PAY_STUBS_OUTBOX_KEY)}catch(e){}
+return res}
+try{window.addEventListener("storage",e=>{if(e.key===PAY_STUBS_OUTBOX_KEY){mergePayStubsOutbox();
+if(typeof render==="function")render()}})}catch(e){}
+window.importPayStubsFile=function(input){const f=input.files&&input.files[0];if(!f)return;
+const msg=$("#importStubsMsg");const reader=new FileReader();
+reader.onload=()=>{try{const data=JSON.parse(reader.result);
+const stubs=data&&Array.isArray(data.stubs)?data.stubs:null;
+if(!data||data.format!=="healing-hands-pay-stubs"||!stubs)throw new Error("bad");
+const res=mergePayStubs(stubs);
+if(msg){msg.className="msg "+(res.matched?"ok":"err");
+msg.textContent="Pay stubs imported: "+res.added+" new, "+res.matched+" matched to employees by email"+
+(res.unmatched.length?", "+res.unmatched.length+" not matched (no employee with that email saved in this browser)":"")+
+". Matched stubs now show in each employee's Pay tab."}
+render()}catch(e){if(msg){msg.className="msg err";
+msg.textContent="That file isn't a Payroll pay-stubs export. In Payroll \\u2192 History & reports, tap Export pay stubs and choose that JSON file."}}};
+reader.readAsText(f);input.value=""};
+window.downloadPayStub=function(id){const u=me();if(!u)return;
+const st=ensurePayStubs(u).find(x=>x.id===id);if(!st)return;
+const m=v=>v==null?"":"$"+Number(v).toFixed(2);
+const lines=["Healing Hands Healthcare — Pay stub",st.name,"Pay period: "+st.period,"Pay date: "+st.date,"",
+...(st.earnings||[]).map(e=>e[0]+(e[1]?" ("+e[1]+")":"")+": "+m(e[2])),
+"Gross pay: "+m(st.gross),
+st.workerType==="1099"?"Taxes withheld: $0.00 (1099 contractor)":
+"Federal tax: -"+m(st.fed)+"\nSocial Security: -"+m(st.ss)+"\nMedicare: -"+m(st.med)+"\nState tax: -"+m(st.stateTax),
+"Net pay: "+m(st.net),
+st.ytdGross!=null?"Year-to-date gross: "+m(st.ytdGross):"",
+st.ytdNet!=null?"Year-to-date net: "+m(st.ytdNet):""].filter(Boolean);
+const blob=new Blob([lines.join("\n")],{type:"text/plain"});
+const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+a.download="pay-stub-"+(st.date||"")+".txt";document.body.appendChild(a);a.click();a.remove();
+setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
+
 function uid(){return Math.random().toString(36).slice(2,10)+Date.now().toString(36)}
 function mkCode(){return "HH-"+Array.from({length:6},()=>"ABCDEFGHJKMNPQRSTUVWXYZ23456789"[Math.floor(Math.random()*31)]).join("")}
 async function hash(pw,salt){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(salt+":"+pw));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
@@ -390,7 +457,8 @@ function money(v){const n=Number(v);return isFinite(n)?"$"+n.toFixed(2):esc(v||"
 function payDocList(docs,empty){if(!docs.length)return `<p class="hint">${empty}</p>`;
 return `<div class="grid">${docs.map(d=>`<div class="item"><h3>${esc(d.title||d.type||"Document")}</h3>
 <p class="hint">${esc(d.period||d.year||"")}${d.date?" · "+esc(d.date):""}${d.gross!=null&&d.gross!==""?"<br>Gross: "+money(d.gross):""}${d.net!=null&&d.net!==""?"<br>Net pay: "+money(d.net):""}${d.fileName?"<br>"+esc(d.fileName):""}</p>
-${d.url?`<div class="row"><a class="btn ghost small" href="${esc(d.url)}" target="_blank" rel="noopener">View / download</a></div>`:`<p class="hint">Issued by Healing Hands — download will appear here when the file is attached.</p>`}
+${d.hours!=null?`<p class="hint">${esc(d.hours)} hours${d.rate!=null?" · "+money(d.rate)+"/hr":""}${d.workerType==="1099"?" · 1099 contractor — no taxes withheld":d.fed!=null?"<br>Federal -"+money(d.fed)+" · Social Security -"+money(d.ss||0)+" · Medicare -"+money(d.med||0)+" · State -"+money(d.stateTax||0):""}${d.ytdGross!=null?"<br>Year-to-date gross: "+money(d.ytdGross):""}${d.ytdNet!=null?" · Year-to-date net: "+money(d.ytdNet):""}</p>`:""}
+${d.url?`<div class="row"><a class="btn ghost small" href="${esc(d.url)}" target="_blank" rel="noopener">View / download</a></div>`:d.id?`<div class="row"><button class="btn ghost small" type="button" onclick="downloadPayStub('${esc(d.id)}')">Download stub</button></div>`:`<p class="hint">Issued by Healing Hands — download will appear here when the file is attached.</p>`}
 </div>`).join("")}</div>`}
 function payPanelHTML(u){const pay=payOf(u),dd=pay.directDeposit,w4=pay.w4,sw=pay.stateWithholding,w9=pay.w9;
 const w2Docs=pay.taxDocs.filter(d=>/w-?2/i.test(d.type||d.title||""));
@@ -911,6 +979,14 @@ $("#ownerApp").innerHTML=`
 <button class="btn ghost" type="button" onclick="testMailer()">Test connection</button>
 <button class="btn ghost" type="button" onclick="clearMailerSettings()">Clear</button></div>
 <p class="msg" id="mailerMsg" role="status">${mailerConfigured()?"Background sending is set up ✓ Invites send from healinghandstogether@gmail.com.":"Background sending is not set up yet."}</p></div>
+<div class="item inviteBox" style="margin-top:18px"><h3>Pay forms transfer to Payroll</h3>
+<p class="hint">Employees submit direct deposit, W-4 / state withholding, and W-9 information in their <b>Pay</b> tab. Tap <b>Export pay forms</b> to download those forms as a JSON file, then open Payroll &rarr; Employees &amp; 1099s &rarr; <b>Import pay forms</b> and choose the file. The export carries <b>masked</b> bank/TIN details only (last 4 digits) — full account and TIN numbers are never in it.</p>
+<p class="hint"><b>Please note:</b> Shift Pickup currently saves accounts and forms in this browser on this device only (localStorage) — there is no shared backend yet. This export only includes employees saved in <b>this</b> browser. A form an employee submits on their own phone will not appear here until a shared backend connects the devices.</p>
+<div class="row"><button class="btn primary" type="button" onclick="exportPayForms()">Export pay forms</button>
+<label class="btn ghost" style="display:inline-flex;align-items:center;margin:0">Import pay stubs
+<input type="file" accept="application/json,.json" style="display:none" onchange="importPayStubsFile(this)"></label></div>
+<p class="hint">Pay stubs come back the other way: saving a payroll run in Payroll (same site, same browser) sends each stub straight to that employee's <b>Pay</b> tab here automatically. Or in Payroll &rarr; History &amp; reports tap <b>Export pay stubs</b> and import that JSON file here — stubs are matched to employees by email.</p>
+<p class="msg" id="exportPayMsg" role="status"></p><p class="msg" id="importStubsMsg" role="status"></p></div>
 <div class="grid" style="margin-top:18px">
 <form id="inlineInviteEmployee" class="item inviteBox"><h3>Invite employee</h3>
 <p class="hint">Type the employee's name and email address, then tap Generate &amp; send. A one-time code is created automatically and sent by email.</p>
@@ -942,6 +1018,32 @@ ${facs.length?facs.map(f=>`<div class="item"><h3>${esc(f.name)}</h3><p class="hi
 <section class="card"><h2>All shifts</h2><div class="grid">
 ${db.shifts.length?db.shifts.map(s=>shiftCard(s,null)).join(""):'<p class="hint">No shifts posted yet.</p>'}</div></section>`;
 wirePost("own");wireInlineInvites()}
+function maskedLast4(v){const d=String(v||"").replace(/\D/g,"");return d?d.slice(-4):""}
+function payFormsExportData(){const emps=db.users.filter(x=>x.role==="employee");
+return{format:"healing-hands-pay-forms",version:1,exportedAt:new Date().toISOString(),
+source:"Healing Hands Shift Pickup — Owner tools",
+note:"Masked pay forms only: direct-deposit routing/account and TIN/SSN are last-4 only, never full numbers. Exported from the owner browser/device where Shift Pickup data is saved (localStorage); forms submitted on an employee's own device are not included until a shared backend exists.",
+employees:emps.map(e=>{const pay=payOf(e),p=e.profile||{},dd=pay.directDeposit,w9=pay.w9||{};
+return{name:e.name||"",email:e.email||"",title:e.title||"",workerType:pay.workerType==="1099"?"1099":"w2",
+phone:p.phone||"",address:p.address||"",city:p.city||"",state:p.state||"",zip:p.zip||"",
+ssnLast4:maskedLast4(p.ssnLast4),
+pay:{workerType:pay.workerType==="1099"?"1099":"w2",
+directDeposit:dd?{bankName:dd.bankName||"",accountType:dd.accountType==="savings"?"savings":"checking",
+routingLast4:maskedLast4(dd.routingLast4),accountLast4:maskedLast4(dd.accountLast4),
+status:dd.status||"Pending owner verification",submitted:dd.submitted||""}:null,
+w4:pay.w4||{},stateWithholding:pay.stateWithholding||{},
+w9:{legalName:w9.legalName||"",businessName:w9.businessName||"",classification:w9.classification||"",
+address:w9.address||"",city:w9.city||"",state:w9.state||"",zip:w9.zip||"",
+tinLast4:maskedLast4(w9.tinLast4),certified:!!w9.certified,submitted:w9.submitted||""},
+signedForms:Array.isArray(pay.signedForms)?pay.signedForms.map(f=>({formType:f.formType||"",fileName:f.fileName||"",uploaded:f.uploaded||""})):[],
+payStubs:Array.isArray(pay.payStubs)?pay.payStubs:[],taxDocs:Array.isArray(pay.taxDocs)?pay.taxDocs:[]}}})}}
+window.exportPayForms=function(){const data=payFormsExportData();
+const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+a.download="healing-hands-pay-forms-"+new Date().toISOString().slice(0,10)+".json";
+document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+const msg=$("#exportPayMsg");if(msg){msg.className="msg ok";
+msg.textContent="Exported pay forms for "+data.employees.length+" employee(s) saved in this browser. Now open Payroll \u2192 Employees & 1099s \u2192 Import pay forms and choose the downloaded file."}};
 window.ownerUnlock=function(id,i){const e=db.users.find(x=>x.id===id);if(e&&e.profile.training[i]){e.profile.training[i].locked=false;e.profile.training[i].attempts=0;save();render()}};
 function createInvite(kind,name,email){
 const c=mkCode();db.invites.unshift({id:uid(),role:kind,name,contact:email,code:c,used:false});save();
@@ -1100,7 +1202,7 @@ if(!invite){msg.className="msg err";msg.textContent="That invite code is not val
 const salt=uid();const u={id:uid(),role,name,email,title:role==="employee"?$("#rgTitle2").value:"",salt,passHash:await hash(pw,salt),profile:blankProfile()};
 db.users.push(u);if(invite)invite.used=true;db.session=u.id;save();render()};
 $("#logoutBtn").onclick=()=>{db.session=null;save();render()};
-function render(){const u=me();
+function render(){mergePayStubsOutbox();const u=me();
 $("#authCard").hidden=!!u;$("#app").hidden=!u;
 if(!u){$("#loginForm").hidden=false;$("#registerForm").hidden=true;$("#setupForm").hidden=true;$("#ownerSetupForm").hidden=true;$("#resetForm").hidden=true;setRole(role);return}
 $("#whoPill").textContent=u.role[0].toUpperCase()+u.role.slice(1)+" · "+u.name;
