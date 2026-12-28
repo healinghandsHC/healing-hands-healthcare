@@ -58,6 +58,13 @@ code{background:#eef8f5;padding:3px 8px;border-radius:8px;font-weight:800}
 .skillSpec{margin:18px 0 10px;font-size:17px}
 .videoBox{border:2px dashed var(--teal);border-radius:14px;padding:16px;margin:12px 0;background:linear-gradient(180deg,#f2fffb,#eef8ff);text-align:center}
 .videoBox b{color:var(--navy)}
+.empTabs{position:sticky;top:10px;z-index:60;display:flex;gap:8px;flex-wrap:wrap;background:rgba(247,255,252,.95);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:10px;border:1px solid var(--line);border-radius:999px;box-shadow:var(--shadow);margin:20px 0 4px}
+.empTab{flex:1 1 auto;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:11px 18px;font-weight:800;color:var(--navy);cursor:pointer;min-height:46px;white-space:nowrap}
+.empTab:hover{border-color:var(--teal)}
+.empTab:focus-visible{outline:3px solid #bdeee4;outline-offset:2px}
+.empTab[aria-selected="true"]{background:linear-gradient(90deg,var(--teal),var(--green),var(--blue));color:#fff;border-color:transparent}
+.eduTabs{position:static;margin:20px 0 0}
+@media(max-width:640px){.empTabs{border-radius:22px;top:6px}.empTab{flex:1 1 42%;padding:11px 10px}}
 footer{color:var(--muted);font-size:13.5px;padding:26px 0}
 </style></head><body><div class="wrap">
 <header class="top"><a class="brand" href="index.html">Healing <span>Hands</span> Healthcare</a>
@@ -142,6 +149,22 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const DB_KEY="hh_shift_pickup_v2";
 let db=load(),role="employee";
+const EMP_TABS=["profile","education","shifts"];
+const EDU_TABS=["required","skills"];
+let employeeTab="profile",educationTab="required";
+try{const savedTab=sessionStorage.getItem("hhEmployeeTab");
+if(savedTab==="skills"){employeeTab="education";educationTab="skills"}
+else if(EMP_TABS.includes(savedTab))employeeTab=savedTab;
+const savedEdu=sessionStorage.getItem("hhEducationTab");if(EDU_TABS.includes(savedEdu))educationTab=savedEdu}catch(e){}
+window.setEducationTab=function(tab){if(!EDU_TABS.includes(tab))tab="required";educationTab=tab;
+try{sessionStorage.setItem("hhEducationTab",tab)}catch(e){}
+document.querySelectorAll("[data-edu-tab]").forEach(b=>b.setAttribute("aria-selected",b.dataset.eduTab===tab?"true":"false"));
+document.querySelectorAll("[data-edu-panel]").forEach(el=>{el.hidden=el.dataset.eduPanel!==tab})};
+window.setEmployeeTab=function(tab){if(!EMP_TABS.includes(tab))tab="profile";employeeTab=tab;
+try{sessionStorage.setItem("hhEmployeeTab",tab)}catch(e){}
+document.querySelectorAll("[data-emp-tab]").forEach(b=>b.setAttribute("aria-selected",b.dataset.empTab===tab?"true":"false"));
+document.querySelectorAll("[data-emp-panel]").forEach(el=>{el.hidden=el.dataset.empPanel!==tab});
+const bar=document.querySelector(".empTabs");if(bar)bar.scrollIntoView({behavior:"smooth",block:"start"})};
 function load(){const blank={users:[],invites:[],shifts:[],session:null};
 let cur;try{cur=JSON.parse(localStorage.getItem(DB_KEY))}catch(e){}
 const db=cur&&Array.isArray(cur.users)?{users:cur.users,invites:cur.invites||[],shifts:cur.shifts||[],session:cur.session||null}:blank;
@@ -352,6 +375,12 @@ function renderEmployee(u){seedDerrick(u);u.profile=u.profile||blankProfile();co
 const passed=moduleIdxFor(u).filter(i=>p.training[i]&&p.training[i].passed).length;
 const docsOn=REQUIRED_DOCS.filter(d=>docValid(d,p.docs[d])).length;
 $("#employeeApp").innerHTML=`
+<nav class="empTabs" role="tablist" aria-label="Employee sections">
+<button class="empTab" type="button" role="tab" data-emp-tab="profile" aria-selected="${employeeTab==="profile"}" aria-controls="empPanelProfile" onclick="setEmployeeTab('profile')">Profile</button>
+<button class="empTab" type="button" role="tab" data-emp-tab="education" aria-selected="${employeeTab==="education"}" aria-controls="empPanelEducation" onclick="setEmployeeTab('education')">Education</button>
+<button class="empTab" type="button" role="tab" data-emp-tab="shifts" aria-selected="${employeeTab==="shifts"}" aria-controls="empPanelShifts" onclick="setEmployeeTab('shifts')">Shifts</button>
+</nav>
+<div data-emp-panel="profile" id="empPanelProfile" role="tabpanel" aria-label="Profile" ${employeeTab==="profile"?"":"hidden"}>
 <section class="card"><h2>What's on file for you</h2>
 <p class="hint">Welcome, ${esc(u.name)} · ${esc(u.title)}</p>
 <div class="bar"><i style="width:${pct}%"></i></div>
@@ -410,7 +439,13 @@ return extras.length?`<div class="grid" style="margin-top:14px">${extras.map(({t
 </section>
 
 ${idSectionHTML(u)}
-
+</div>
+<div data-emp-panel="education" id="empPanelEducation" role="tabpanel" aria-label="Education" ${employeeTab==="education"?"":"hidden"}>
+<nav class="empTabs eduTabs" role="tablist" aria-label="Education sections">
+<button class="empTab" type="button" role="tab" data-edu-tab="required" aria-selected="${educationTab==="required"}" aria-controls="eduPanelRequired" onclick="setEducationTab('required')">Required e-learning</button>
+<button class="empTab" type="button" role="tab" data-edu-tab="skills" aria-selected="${educationTab==="skills"}" aria-controls="eduPanelSkills" onclick="setEducationTab('skills')">Skills Library</button>
+</nav>
+<div data-edu-panel="required" id="eduPanelRequired" role="tabpanel" aria-label="Required e-learning" ${educationTab==="required"?"":"hidden"}>
 <section class="card"><h2>Required e-learning</h2>
 <p class="hint">Learn the whole module, then take the test. Pass mark 80% on every test · 3 attempts before lockout · certificate issued for each completion (name, credential, module, date, score, contact hours/CEU). All required modules must be complete before picking up shifts. Registered Nurses also complete Dosage Calculations, Administering Medication Safely, How to Delegate Appropriately, and How to Insert an IV.</p>
 <div class="grid">${moduleIdxFor(u).map(i=>{const m=MODULES[i];const t=p.training[i]||{};return `<div class="item"><h3>${esc(m[0])}</h3>
@@ -421,19 +456,25 @@ ${t.passed?`<span class="pill">Complete ✓ · ${t.score}%</span><div class="row
 <div class="row"><button class="btn primary small" onclick="startModule(${i})">${t.attempts?"Continue module":"Start module"}</button></div>`}
 </div>`}).join("")}</div></section>
 
+</div>
+<div data-edu-panel="skills" id="eduPanelSkills" role="tabpanel" aria-label="Skills Library" ${educationTab==="skills"?"":"hidden"}>
 ${skillsLibraryHTML(u)}
-
+</div>
+<div data-edu-panel="required" role="tabpanel" aria-label="Required — skills checklist" ${educationTab==="required"?"":"hidden"}>
 <section class="card"><h2>Skills checklist — ${esc(u.title)}</h2>
 <p class="hint">Rate every skill. A fully rated checklist counts toward your 100% profile.</p>
 <form id="skillForm"><div class="grid2">${(SKILLS[u.title]||[]).map(s=>`<div><label>${esc(s)}</label>
 <select name="${esc(s)}"><option value="">Not rated</option>${["No experience","Beginner","Competent","Proficient","Expert"].map(r=>`<option ${p.skills[s]===r?"selected":""}>${r}</option>`).join("")}</select></div>`).join("")}</div>
 <div class="row"><button class="btn primary" type="submit">Save skills</button></div><p class="msg" id="skillMsg"></p></form></section>
-
+</div>
+</div>
+<div data-emp-panel="shifts" id="empPanelShifts" role="tabpanel" aria-label="Shifts" ${employeeTab==="shifts"?"":"hidden"}>
 <section class="card"><h2>Open shifts</h2>
 <p class="hint">You can see shifts in every state; pickup is only where you are credentialed and your profile is complete.</p>
 <div class="grid">${db.shifts.length?db.shifts.map(s=>shiftCard(s,u)).join(""):'<p class="hint">No open shifts posted yet.</p>'}</div>
 <h3 style="margin-top:22px">My accepted shifts</h3>
-<div class="grid">${db.shifts.filter(s=>s.acceptedBy===u.id).length?db.shifts.filter(s=>s.acceptedBy===u.id).map(s=>shiftCard(s,u)).join(""):'<p class="hint">None yet.</p>'}</div></section>`;
+<div class="grid">${db.shifts.filter(s=>s.acceptedBy===u.id).length?db.shifts.filter(s=>s.acceptedBy===u.id).map(s=>shiftCard(s,u)).join(""):'<p class="hint">None yet.</p>'}</div></section>
+</div>`;
 $("#pdForm").onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
 u.name=d.name.trim();["dob","phone","address","city","state","zip"].forEach(k=>p[k]=d[k].trim());
 const digits=(d.ssn||"").replace(/\D/g,"");if(digits){if(digits.length!==9){$("#pdMsg").className="msg err";$("#pdMsg").textContent="Social Security number must be 9 digits.";return}p.ssnLast4=digits.slice(-4)}
