@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#00a99d">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'self'">
 <link rel="icon" href="data:,">
 <title>Healing Hands Payroll</title>
 <style>
@@ -543,7 +545,7 @@ body:not(.locked) .auth-screen{display:none}
       apply to your agency. Confirm your obligations with an accountant or attorney.</p>
       <ul class="privacy-list">
         <li><b>Data stays on this device.</b> There is no server account, no analytics, and no
-          trackers, and the page makes no external calls. Payroll data is stored in this browser
+          trackers. The only external call is the background mailer that emails pay-stub / tax-document ready notices (no amounts or SSNs in those emails). Payroll data is stored in this browser
           encrypted with a key made from your password, and it only opens after you log in. It
           locks itself after 10 minutes without activity — save an employee record before stepping
           away, because unsaved edits are lost when it locks.</li>
@@ -668,7 +670,7 @@ function defaultState(){var d=defaultDates(),me=blankEmployee("Derrick Collins")
   entries[me.id]={include:true,reg:36,ot:0,night:0,bonus:0,miles:0,billHrs:36};
   return{company:{name:"Healing Hands Healthcare",ein:"",companyId:"",address:"",bankName:"",routing:""},
     schedule:{freq:52,start:d.start,end:d.end,pay:d.pay,checkStart:1001},
-    employees:[me],runs:[],entries:entries}}
+    employees:[me],runs:[],entries:entries,audit:[]}}
 /* Once a login exists, the saved payroll is AES-GCM encrypted with a key
    derived from the password, so it can only be read after login. Before
    the first login is created there may be plain data to migrate. */
@@ -721,6 +723,7 @@ function typeBadge(x){return is1099(x)?'<span class="type-badge c1099">1099 cont
 function empById(id){for(var i=0;i<S.employees.length;i++)if(S.employees[i].id===id)return S.employees[i];return null}
 function entryFor(id){if(!S.entries[id])S.entries[id]={include:true,reg:0,ot:0,night:0,bonus:0,miles:0,billHrs:0};
   return S.entries[id]}
+function auditLog(event){try{if(!Array.isArray(S.audit))S.audit=[];S.audit.push({at:new Date().toISOString(),event:String(event).slice(0,60)});if(S.audit.length>500)S.audit=S.audit.slice(-500)}catch(e){}}
 function toast(id,msg,isErr){var t=$(id);t.textContent=msg;t.className="toast"+(isErr?" err":"");
   clearTimeout(t._h);t._h=setTimeout(function(){t.textContent=""},6000)}
 
@@ -1085,16 +1088,16 @@ function renderEntryCards(){
   if(!act.length){box.innerHTML='<div class="empty">No active employees or contractors. Add one in the Employees &amp; 1099s tab.</div>';return}
   box.innerHTML=act.map(function(emp){var en=entryFor(emp.id);
     function f(key,label,step){return '<label>'+label+'<input type="number" inputmode="decimal" min="0" step="'+step+
-      '" data-emp="'+emp.id+'" data-key="'+key+'" value="'+en[key]+'"></label>'}
-    return '<div class="emp-entry'+(en.include?"":" off")+'" id="entry-'+emp.id+'">'+
+      '" data-emp="'+esc(emp.id)+'" data-key="'+key+'" value="'+en[key]+'"></label>'}
+    return '<div class="emp-entry'+(en.include?"":" off")+'" id="entry-'+esc(emp.id)+'">'+
       '<div class="emp-head"><div><div class="who">'+esc(emp.name)+typeBadge(emp)+'</div>'+
       '<div class="meta">'+esc(emp.title)+' · '+money(+emp.rate||0)+'/hr · billed at '+money(+emp.billRate||0)+'/hr · '+esc(emp.state)+
       (is1099(emp)?' · paid in full, no withholding':'')+'</div></div>'+
-      '<button type="button" class="btn small quiet" data-toggle="'+emp.id+'">'+(en.include?"Included ✓":"Excluded — tap to include")+'</button></div>'+
+      '<button type="button" class="btn small quiet" data-toggle="'+esc(emp.id)+'">'+(en.include?"Included ✓":"Excluded — tap to include")+'</button></div>'+
       '<div class="fields four">'+f("reg","Regular hours","0.25")+f("ot","Overtime hours","0.25")+
       f("night","Night-diff hours","0.25")+f("billHrs","Billable hours","0.25")+
       f("bonus","Bonus / other ($)","0.01")+f("miles","Miles (reimbursed)","1")+'</div>'+
-      '<div class="emp-result" id="result-'+emp.id+'"></div></div>'}).join("");
+      '<div class="emp-result" id="result-'+esc(emp.id)+'"></div></div>'}).join("");
   Array.prototype.forEach.call(box.querySelectorAll("input[data-emp]"),function(inp){
     inp.addEventListener("input",function(){var en=entryFor(inp.getAttribute("data-emp"));
       var v=parseFloat(inp.value);en[inp.getAttribute("data-key")]=isNaN(v)||v<0?0:v;
@@ -1353,7 +1356,7 @@ function download(name,content,type){var blob=new Blob([content],{type:type});
   var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
   document.body.appendChild(a);a.click();
   setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500)}
-function csvCell(v){v=String(v==null?"":v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function csvCell(v){v=String(v==null?"":v);if(/^[\s]*[=+\-@\t\r]/.test(v)&&!/^-?\d+(\.\d+)?$/.test(v.trim()))v="'"+v;return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
 
 /* amount in words for checks */
 function words(n){var ones=["","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten",
@@ -1614,7 +1617,7 @@ function renderEmployees(){
       importedPaySummary(emp)+
       '<span>'+yr+(is1099(emp)?' paid ':' gross ')+'<b>'+money(y.gross)+'</b></span>'+
       (is1099(emp)?"":'<span>'+yr+' net <b>'+money(y.net)+"</b></span>")+"</div>"+
-      '<div class="rowbtns"><button type="button" class="btn small quiet" data-edit="'+emp.id+'">Edit record</button></div></div>'
+      '<div class="rowbtns"><button type="button" class="btn small quiet" data-edit="'+esc(emp.id)+'">Edit record</button></div></div>'
   }).join(""):'<div class="empty">No employees or contractors yet.</div>';
   Array.prototype.forEach.call($("empList").querySelectorAll("[data-edit]"),function(btn){
     btn.addEventListener("click",function(){fillEmpForm(empById(btn.getAttribute("data-edit")));
@@ -1825,12 +1828,12 @@ function renderHistory(){
       '<span>Total cost <b>'+money(r.totals.totalCost)+'</b></span>'+
       '<span>Margin <b>'+money(r.totals.margin)+"</b></span></div>"+
       '<div class="rowbtns">'+
-      '<button type="button" class="btn small quiet" data-checks="'+r.id+'">Checks &amp; stubs</button>'+
-      '<button type="button" class="btn small quiet" data-ach="'+r.id+'">Bank ACH file</button>'+
+      '<button type="button" class="btn small quiet" data-checks="'+esc(r.id)+'">Checks &amp; stubs</button>'+
+      '<button type="button" class="btn small quiet" data-ach="'+esc(r.id)+'">Bank ACH file</button>'+
       r.lines.map(function(l,i){
         return '<button type="button" class="btn small ghost" data-emailstub="'+r.id+":"+i+'">Email stub — '+esc(l.name)+"</button>"+
         '<button type="button" class="btn small quiet" data-stubfile="'+r.id+":"+i+'">Stub file — '+esc(l.name)+"</button>"}).join("")+
-      '<button type="button" class="btn small danger" data-delrun="'+r.id+'">Delete run</button></div></div>'
+      '<button type="button" class="btn small danger" data-delrun="'+esc(r.id)+'">Delete run</button></div></div>'
   }).join("");
   function runById(id){for(var i=0;i<S.runs.length;i++)if(S.runs[i].id===id)return S.runs[i];return null}
   Array.prototype.forEach.call(box.querySelectorAll("[data-checks]"),function(b){
@@ -1881,7 +1884,7 @@ $("dlRegister").addEventListener("click",function(){
       l.hours,l.rate,l.gross,l.reimb,l.necAmount||0,l.pretax,
       l.fed,l.ss,r2(l.med+l.addlMed),l.state,l.stateTax,l.net,l.erTaxes,l.wc,l.totalCost,
       l.fedDeposit,l.stateRemit,l.revenue,l.margin].map(csvCell).join(","))})});
-  download("healing-hands-payroll-register.csv",lines.join("\n"),"text/csv");
+  auditLog("export_register");save();download("healing-hands-payroll-register.csv",lines.join("\n"),"text/csv");
   toast("histToast","Register downloaded.")});
 
 function reportData(){
@@ -2041,7 +2044,7 @@ $("dlReport").addEventListener("click",function(){
         file&&file.tinType==="ein"?"EIN":"SSN",formatTin(file&&file.ssn,file&&file.tinType),
         mailingAddress(file),nec,sum(ls,"reimb"),sum(ls,"net"),ls.length].map(csvCell).join(","))});
   }
-  download("healing-hands-tax-report-"+d.yr+".csv",lines.join("\n"),"text/csv");
+  auditLog("export_tax_report_full_tin");save();download("healing-hands-tax-report-"+d.yr+".csv",lines.join("\n"),"text/csv");
   toast("histToast","Tax report downloaded. It includes full SSNs/TINs and addresses for W-2 / 1099-NEC filing — keep it safe.")});
 
 /* ---------- setup & backup ---------- */
@@ -2071,7 +2074,7 @@ $("exportTaxDocs").addEventListener("click",function(){
     JSON.stringify(data,null,2),"application/json");
   toast("histToast","Exported "+data.docs.length+" tax document(s) for "+data.year+
     ". They were also sent to Shift Pickup in this browser; or import the file in Shift Pickup Owner tools → Import tax documents (matched by email).")});
-$("exportBackup").addEventListener("click",function(){
+$("exportBackup").addEventListener("click",function(){auditLog("export_backup");save();
   var copy=JSON.parse(JSON.stringify(S));
   copy.employees.forEach(function(e){delete e.ssn;delete e.dob;delete e.routing;delete e.account});
   copy.runs.forEach(function(r){(r.lines||[]).forEach(function(l){
@@ -2146,7 +2149,10 @@ function shiftPickupOwner(){
     var db;try{db=JSON.parse(localStorage.getItem(k))}catch(e){continue}
     if(!db||!Array.isArray(db.users)||!db.session)continue;
     for(var j=0;j<db.users.length;j++){var u=db.users[j];
-      if(u&&u.id===db.session&&u.role==="owner"&&u.passHash)return u}
+      if(u&&u.id===db.session&&u.role==="owner"&&u.passHash){
+        var now=Date.now();
+        if(db.sessionAt&&(now-db.sessionAt>12*60*60*1000||now-(db.lastSeen||db.sessionAt)>30*60*1000))return null;
+        u._dbKey=k;return u}}
   }}catch(e){}
   return null}
 async function tryShiftPickupSSO(){
@@ -2156,6 +2162,7 @@ async function tryShiftPickupSSO(){
   var locked=false;try{locked=sessionStorage.getItem("hh_payroll_locked")==="1"}catch(e){}
   if(!owner||locked){renderAuthMode();return}
   var secret="hh-sso:"+owner.passHash;
+  var legacySecret=owner.ssoLegacy?"hh-sso:"+owner.ssoLegacy:null;
   var username=owner.email||owner.name||"owner";
   var stored=readStoredData(),auth=getAuth();
   try{
@@ -2165,7 +2172,17 @@ async function tryShiftPickupSSO(){
       var opened=false;
       if(auth&&auth.sso&&auth.encSalt){
         try{var k=await deriveDataKey(secret,auth.encSalt,auth.iterations);
-          S=await decryptStored(k);dataKey=k;opened=true}catch(e){}}
+          S=await decryptStored(k);dataKey=k;opened=true}catch(e){}
+        if(!opened&&legacySecret){
+          try{var k2=await deriveDataKey(legacySecret,auth.encSalt,auth.iterations);
+            S=await decryptStored(k2);opened=true;
+            var rekeyed=await makeAuth(username,secret);rekeyed.auth.sso=true;
+            try{localStorage.setItem(AUTH_KEY,JSON.stringify(rekeyed.auth))}catch(e){}
+            dataKey=rekeyed.key;save();
+            try{var db2=JSON.parse(localStorage.getItem(owner._dbKey));
+              (db2.users||[]).forEach(function(x){if(x.id===owner.id)delete x.ssoLegacy});
+              localStorage.setItem(owner._dbKey,JSON.stringify(db2))}catch(e){}
+          }catch(e){}}}
       if(!opened){
         renderAuthMode();
         $("authError").textContent="You are signed in as owner in Shift Pickup, but the payroll saved on this device is encrypted with your old payroll password, so it cannot open automatically and has not been changed. Enter that payroll password once below, or use Forgot password? Reset it (that keeps the encrypted copy locked and opens a fresh payroll).";

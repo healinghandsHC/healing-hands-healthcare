@@ -2,6 +2,8 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Shift Pickup — Healing Hands Healthcare</title>
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="description" content="Healing Hands Healthcare Shift Pickup. Invite-only employee, facility, and owner login. E-learning, credentials, documents, and open shifts.">
 <style>
 :root{--ink:#0b2a3a;--muted:#52707e;--line:#d7ecec;--teal:#00a99d;--green:#12b76a;--blue:#1479e6;--navy:#073b5c;--bg:#f4fbf9;--red:#b42318;--shadow:0 18px 45px rgba(7,90,110,.13)}
@@ -122,7 +124,7 @@ footer{color:var(--muted);font-size:13.5px;padding:26px 0}
 <p class="msg" id="resetMsg" role="status"></p></form>
 <form id="registerForm" hidden><h2 id="regTitle">Register with invite</h2>
 <p class="hint" id="regHint">Enter the one-time invite code the owner sent you. Password: 12+ characters with uppercase, lowercase, a number, and a special character.</p>
-<div id="inviteField"><label for="rgInvite">Invite code</label><input id="rgInvite" autocomplete="off" placeholder="HH-XXXXXX"></div>
+<div id="inviteField"><label for="rgInvite">Invite code</label><input id="rgInvite" autocomplete="off" placeholder="HH-XXXXXXXXXX"></div>
 <label for="rgName">Full name</label><input id="rgName" required autocomplete="name">
 <label for="rgEmail">Email</label><input id="rgEmail" type="email" required autocomplete="email">
 <div id="titleField"><label for="rgTitle2">Job title</label>
@@ -147,6 +149,8 @@ footer{color:var(--muted);font-size:13.5px;padding:26px 0}
 "use strict";
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safeId=v=>String(v??"").replace(/[^A-Za-z0-9_-]/g,"");
+const safeUrl=v=>{try{const u=new URL(String(v||""),location.href);return["https:","blob:"].includes(u.protocol)?u.href:""}catch(e){return""}};
 const DB_KEY="hh_shift_pickup_v2";
 let db=load(),role="employee";
 const EMP_TABS=["profile","education","shifts","pay"];
@@ -165,9 +169,9 @@ try{sessionStorage.setItem("hhEmployeeTab",tab)}catch(e){}
 document.querySelectorAll("[data-emp-tab]").forEach(b=>b.setAttribute("aria-selected",b.dataset.empTab===tab?"true":"false"));
 document.querySelectorAll("[data-emp-panel]").forEach(el=>{el.hidden=el.dataset.empPanel!==tab});
 const bar=document.querySelector(".empTabs");if(bar)bar.scrollIntoView({behavior:"smooth",block:"start"})};
-function load(){const blank={users:[],invites:[],shifts:[],session:null};
+function load(){const blank={users:[],invites:[],shifts:[],session:null,sessionAt:0,lastSeen:0,audit:[]};
 let cur;try{cur=JSON.parse(localStorage.getItem(DB_KEY))}catch(e){}
-const db=cur&&Array.isArray(cur.users)?{users:cur.users,invites:cur.invites||[],shifts:cur.shifts||[],session:cur.session||null}:blank;
+const db=cur&&Array.isArray(cur.users)?{users:cur.users,invites:cur.invites||[],shifts:cur.shifts||[],session:cur.session||null,sessionAt:cur.sessionAt||0,lastSeen:cur.lastSeen||0,audit:Array.isArray(cur.audit)?cur.audit.slice(-500):[]}:blank;
 let merged=false;
 try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);
 if(!k||k===DB_KEY||!k.includes("hh_shift_pickup"))continue;
@@ -180,6 +184,14 @@ if(!db.session&&old.session&&db.users.some(u=>u.id===old.session)){db.session=ol
 if(merged){try{localStorage.setItem(DB_KEY,JSON.stringify(db))}catch(e){}}
 return db}
 function save(){localStorage.setItem(DB_KEY,JSON.stringify(db))}
+function audit(event,detail){try{const u=db.users.find(x=>x.id===db.session);db.audit=Array.isArray(db.audit)?db.audit:[];db.audit.push({at:new Date().toISOString(),event:String(event||"").slice(0,60),role:u?u.role:"",detail:String(detail||"").slice(0,120)});if(db.audit.length>500)db.audit=db.audit.slice(-500)}catch(e){}}
+const SESSION_IDLE_MS=30*60*1000,SESSION_MAX_MS=12*60*60*1000;
+function startSession(u){db.session=u.id;db.sessionAt=Date.now();db.lastSeen=Date.now()}
+function endSession(reason){if(db.session)audit("logout",reason||"");db.session=null;db.sessionAt=0;db.lastSeen=0;save()}
+function sessionExpired(){if(!db.session)return false;const now=Date.now();if(!db.sessionAt){db.sessionAt=now;db.lastSeen=now;save();return false}return now-db.sessionAt>SESSION_MAX_MS||now-(db.lastSeen||db.sessionAt)>SESSION_IDLE_MS}
+let lastTouchSave=0;
+["pointerdown","keydown","touchstart","input"].forEach(ev=>document.addEventListener(ev,()=>{if(!db.session)return;const now=Date.now();db.lastSeen=now;if(now-lastTouchSave>30000){lastTouchSave=now;save()}},{passive:true}));
+setInterval(()=>{if(db.session&&sessionExpired()){endSession("timeout");if(typeof render==="function")render()}},30000);
 const PAY_STUBS_OUTBOX_KEY="hh_pay_stubs_outbox";
 function ensurePayStubs(u){u.profile=u.profile||{};const p=u.profile;
 if(!p.pay||typeof p.pay!=="object")p.pay={};
@@ -218,7 +230,7 @@ else localStorage.removeItem(PAY_STUBS_OUTBOX_KEY)}catch(e){}
 return res}
 try{window.addEventListener("storage",e=>{if(e.key===PAY_STUBS_OUTBOX_KEY||e.key===TAX_DOCS_OUTBOX_KEY){mergePayStubsOutbox();mergeTaxDocsOutbox();
 if(typeof render==="function")render()}})}catch(e){}
-window.importPayStubsFile=function(input){const f=input.files&&input.files[0];if(!f)return;
+window.importPayStubsFile=function(input){const o=me();if(!o||o.role!=="owner")return;const f=input.files&&input.files[0];if(!f)return;
 const msg=$("#importStubsMsg");const reader=new FileReader();
 reader.onload=()=>{try{const data=JSON.parse(reader.result);
 const stubs=data&&Array.isArray(data.stubs)?data.stubs:null;
@@ -271,7 +283,7 @@ try{if(res.unmatched.length)localStorage.setItem(TAX_DOCS_OUTBOX_KEY,JSON.string
 {format:"healing-hands-tax-docs",version:1,updatedAt:new Date().toISOString(),docs:res.unmatched}));
 else localStorage.removeItem(TAX_DOCS_OUTBOX_KEY)}catch(e){}
 return res}
-window.importTaxDocsFile=function(input){const f=input.files&&input.files[0];if(!f)return;
+window.importTaxDocsFile=function(input){const o=me();if(!o||o.role!=="owner")return;const f=input.files&&input.files[0];if(!f)return;
 const msg=$("#importTaxDocsMsg");const reader=new FileReader();
 reader.onload=()=>{try{const data=JSON.parse(reader.result);
 const docs=data&&Array.isArray(data.docs)?data.docs:null;
@@ -318,9 +330,18 @@ const a=document.createElement("a");a.href=URL.createObjectURL(blob);
 a.download="pay-stub-"+(st.date||"")+".txt";document.body.appendChild(a);a.click();a.remove();
 setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
 
-function uid(){return Math.random().toString(36).slice(2,10)+Date.now().toString(36)}
-function mkCode(){return "HH-"+Array.from({length:6},()=>"ABCDEFGHJKMNPQRSTUVWXYZ23456789"[Math.floor(Math.random()*31)]).join("")}
-async function hash(pw,salt){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(salt+":"+pw));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+function randHex(n){const b=new Uint8Array(n);if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(b);else for(let i=0;i<n;i++)b[i]=Math.floor(Math.random()*256);return[...b].map(x=>x.toString(16).padStart(2,"0")).join("")}
+function uid(){return randHex(12)}
+function mkCode(){const A="ABCDEFGHJKMNPQRSTUVWXYZ23456789",b=new Uint8Array(10);if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(b);else for(let i=0;i<10;i++)b[i]=Math.floor(Math.random()*256);return "HH-"+[...b].map(x=>A[x%A.length]).join("")}
+const PW_ITER=210000;
+async function hash(pw,salt,algo,iter){const enc=new TextEncoder();
+if(algo==="sha256-legacy"||!(window.crypto&&crypto.subtle)){const b=await crypto.subtle.digest("SHA-256",enc.encode(salt+":"+pw));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+const key=await crypto.subtle.importKey("raw",enc.encode(pw),"PBKDF2",false,["deriveBits"]);
+const saltBytes=/^[0-9a-f]+$/i.test(salt)&&salt.length%2===0?Uint8Array.from(salt.match(/../g).map(h=>parseInt(h,16))):enc.encode(salt);
+const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt:saltBytes,iterations:iter||PW_ITER,hash:"SHA-256"},key,256);
+return[...new Uint8Array(bits)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+async function setPassword(u,pw){if(u.role==="owner"&&u.passHash&&u.passAlgo!=="pbkdf2-sha256")u.ssoLegacy=u.passHash;u.salt=randHex(16);u.passAlgo="pbkdf2-sha256";u.passIter=PW_ITER;u.passHash=await hash(pw,u.salt,u.passAlgo,u.passIter)}
+async function verifyPassword(u,pw){if(!u||!u.passHash)return false;const h=await hash(pw,u.salt,u.passAlgo||"sha256-legacy",u.passIter);if(h.length!==u.passHash.length)return false;let d=0;for(let i=0;i<h.length;i++)d|=h.charCodeAt(i)^u.passHash.charCodeAt(i);if(d!==0)return false;if(u.passAlgo!=="pbkdf2-sha256")await setPassword(u,pw);return true}
 function pwOk(p){return p.length>=12&&/[A-Z]/.test(p)&&/[a-z]/.test(p)&&/\d/.test(p)&&/[^A-Za-z0-9]/.test(p)}
 function me(){return db.users.find(u=>u.id===db.session)||null}
 function blankProfile(){return{hireDate:"",dob:"",ssnLast4:"",phone:"",address:"",city:"",state:"",zip:"",licenses:[],docs:{},training:{},skills:{},skillLibrary:{},accepted:[],idPath:"",identityDocs:{},extraImmunizations:[],pay:{workerType:"w2",directDeposit:null,w4:{},stateWithholding:{},w9:{},payStubs:[],taxDocs:[],signedForms:[],verificationRequests:[]}}}
@@ -385,7 +406,7 @@ window.closeModal=closeModal;
 $("#modal").addEventListener("click",e=>{if(e.target.id==="modal")closeModal()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#modal").hidden)closeModal()});
 
-const SKILL_VIDEOS={"all-de-escalation":"videos/de-escalation.mp4","rn-general-vitals":"videos/vital-signs.mp4","lpn-vitals":"videos/vital-signs.mp4","cna-vitals":"videos/vital-signs.mp4","cna-bed-bath-skin-care":"videos/bed-bath.mp4","rn-general-oral-meds":"videos/oral-medications.mp4","lpn-oral-meds":"videos/oral-medications.mp4","rn-general-im-injections":"videos/im-needle-choice.mp4","lpn-injections":"videos/im-needle-choice.mp4"};
+const SKILL_VIDEOS={"all-de-escalation": "videos/de-escalation.mp4", "rn-general-vitals": "videos/vital-signs.mp4", "rn-general-oral-meds": "videos/oral-medications.mp4", "rn-general-im-injections": "videos/im-needle-choice.mp4", "rn-general-iv-meds": "videos/iv-medications.mp4", "rn-general-head-to-toe": "videos/head-to-toe-assessment.mp4", "rn-general-wound-care": "videos/wound-care.mp4", "rn-general-glucose-insulin": "videos/glucose-insulin.mp4", "rn-general-foley": "videos/foley-insertion.mp4", "rn-icu-ventilator": "videos/icu-ventilator-checks.mp4", "rn-icu-arterial-line": "videos/arterial-line.mp4", "rn-icu-vasopressors": "videos/vasopressor-safety.mp4", "rn-oncology-chemo": "videos/chemo-precautions.mp4", "rn-oncology-neutropenic": "videos/neutropenic-precautions.mp4", "rn-oncology-central-line": "videos/central-line-care.mp4", "rn-surgical-postop": "videos/postop-assessment.mp4", "rn-surgical-drains": "videos/surgical-drains.mp4", "rn-surgical-pca": "videos/pca-pump.mp4", "rn-psych-deescalation": "videos/psych-de-escalation.mp4", "rn-psych-suicide-risk": "videos/suicide-risk.mp4", "rn-psych-therapeutic": "videos/therapeutic-communication.mp4", "rn-psych-mental-status-exam": "videos/mental-status-exam.mp4", "rn-psych-meds-side-effects": "videos/psych-meds-side-effects.mp4", "rn-psych-seclusion-restraint": "videos/seclusion-restraint.mp4", "rn-psych-withdrawal-ciwa-cows": "videos/withdrawal-ciwa-cows.mp4", "rn-psych-trauma-informed": "videos/trauma-informed-care.mp4", "rn-psych-admission-safety-checks": "videos/psych-admission-checks.mp4", "rn-er-triage": "videos/er-triage.mp4", "rn-er-sepsis": "videos/sepsis-screening.mp4", "rn-er-trauma-abcde": "videos/trauma-abcde.mp4", "rn-medsurg-telemetry": "videos/telemetry-monitoring.mp4", "rn-medsurg-heart-failure": "videos/heart-failure-weights.mp4", "rn-medsurg-diabetes-hypoglycemia": "videos/diabetes-hypoglycemia.mp4", "rn-general-phlebotomy": "videos/phlebotomy.mp4", "lpn-vitals": "videos/vital-signs.mp4", "lpn-oral-meds": "videos/oral-medications.mp4", "lpn-injections": "videos/im-needle-choice.mp4", "lpn-wound-dressing": "videos/wound-care.mp4", "lpn-glucose": "videos/lpn-glucose.mp4", "lpn-foley-care": "videos/lpn-foley-care.mp4", "lpn-tube-feeding": "videos/tube-feeding.mp4", "lpn-specimen-collection": "videos/specimen-collection.mp4", "lpn-phlebotomy": "videos/phlebotomy.mp4", "cna-vitals": "videos/vital-signs.mp4", "cna-bed-bath-skin-care": "videos/bed-bath.mp4", "cna-safe-transfers-gait-belt": "videos/cna-transfers.mp4", "cna-feeding-aspiration": "videos/cna-feeding.mp4", "cna-toileting-perineal-care": "videos/cna-toileting.mp4", "cna-oral-denture-care": "videos/cna-oral-care.mp4", "cna-ambulation-fall-prevention": "videos/cna-ambulation.mp4", "cna-intake-output-daily-weights": "videos/cna-intake-output.mp4", "cna-phlebotomy": "videos/phlebotomy.mp4", "rt-oxygen": "videos/rt-oxygen.mp4", "rt-nebulizer": "videos/rt-nebulizer.mp4", "rt-suctioning": "videos/rt-suctioning.mp4", "rt-ventilator": "videos/rt-ventilator.mp4", "rt-abg": "videos/rt-abg.mp4", "rt-spirometry": "videos/rt-spirometry.mp4", "rt-cpap-bipap": "videos/rt-cpap-bipap.mp4", "rt-tracheostomy": "videos/rt-tracheostomy.mp4"};
 function videoBoxHTML(src,label){return `<div class="videoBox"><b>▶ Instructional video</b><video controls preload="metadata" playsinline style="display:block;width:100%;max-width:720px;margin:10px auto 0;border-radius:12px;background:#000" src="${src}"></video><p class="hint" style="margin:8px 0 0">Watch the Healing Hands instructional video${label?" — "+esc(label):""}, then work through the full lesson below.</p></div>`}
 function skillVideoHTML(s){const src=SKILL_VIDEOS[s.id];if(src)return videoBoxHTML(src,s.title);
 return `<div class="videoBox"><b>▶ Instructional video</b><p class="hint" style="margin:6px 0 0">Video coming — the full lesson below teaches this skill step by step now. A Healing Hands instructional video for ${esc(s.title)} will be linked here.</p></div>`}
@@ -426,7 +447,7 @@ return Math.round(done/total*100)}
 function shiftCard(s,u){const taken=s.acceptedBy;const mine=u&&taken===u.id;
 return `<div class="item"><h3>${esc(s.facility)}${s.unit?" — "+esc(s.unit):""}</h3>
 <p class="hint">${esc(s.role)} · ${esc(s.date)} · ${esc(s.start)}–${esc(s.end)}<br>${esc(s.city)}, ${esc(s.state)}${s.notes?"<br>"+esc(s.notes):""}</p>
-${mine?'<span class="pill">You accepted this shift</span>':taken?'<span class="pill warn">Filled</span>':u&&u.role==="employee"?`<button class="btn primary small" onclick="acceptShift('${s.id}')">I accept the shift</button>`:'<span class="pill">Open</span>'}</div>`}
+${mine?'<span class="pill">You accepted this shift</span>':taken?'<span class="pill warn">Filled</span>':u&&u.role==="employee"?`<button class="btn primary small" onclick="acceptShift('${safeId(s.id)}')">I accept the shift</button>`:'<span class="pill">Open</span>'}</div>`}
 function postShiftForm(prefix){return `<form id="${prefix}Post"><div class="grid2">
 <div><label>Facility</label><input name="facility" required></div>
 <div><label>Unit</label><input name="unit"></div>
@@ -436,11 +457,11 @@ function postShiftForm(prefix){return `<form id="${prefix}Post"><div class="grid
 <div><label>End time</label><input name="end" type="time" required></div>
 <div><label>City</label><input name="city" required></div>
 <div><label>State</label><select name="state">${STATES.map(s=>`<option>${s}</option>`).join("")}</select></div></div>
-<label>Notes (no pay — pay is set by Healing Hands contract)</label><textarea name="notes" rows="2"></textarea>
+<label>Notes (no pay, and no patient names or patient health information — pay is set by Healing Hands contract)</label><textarea name="notes" rows="2"></textarea>
 <div class="row"><button class="btn primary" type="submit">Post shift</button></div><p class="msg" id="${prefix}PostMsg"></p></form>`}
 function wirePost(prefix){const f=document.getElementById(prefix+"Post");if(!f)return;
-f.onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(f));
-db.shifts.unshift({id:uid(),...d,postedBy:me().id,acceptedBy:null});save();render();
+f.onsubmit=e=>{e.preventDefault();const u=me();if(!u||!["owner","facility"].includes(u.role))return;const d=Object.fromEntries(new FormData(f));
+db.shifts.unshift({id:uid(),facility:String(d.facility||"").slice(0,120),unit:String(d.unit||"").slice(0,80),role:String(d.role||"").slice(0,60),date:String(d.date||""),start:String(d.start||""),end:String(d.end||""),city:String(d.city||"").slice(0,80),state:String(d.state||"").slice(0,2),notes:String(d.notes||"").slice(0,500),postedBy:u.id,acceptedBy:null});audit("shift_posted",u.role);save();render();
 const m=document.getElementById(prefix+"PostMsg");if(m){m.className="msg ok";m.textContent="Shift posted."}}}
 </script>
 <script>
@@ -537,7 +558,7 @@ return `<div class="grid">${docs.map(d=>`<div class="item"><h3>${esc(d.title||d.
 <p class="hint">${esc(d.period||d.year||"")}${d.date?" · "+esc(d.date):""}${d.gross!=null&&d.gross!==""?"<br>Gross: "+money(d.gross):""}${d.net!=null&&d.net!==""?"<br>Net pay: "+money(d.net):""}${d.fileName?"<br>"+esc(d.fileName):""}</p>
 ${d.boxes&&Object.keys(d.boxes).length?`<p class="hint">${Object.keys(d.boxes).map(k=>esc(k)+": "+money(d.boxes[k])).join("<br>")}${d.tinLast4?"<br>"+(d.type==="1099-NEC"?"TIN":"SSN")+" ending in ••••"+esc(d.tinLast4):""}</p>`:""}
 ${d.hours!=null?`<p class="hint">${esc(d.hours)} hours${d.rate!=null?" · "+money(d.rate)+"/hr":""}${d.workerType==="1099"?" · 1099 contractor — no taxes withheld":d.fed!=null?"<br>Federal -"+money(d.fed)+" · Social Security -"+money(d.ss||0)+" · Medicare -"+money(d.med||0)+" · State -"+money(d.stateTax||0):""}${d.ytdGross!=null?"<br>Year-to-date gross: "+money(d.ytdGross):""}${d.ytdNet!=null?" · Year-to-date net: "+money(d.ytdNet):""}</p>`:""}
-${d.url?`<div class="row"><a class="btn ghost small" href="${esc(d.url)}" target="_blank" rel="noopener">View / download</a></div>`:d.id?`<div class="row"><button class="btn ghost small" type="button" onclick="${d.kind==="tax"?"downloadTaxDoc":"downloadPayStub"}('${esc(d.id)}')">${d.kind==="tax"?"Download "+esc(d.type||"document"):"Download stub"}</button></div>`:`<p class="hint">Issued by Healing Hands — download will appear here when the file is attached.</p>`}
+${d.url?`<div class="row"><a class="btn ghost small" href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener">View / download</a></div>`:d.id?`<div class="row"><button class="btn ghost small" type="button" onclick="${d.kind==="tax"?"downloadTaxDoc":"downloadPayStub"}('${safeId(d.id)}')">${d.kind==="tax"?"Download "+esc(d.type||"document"):"Download stub"}</button></div>`:`<p class="hint">Issued by Healing Hands — download will appear here when the file is attached.</p>`}
 </div>`).join("")}</div>`}
 
 const PAY_FORMS_OUTBOX_KEY="hh_pay_forms_outbox";
@@ -964,7 +985,7 @@ ${payDocList(w2Docs,"No W-2 yet. Your Form W-2 will appear here after year-end w
 
 <section class="card"><h2>Your pay file — signed forms</h2>
 <p class="hint">Forms you fill out and e-sign above are saved here as signed PDF copies you can view, print, or download any time. Submitting a form also sends it to Healing Hands Payroll automatically (same site) — no printing, uploading, or emailing needed.</p>
-${pay.signedForms.length?`<div class="grid" style="margin-top:14px">${pay.signedForms.map(f=>`<div class="item"><h3>${esc(f.formType)}</h3><p class="hint">${esc(f.fileName)}<br>${f.signedBy?"E-signed by "+esc(f.signedBy)+" · "+esc(f.signedDate||f.uploaded):"Uploaded "+esc(f.uploaded)} · On file ✓</p>${f.lines?`<div class="row"><button class="btn ghost small" type="button" onclick="downloadSignedForm('${esc(f.id)}')">Download PDF</button><button class="btn ghost small" type="button" onclick="downloadSignedForm('${esc(f.id)}',true)">View / print</button></div>`:""}</div>`).join("")}</div>`:`<p class="hint">No signed forms on file yet. Fill out and e-sign a form above and its PDF copy will appear here.</p>`}
+${pay.signedForms.length?`<div class="grid" style="margin-top:14px">${pay.signedForms.map(f=>`<div class="item"><h3>${esc(f.formType)}</h3><p class="hint">${esc(f.fileName)}<br>${f.signedBy?"E-signed by "+esc(f.signedBy)+" · "+esc(f.signedDate||f.uploaded):"Uploaded "+esc(f.uploaded)} · On file ✓</p>${f.lines?`<div class="row"><button class="btn ghost small" type="button" onclick="downloadSignedForm('${safeId(f.id)}')">Download PDF</button><button class="btn ghost small" type="button" onclick="downloadSignedForm('${safeId(f.id)}',true)">View / print</button></div>`:""}</div>`).join("")}</div>`:`<p class="hint">No signed forms on file yet. Fill out and e-sign a form above and its PDF copy will appear here.</p>`}
 <h3 style="margin-top:22px">Request employment verification</h3>
 <p class="hint">Your date hired on file: <b>${hireDateOf(u)?esc(fmtHireDate(hireDateOf(u))):"not entered yet"}</b>${u.title?" · "+esc(u.title):""}. The verification letter uses this date; the owner can edit it in Owner tools if it is wrong.</p>
 <p class="hint">Need a letter proving you work for Healing Hands — for housing, a loan, or another employer? Tell us who it goes to. The owner approves it, the letter is saved here in your Pay file as a PDF, and a copy is emailed to the recipient.</p>
@@ -1300,8 +1321,8 @@ save();render();setEmployeeTab("pay")};
 initSigPads();
 
 }
-window.delLicense=i=>{me().profile.licenses.splice(i,1);save();render()};
-window.uploadDoc=function(doc){const yearly=YEARLY_DOCS[doc];
+window.delLicense=i=>{const u=me();if(!u||u.role!=="employee")return;u.profile.licenses.splice(i,1);save();render()};
+window.uploadDoc=function(doc){const u=me();if(!u||u.role!=="employee"||!DOCS.includes(doc))return;const yearly=YEARLY_DOCS[doc];
 openModal(`<h2>Upload ${esc(doc)}</h2>
 <p class="hint">PDF or photo of your ${esc(doc)} record.${yearly?" <b>"+esc(doc)+" must be updated yearly</b> — enter the "+esc(yearly.toLowerCase())+" and the expiration date is set automatically to 12 months later. Reminders go out 90, 60, and 30 days before it expires.":" Expiring records must show an expiration date."}</p>
 <form id="upForm"><label>${esc(doc)} file</label><input type="file" id="upFile" accept=".pdf,image/*" required>
@@ -1320,7 +1341,7 @@ if(date>todayISO()){$("#upMsg").className="msg err";$("#upMsg").textContent=year
 me().profile.docs[doc]={name:f.name,uploaded:new Date().toLocaleDateString(),date,expiry:addOneYear(date)}}
 else me().profile.docs[doc]={name:f.name,uploaded:new Date().toLocaleDateString(),expiry:$("#upExp").value};
 save();closeModal();render()}};
-window.uploadImmunizationRecord=function(){openModal(`<h2>Upload immunization record</h2>
+window.uploadImmunizationRecord=function(){const u=me();if(!u||u.role!=="employee")return;openModal(`<h2>Upload immunization record</h2>
 <p class="hint">Choose one or more immunization files. Each file is automatically categorized — for now, auto-categorized from the file name — and filed under the matching record. Anything extra is added as an extra immunization record.</p>
 <form id="immForm"><label>Immunization files</label><input type="file" id="immFiles" accept=".pdf,image/*" multiple required>
 <label>Date of TB test / physical exam / flu shot (required for those yearly records)</label><input type="date" id="immDate" max="${todayISO()}">
@@ -1334,9 +1355,9 @@ openModal(`<h2>Immunization records filed</h2>
 <p class="hint">Auto-categorized from the file name for now:</p>
 ${results.map(r=>`<p class="hint"><b>${esc(r.file)}</b> → ${esc(r.category)}${/date needed/.test(r.category)?"":" · On file ✓"}</p>`).join("")}
 <div class="row"><button class="btn primary" onclick="closeModal();render()">Done</button></div>`)}};
-window.setIdPath=function(path){const u=me();u.profile=u.profile||blankProfile();
+window.setIdPath=function(path){const u=me();if(!u||u.role!=="employee"||!["passport","license_ssn"].includes(path))return;u.profile=u.profile||blankProfile();
 u.profile.idPath=path;u.profile.identityDocs=u.profile.identityDocs||{};save();render()};
-window.uploadIdDoc=function(key){const meta=ID_DOCS[key];if(!meta)return;
+window.uploadIdDoc=function(key){const u=me();if(!u||u.role!=="employee")return;const meta=ID_DOCS[key];if(!meta)return;
 openModal(`<h2>Upload ${esc(meta.label)}</h2>
 <p class="hint">PDF or photo of your ${esc(meta.label)} for your identity documents (I-9) file.${meta.expiry?" It must be unexpired — enter its expiration date.":" Social Security cards have no expiration date."} Your full Social Security number is never displayed.</p>
 <form id="upIdForm"><label>${esc(meta.label)} file</label><input type="file" id="upIdFile" accept=".pdf,image/*" required>
@@ -1527,7 +1548,7 @@ Date: ${esc(t.date||"")} · Score: ${t.score||""}%<br>Designated time: ${mins} m
 <div class="row"><button class="btn primary" onclick="window.print()">Print / save PDF</button>
 <button class="btn ghost" onclick="closeModal();render()">Close</button></div>`)};
 
-window.acceptShift=function(id){const s=db.shifts.find(x=>x.id===id),u=me();
+window.acceptShift=function(id){const s=db.shifts.find(x=>x.id===id),u=me();if(!u||u.role!=="employee"||!s)return;
 if(profilePct(u)<100){openModal(`<h2>Profile not complete yet</h2><p>Your profile is ${profilePct(u)}%. Complete personal details, licenses, documents, identity documents (I-9), all required e-learning modules, and your skills checklist to reach 100% before picking up shifts.</p><div class="row"><button class="btn primary" onclick="closeModal()">OK</button></div>`);return}
 openModal(`<h2>I accept the shift</h2>
 <p style="line-height:1.65"><b>${esc(s.facility)}${s.unit?" — "+esc(s.unit):""}</b><br>${esc(s.role)} · ${esc(s.date)} · ${esc(s.start)}–${esc(s.end)} · ${esc(s.city)}, ${esc(s.state)}</p>
@@ -1557,7 +1578,7 @@ $("#ownerApp").innerHTML=`
 <div class="item inviteBox" style="margin-top:18px"><h3>Background invite email</h3>
 <p class="hint">Background sending is preconfigured — Generate &amp; send emails the invite in the background from healinghandstogether@gmail.com, no Gmail window opens and nothing to paste. You can override the URL/token here if the mailer is ever redeployed; saved overrides stay on this device only.</p>
 <label for="mailerUrl">Mailer web-app URL</label><input id="mailerUrl" type="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(mailerSettings().url)}">
-<label for="mailerToken">Mailer token</label><input id="mailerToken" type="password" autocomplete="off" placeholder="Shared secret token" value="${esc(mailerSettings().token)}">
+<label for="mailerToken">Mailer token</label><input id="mailerToken" type="password" autocomplete="off" placeholder="Shared secret token" value="" placeholder="Saved token hidden — paste to replace">
 <div class="row"><button class="btn primary" type="button" onclick="saveMailerSettings()">Save mailer settings</button>
 <button class="btn ghost" type="button" onclick="testMailer()">Test connection</button>
 <button class="btn ghost" type="button" onclick="clearMailerSettings()">Clear</button></div>
@@ -1599,20 +1620,20 @@ $("#ownerApp").innerHTML=`
 <h3 style="margin-top:20px">Invites</h3><div class="grid">
 ${db.invites.length?db.invites.map(v=>`<div class="item"><h3>${esc(v.name||v.role)}</h3>
 <p class="hint">${esc(v.role)} invite · ${esc(v.contact)}${v.role==="employee"?"<br>Worker type: "+workerTypeLabel(normWorkerType(v.workerType)):""}<br>Code <code>${esc(v.code)}</code></p>
-<span class="pill ${v.used?"warn":""}">${v.used?"Used":"Not used yet"}</span></div>`).join(""):'<p class="hint">No invites yet.</p>'}</div></section>
+<span class="pill ${v.used?"warn":""}">${v.used?"Used":(v.expiresAt&&v.expiresAt<=new Date().toISOString()?"Expired":"Not used yet")}</span>${v.expiresAt?`<p class="hint">Expires ${esc(v.expiresAt.slice(0,10))}</p>`:""}</div>`).join(""):'<p class="hint">No invites yet.</p>'}</div></section>
 <section class="card"><h2>Employment verification requests</h2>
 ${(()=>{const reqs=[];emps.forEach(e=>payOf(e).verificationRequests.forEach(r=>reqs.push({e,r})));
 return reqs.length?`<div class="grid">${reqs.map(({e,r})=>`<div class="item"><h3>${esc(e.name)} — ${esc(r.purpose)}</h3>
 <p class="hint">To: ${esc(r.recipientName)}${r.recipientCompany?", "+esc(r.recipientCompany):""} (${esc(r.recipientEmail)})<br>${r.includePay?"<b>Includes pay information</b> — enter it below<br>":"Pay information NOT included<br>"}Requested ${esc(r.requested)}</p>
 <span class="pill ${r.status==="Approved"?"":"warn"}">${esc(r.status)}</span>${r.emailed?`<p class="hint">Letter emailed to recipient ✓</p>`:""}
 ${r.status==="Pending owner approval"?`<div class="grid2" style="margin-top:10px">
-<div><label>Job title</label><input id="vrTitle-${r.id}" value="${esc(e.title||"")}"></div>
-<div><label>Start date (date hired)</label><input id="vrStart-${r.id}" value="${esc(fmtHireDate(hireDateOf(e)))}" placeholder="e.g. January 20, 2025"></div>
-<div><label>Employment status</label><select id="vrStatus-${r.id}"><option>Active, full-time</option><option>Active, part-time</option><option>Active, per diem</option><option>Active</option></select></div>
-${r.includePay?`<div><label>Pay information</label><input id="vrPay-${r.id}" placeholder="e.g. $70.00 per hour"></div>`:""}
-</div><div class="row"><button class="btn primary" type="button" onclick="ownerApproveVerification('${e.id}','${r.id}')">Approve &amp; email letter</button>
-<button class="btn ghost" type="button" onclick="ownerDenyVerification('${e.id}','${r.id}')">Deny</button></div>
-<p class="msg" id="vrMsg-${r.id}"></p>`:""}</div>`).join("")}</div>`:'<p class="hint">No verification requests yet. When an employee requests one in their Pay tab, it will show here for your approval.</p>'})()}
+<div><label>Job title</label><input id="vrTitle-${safeId(r.id)}" value="${esc(e.title||"")}"></div>
+<div><label>Start date (date hired)</label><input id="vrStart-${safeId(r.id)}" value="${esc(fmtHireDate(hireDateOf(e)))}" placeholder="e.g. January 20, 2025"></div>
+<div><label>Employment status</label><select id="vrStatus-${safeId(r.id)}"><option>Active, full-time</option><option>Active, part-time</option><option>Active, per diem</option><option>Active</option></select></div>
+${r.includePay?`<div><label>Pay information</label><input id="vrPay-${safeId(r.id)}" placeholder="e.g. $70.00 per hour"></div>`:""}
+</div><div class="row"><button class="btn primary" type="button" onclick="ownerApproveVerification('${safeId(e.id)}','${safeId(r.id)}')">Approve &amp; email letter</button>
+<button class="btn ghost" type="button" onclick="ownerDenyVerification('${safeId(e.id)}','${safeId(r.id)}')">Deny</button></div>
+<p class="msg" id="vrMsg-${safeId(r.id)}"></p>`:""}</div>`).join("")}</div>`:'<p class="hint">No verification requests yet. When an employee requests one in their Pay tab, it will show here for your approval.</p>'})()}
 </section>
 <section class="card"><h2>Employees (${emps.length})</h2><div class="grid">
 ${emps.length?emps.map(e=>{e.profile=e.profile||blankProfile();const locked=MODULES.map((m,i)=>e.profile.training[i]&&e.profile.training[i].locked?i:-1).filter(i=>i>=0);
@@ -1621,12 +1642,13 @@ const expiredYearly=Object.keys(YEARLY_DOCS).filter(d=>docExpired(d,e.profile.do
 return `<div class="item"><h3>${esc(e.name)}</h3><p class="hint">${esc(e.title)} · ${esc(e.email)}<br>Profile ${profilePct(e)}% · ${e.profile.licenses.length} license(s)${expiredYearly.length?"<br>Expired — update yearly: "+esc(expiredYearly.join(", ")):""}<br>Identity documents (I-9): ${ids.complete?"Complete ✓ — "+esc(ids.path):"Incomplete — still needed: "+esc(ids.missing.join(", "))}</p>
 <span class="pill ${ids.complete?"":"warn"}">ID documents ${ids.complete?"complete ✓":"incomplete"}</span>
 <label style="margin-top:12px">Worker type (owner-set) — decides their Pay tax forms</label>
-<select onchange="ownerSetWorkerType('${e.id}',this.value)">${workerTypeOptions(payOf(e).workerType)}</select>
+<select onchange="ownerSetWorkerType('${safeId(e.id)}',this.value)">${workerTypeOptions(payOf(e).workerType)}</select>
 <label style="margin-top:12px">Date hired (owner can edit)${hireDateOf(e)?" — "+esc(fmtHireDate(hireDateOf(e))):""}</label>
-<input type="date" value="${esc(hireDateOf(e))}" onchange="ownerSetHireDate('${e.id}',this.value)">
-${locked.map(i=>`<div class="row"><span class="pill bad">${esc(MODULES[i][0])} locked</span><button class="btn ghost small" onclick="ownerUnlock('${e.id}',${i})">Unlock</button></div>`).join("")}</div>`}).join(""):'<p class="hint">No employees registered yet.</p>'}</div>
+<input type="date" value="${esc(hireDateOf(e))}" onchange="ownerSetHireDate('${safeId(e.id)}',this.value)">
+${locked.map(i=>`<div class="row"><span class="pill bad">${esc(MODULES[i][0])} locked</span><button class="btn ghost small" onclick="ownerUnlock('${safeId(e.id)}',${i})">Unlock</button></div>`).join("")}</div>`}).join(""):'<p class="hint">No employees registered yet.</p>'}</div>
 <h3 style="margin-top:20px">Facilities (${facs.length})</h3><div class="grid">
 ${facs.length?facs.map(f=>`<div class="item"><h3>${esc(f.name)}</h3><p class="hint">${esc(f.email)}</p></div>`).join(""):'<p class="hint">No facilities registered yet.</p>'}</div></section>
+<section class="card"><h2>Security audit log (this device)</h2><p class="hint">Last 50 events saved in this browser only. No passwords or form contents are logged.</p><div class="grid">${(db.audit||[]).slice(-50).reverse().map(a=>`<div class="item"><h3>${esc(a.event)}</h3><p class="hint">${esc(a.at)}${a.role?" · "+esc(a.role):""}${a.detail?" · "+esc(a.detail):""}</p></div>`).join("")||'<p class="hint">No events yet.</p>'}</div></section>
 <section class="card"><h2>Post a shift</h2>${postShiftForm("own")}</section>
 <section class="card"><h2>All shifts</h2><div class="grid">
 ${db.shifts.length?db.shifts.map(s=>shiftCard(s,null)).join(""):'<p class="hint">No shifts posted yet.</p>'}</div></section>`;
@@ -1650,17 +1672,17 @@ address:w9.address||"",city:w9.city||"",state:w9.state||"",zip:w9.zip||"",
 tinLast4:maskedLast4(w9.tinLast4),certified:!!w9.certified,submitted:w9.submitted||""},
 signedForms:Array.isArray(pay.signedForms)?pay.signedForms.map(f=>({formType:f.formType||"",fileName:f.fileName||"",uploaded:f.uploaded||"",signedBy:f.signedBy||"",signedDate:f.signedDate||""})):[],
 payStubs:Array.isArray(pay.payStubs)?pay.payStubs:[],taxDocs:Array.isArray(pay.taxDocs)?pay.taxDocs:[]}}})}}
-window.exportPayForms=function(){const data=payFormsExportData();
+window.exportPayForms=function(){const o=me();if(!o||o.role!=="owner")return;audit("export_pay_forms","");const data=payFormsExportData();
 const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
 const a=document.createElement("a");a.href=URL.createObjectURL(blob);
 a.download="healing-hands-pay-forms-"+new Date().toISOString().slice(0,10)+".json";
 document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
 const msg=$("#exportPayMsg");if(msg){msg.className="msg ok";
 msg.textContent="Exported pay forms for "+data.employees.length+" employee(s) saved in this browser. Now open Payroll \u2192 Employees & 1099s \u2192 Import pay forms and choose the downloaded file."}};
-window.ownerUnlock=function(id,i){const e=db.users.find(x=>x.id===id);if(e&&e.profile.training[i]){e.profile.training[i].locked=false;e.profile.training[i].attempts=0;save();render()}};
+window.ownerUnlock=function(id,i){const o=me();if(!o||o.role!=="owner")return;const e=db.users.find(x=>x.id===id);if(e&&e.profile.training[i]){e.profile.training[i].locked=false;e.profile.training[i].attempts=0;save();render()}};
 function createInvite(kind,name,email,workerType){
 const c=mkCode();const wt=kind==="employee"?normWorkerType(workerType):"";
-db.invites.unshift({id:uid(),role:kind,name,contact:email,code:c,used:false,workerType:wt});save();
+db.invites.unshift({id:uid(),role:kind,name,contact:email,code:c,used:false,workerType:wt,createdAt:new Date().toISOString(),expiresAt:new Date(Date.now()+7*24*60*60*1000).toISOString()});audit("invite_created",kind);save();
 const link=location.origin+location.pathname;
 const body=`Hello ${name}, you are invited to Healing Hands Healthcare Shift Pickup.${kind==="employee"?" You are set up as: "+workerTypeLabel(wt)+".":""} Go to ${link}, tap ${kind==="employee"?"Employee":"Facility"}, choose Register with invite, and enter your one-time code: ${c}`;
 return{code:c,body}}
@@ -1679,18 +1701,18 @@ window.clearEmployerSettings=function(){const o=me();if(!o||o.role!=="owner")ret
 const e=employerSettings();$("#employerName").value=e.name;$("#employerAddress").value=e.address;$("#employerEin").value=e.ein;const msg=$("#employerMsg");msg.className="msg ok";msg.textContent="Reset to the EIN-notice defaults \u2713"};
 const STATE_NAMES={AL:"Alabama",AK:"Alaska",AZ:"Arizona",AR:"Arkansas",CA:"California",CO:"Colorado",CT:"Connecticut",DE:"Delaware",DC:"District of Columbia",FL:"Florida",GA:"Georgia",HI:"Hawaii",ID:"Idaho",IL:"Illinois",IN:"Indiana",IA:"Iowa",KS:"Kansas",KY:"Kentucky",LA:"Louisiana",ME:"Maine",MD:"Maryland",MA:"Massachusetts",MI:"Michigan",MN:"Minnesota",MS:"Mississippi",MO:"Missouri",MT:"Montana",NE:"Nebraska",NV:"Nevada",NH:"New Hampshire",NJ:"New Jersey",NM:"New Mexico",NY:"New York",NC:"North Carolina",ND:"North Dakota",OH:"Ohio",OK:"Oklahoma",OR:"Oregon",PA:"Pennsylvania",RI:"Rhode Island",SC:"South Carolina",SD:"South Dakota",TN:"Tennessee",TX:"Texas",UT:"Utah",VT:"Vermont",VA:"Virginia",WA:"Washington",WV:"West Virginia",WI:"Wisconsin",WY:"Wyoming"};
 function stateNameOf(code){const c=String(code||"").trim().toUpperCase();return STATE_NAMES[c]||String(code||"")}
-window.saveMailerSettings=function(){const url=$("#mailerUrl").value.trim(),token=$("#mailerToken").value.trim(),msg=$("#mailerMsg");
-if(!url||!token){msg.className="msg err";msg.textContent="Paste both the mailer URL and the token, then save.";return}
-localStorage.setItem("hh_invite_mailer_url",url);localStorage.setItem("hh_invite_mailer_token",token);
+window.saveMailerSettings=function(){const o=me();if(!o||o.role!=="owner")return;const url=$("#mailerUrl").value.trim(),token=$("#mailerToken").value.trim(),msg=$("#mailerMsg");
+if(!url||(!token&&!mailerSettings().token)){msg.className="msg err";msg.textContent="Paste both the mailer URL and the token, then save.";return}
+localStorage.setItem("hh_invite_mailer_url",url);if(token)localStorage.setItem("hh_invite_mailer_token",token);audit("mailer_settings_saved","");save();
 msg.className="msg ok";msg.textContent="Saved \u2713 Invites will now send in the background from healinghandstogether@gmail.com. Tap Test connection to check."};
-window.clearMailerSettings=function(){localStorage.removeItem("hh_invite_mailer_url");localStorage.removeItem("hh_invite_mailer_token");
-const m=mailerSettings();$("#mailerUrl").value=m.url;$("#mailerToken").value=m.token;const msg=$("#mailerMsg");msg.className="msg ok";msg.textContent="Override cleared. Back to the preconfigured background mailer ✓"};
+window.clearMailerSettings=function(){const o=me();if(!o||o.role!=="owner")return;localStorage.removeItem("hh_invite_mailer_url");localStorage.removeItem("hh_invite_mailer_token");
+const m=mailerSettings();$("#mailerUrl").value=m.url;$("#mailerToken").value="";const msg=$("#mailerMsg");msg.className="msg ok";msg.textContent="Override cleared. Back to the preconfigured background mailer ✓"};
 async function mailerPost(payload){const m=mailerSettings();
 const res=await fetch(m.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({token:m.token},payload))});
 let data=null;try{data=await res.json()}catch(e){}
 if(!res.ok||!data||data.ok!==true)throw new Error((data&&data.error)||("Mailer returned HTTP "+res.status));
 return data}
-window.testMailer=async function(){const msg=$("#mailerMsg");
+window.testMailer=async function(){const o=me();if(!o||o.role!=="owner")return;const msg=$("#mailerMsg");
 if(!mailerConfigured()){msg.className="msg err";msg.textContent="Save the mailer URL and token first, then test.";return}
 msg.className="msg";msg.textContent="Testing\u2026";
 try{await mailerPost({action:"ping"});msg.className="msg ok";msg.textContent="Connected \u2713 Background invites will send from healinghandstogether@gmail.com."}
@@ -1710,7 +1732,7 @@ if(email&&mailerConfigured()){show("sending","");
 try{await sendInviteBackground(email,inv);show("sent","")}
 catch(err){show("failed",err.message)}}
 else show("","")}
-window.invitePop=function(kind){const isEmp=kind==="employee";
+window.invitePop=function(kind){const o=me();if(!o||o.role!=="owner")return;const isEmp=kind==="employee";
 openModal(`<h2>Invite ${kind}</h2>
 <p class="hint">Enter ${isEmp?"the employee":"the facility/contact"} details \u2014 a one-time code is generated automatically and sent by email.</p>
 <form id="invForm"><label>${isEmp?"Employee":"Facility / contact"} name</label><input id="invName" required>
@@ -1786,7 +1808,7 @@ if(!pwOk(pw)){msg.className="msg err";msg.textContent="Password needs 12+ charac
 if(pw!==$("#rsConfirm").value){msg.className="msg err";msg.textContent="The two passwords do not match. Try again.";return}
 const u=db.users.find(x=>(x.email||"").toLowerCase()===email&&x.role===r);
 if(!u){msg.className="msg err";msg.textContent=r==="owner"?"That owner account is not on this device. Go back and use Set up owner account on this device.":r==="employee"?"That account is not on this device. Use Set up my employee account on this device, or register with an invite from the owner.":"That facility account is not on this device. Register with an invite from the owner.";return}
-u.salt=uid();u.passHash=await hash(pw,u.salt);db.session=u.id;save();render()};
+await setPassword(u,pw);audit("password_reset_device",r);startSession(u);save();render()};
 $("#suPass").oninput=e=>{const p=e.target.value;
 $("#suPwHint").textContent=p?(pwOk(p)?"Password meets the rule \u2713":"Needs 12+ characters, uppercase, lowercase, a number, and a special character."):"Password: 12+ characters with uppercase, lowercase, a number, and a special character."};
 $("#osPass").oninput=e=>{const p=e.target.value;
@@ -1797,25 +1819,28 @@ if(db.users.some(u=>u.role==="owner")){msg.className="msg err";msg.textContent="
 if(!email){msg.className="msg err";msg.textContent="Enter your email address.";return}
 if(!pwOk(pw)){msg.className="msg err";msg.textContent="Password needs 12+ characters, uppercase, lowercase, a number, and a special character.";return}
 if(pw!==$("#osConfirm").value){msg.className="msg err";msg.textContent="The two passwords do not match. Try again.";return}
-const salt=uid();const u={id:uid(),role:"owner",name,email,title:"",salt,passHash:await hash(pw,salt),profile:blankProfile()};
-db.users.push(u);db.session=u.id;save();render()};
+const u={id:uid(),role:"owner",name,email,title:"",profile:blankProfile()};await setPassword(u,pw);
+db.users.push(u);startSession(u);save();render()};
 $("#setupForm").onsubmit=async e=>{e.preventDefault();const msg=$("#setupMsg");
 const name=$("#suName").value.trim()||"Derrick Collins",email=$("#suEmail").value.trim().toLowerCase(),pw=$("#suPass").value,title=$("#suTitle").value;
 if(!email){msg.className="msg err";msg.textContent="Enter your email address.";return}
 if(!pwOk(pw)){msg.className="msg err";msg.textContent="Password needs 12+ characters, uppercase, lowercase, a number, and a special character.";return}
-const salt=uid(),passHash=await hash(pw,salt);
 let u=db.users.find(x=>(x.email||"").toLowerCase()===email&&x.role==="employee");
-if(u){u.name=name;u.email=email;u.title=title;u.salt=salt;u.passHash=passHash;u.profile=u.profile||blankProfile()}
-else{u={id:uid(),role:"employee",name,email,title,salt,passHash,profile:blankProfile()};db.users.push(u)}
-db.session=u.id;save();if(typeof seedDerrick==="function")seedDerrick(u);save();render()};
+if(u){u.name=name;u.email=email;u.title=title;u.profile=u.profile||blankProfile()}
+else{u={id:uid(),role:"employee",name,email,title,profile:blankProfile()};db.users.push(u)}
+await setPassword(u,pw);audit("employee_setup_reset","");
+startSession(u);save();if(typeof seedDerrick==="function")seedDerrick(u);save();render()};
 $("#rgPass").oninput=e=>{const p=e.target.value;
 $("#pwHint").textContent=p?(pwOk(p)?"Password meets the rule ✓":"Needs 12+ characters, uppercase, lowercase, a number, and a special character."):""};
 $("#loginForm").onsubmit=async e=>{e.preventDefault();
 const email=$("#liEmail").value.trim().toLowerCase(),pw=$("#liPass").value;
 const u=db.users.find(x=>(x.email||"").toLowerCase()===email&&x.role===role);
 const msg=$("#loginMsg");
-if(!u||await hash(pw,u.salt)!==u.passHash){msg.className="msg err";msg.textContent="No "+role+" account matches that email and password.";return}
-db.session=u.id;save();render()};
+const fails=Number(sessionStorage.getItem("hh_login_fails")||0);
+if(fails>=8){msg.className="msg err";msg.textContent="Too many failed tries in this tab. Close and reopen the page, then try again.";return}
+if(!u||!await verifyPassword(u,pw)){try{sessionStorage.setItem("hh_login_fails",String(fails+1))}catch(e){}audit("login_failed",role);save();await new Promise(r=>setTimeout(r,600));msg.className="msg err";msg.textContent="No "+role+" account matches that email and password.";return}
+try{sessionStorage.removeItem("hh_login_fails")}catch(e){}
+startSession(u);audit("login",role);save();render()};
 $("#registerForm").onsubmit=async e=>{e.preventDefault();const msg=$("#regMsg");
 const name=$("#rgName").value.trim(),email=$("#rgEmail").value.trim().toLowerCase(),pw=$("#rgPass").value;
 if(!pwOk(pw)){msg.className="msg err";msg.textContent="Password needs 12+ characters, uppercase, lowercase, a number, and a special character.";return}
@@ -1823,13 +1848,13 @@ if(db.users.some(x=>x.email===email&&x.role===role)){msg.className="msg err";msg
 let invite=null;
 if(role==="owner"){if(db.users.some(u=>u.role==="owner")){msg.className="msg err";msg.textContent="The owner account already exists. Log in as owner.";return}}
 else{const c=$("#rgInvite").value.trim().toUpperCase();
-invite=db.invites.find(v=>v.code===c&&v.role===role&&!v.used);
-if(!invite){msg.className="msg err";msg.textContent="That invite code is not valid for "+role+" registration.";return}}
-const salt=uid();const u={id:uid(),role,name,email,title:role==="employee"?$("#rgTitle2").value:"",salt,passHash:await hash(pw,salt),profile:blankProfile()};
+invite=db.invites.find(v=>v.code===c&&v.role===role&&!v.used&&(!v.expiresAt||v.expiresAt>new Date().toISOString())&&(!v.contact||String(v.contact).toLowerCase()===email));
+if(!invite){audit("invite_rejected",role);save();msg.className="msg err";msg.textContent="That invite code is not valid, has expired, or was issued to a different email for "+role+" registration.";return}}
+const u={id:uid(),role,name,email,title:role==="employee"?$("#rgTitle2").value:"",profile:blankProfile()};await setPassword(u,pw);
 if(role==="employee"&&invite&&invite.workerType)u.profile.pay.workerType=normWorkerType(invite.workerType);
-db.users.push(u);if(invite)invite.used=true;db.session=u.id;save();render()};
-$("#logoutBtn").onclick=()=>{db.session=null;save();render()};
-function render(){mergePayStubsOutbox();mergeTaxDocsOutbox();const u=me();
+db.users.push(u);if(invite)invite.used=true;startSession(u);save();render()};
+$("#logoutBtn").onclick=()=>{endSession("manual");render()};
+function render(){if(sessionExpired())endSession("timeout");mergePayStubsOutbox();mergeTaxDocsOutbox();const u=me();
 $("#authCard").hidden=!!u;$("#app").hidden=!u;
 if(!u){$("#loginForm").hidden=false;$("#registerForm").hidden=true;$("#setupForm").hidden=true;$("#ownerSetupForm").hidden=true;$("#resetForm").hidden=true;setRole(role);return}
 $("#whoPill").textContent=u.role[0].toUpperCase()+u.role.slice(1)+" · "+u.name;
