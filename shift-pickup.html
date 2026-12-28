@@ -2,171 +2,393 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Shift Pickup — Healing Hands Healthcare</title>
-<meta name="description" content="Healing Hands Healthcare Shift Pickup. Invite-only employee, facility, and owner login.">
+<meta name="description" content="Healing Hands Healthcare Shift Pickup. Invite-only employee, facility, and owner login. E-learning, credentials, documents, and open shifts.">
 <style>
-:root{--ink:#0b2a3a;--muted:#52707e;--line:#d7ecec;--teal:#00a99d;--green:#12b76a;--blue:#1479e6;--navy:#073b5c;--bg:#f4fbf9;--card:#fff;--red:#b42318;--shadow:0 18px 45px rgba(7,90,110,.13)}
+:root{--ink:#0b2a3a;--muted:#52707e;--line:#d7ecec;--teal:#00a99d;--green:#12b76a;--blue:#1479e6;--navy:#073b5c;--bg:#f4fbf9;--red:#b42318;--shadow:0 18px 45px rgba(7,90,110,.13)}
 *{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);
-background:radial-gradient(900px 480px at 85% -5%,#c9f5e3,transparent 60%),radial-gradient(800px 460px at -10% 10%,#cfeaff,transparent 55%),linear-gradient(180deg,#f7fffc,var(--bg));min-height:100vh}
-a{color:var(--blue)}button,input,select{font:inherit}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:radial-gradient(900px 480px at 85% -5%,#c9f5e3,transparent 60%),radial-gradient(800px 460px at -10% 10%,#cfeaff,transparent 55%),linear-gradient(180deg,#f7fffc,var(--bg));min-height:100vh}
+a{color:var(--blue)}button,input,select,textarea{font:inherit}
 .wrap{max-width:1120px;margin:0 auto;padding:22px 16px 70px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
-.brand{font-family:Georgia,"Times New Roman",serif;font-size:24px;font-weight:700;color:var(--navy);text-decoration:none}
+.brand{font-family:Georgia,"Times New Roman",serif;font-size:24px;font-weight:700;color:var(--navy);text-decoration:none;white-space:nowrap}
 .brand span{background:linear-gradient(90deg,var(--teal),var(--green),var(--blue));-webkit-background-clip:text;background-clip:text;color:transparent}
-.nav a{margin-left:18px;text-decoration:none;font-weight:700;color:var(--navy);font-size:15px}
-.hero{padding:46px 0 26px;max-width:780px}
+.nav a{margin-left:18px;text-decoration:none;font-weight:700;color:var(--navy);font-size:15px;white-space:nowrap}
+.hero{padding:42px 0 22px;max-width:800px}
 .eyebrow{letter-spacing:.16em;text-transform:uppercase;font-size:12px;font-weight:800;color:var(--teal);margin:0 0 10px}
-h1{font-family:Georgia,"Times New Roman",serif;font-weight:600;font-size:clamp(40px,6.5vw,68px);line-height:1.02;margin:0 0 14px;color:var(--navy)}
+h1{font-family:Georgia,"Times New Roman",serif;font-weight:600;font-size:clamp(40px,6.5vw,68px);line-height:1.02;margin:0 0 14px;color:var(--navy);white-space:nowrap}
 h1 em{font-style:normal;background:linear-gradient(90deg,var(--teal),var(--green) 55%,var(--blue));-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-family:Georgia,serif;color:var(--navy);margin:0 0 8px;font-size:26px}
+h3{font-family:Georgia,serif;color:var(--navy);margin:0 0 6px}
 .lede{font-size:18px;line-height:1.6;color:var(--muted);margin:0}
-.card{background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:26px;margin:20px 0}
+.card{background:#fff;border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:26px;margin:20px 0}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
-.tab{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:11px 22px;font-weight:800;color:var(--navy);cursor:pointer;min-height:46px}
+.tab{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:11px 22px;font-weight:800;color:var(--navy);cursor:pointer;min-height:46px;white-space:nowrap}
 .tab[aria-selected="true"]{background:linear-gradient(90deg,var(--teal),var(--green),var(--blue));color:#fff;border-color:transparent}
 label{display:block;font-weight:700;font-size:14px;margin:14px 0 6px;color:var(--navy)}
-input,select{width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fbfffe}
-input:focus,select:focus{outline:3px solid #bdeee4;border-color:var(--teal)}
-.btn{display:inline-block;border:0;border-radius:999px;padding:13px 26px;font-weight:800;cursor:pointer;text-decoration:none;min-height:48px}
+input,select,textarea{width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fbfffe}
+input:focus,select:focus,textarea:focus{outline:3px solid #bdeee4;border-color:var(--teal)}
+.btn{display:inline-block;border:0;border-radius:999px;padding:13px 26px;font-weight:800;cursor:pointer;text-decoration:none;min-height:48px;white-space:nowrap}
 .btn.primary{background:linear-gradient(90deg,var(--teal),var(--green),var(--blue));color:#fff}
 .btn.ghost{background:#fff;border:1.5px solid var(--line);color:var(--navy)}
+.btn.small{padding:9px 18px;min-height:42px;font-size:14px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:18px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 16px}
 .msg{margin-top:14px;font-weight:700}.msg.err{color:var(--red)}.msg.ok{color:#087a4b}
 .hint{color:var(--muted);font-size:14px;line-height:1.55}
-.pill{display:inline-block;background:#e2f7ef;color:#087a4b;font-weight:800;font-size:12.5px;border-radius:999px;padding:5px 12px}
-.shift{border:1px solid var(--line);border-radius:16px;padding:16px;background:#fbfffe}
-.shift h3{margin:0 0 6px;font-family:Georgia,serif;color:var(--navy)}
+.pill{display:inline-block;background:#e2f7ef;color:#087a4b;font-weight:800;font-size:12.5px;border-radius:999px;padding:5px 12px;white-space:nowrap}
+.pill.warn{background:#fff3d6;color:#8a5a00}.pill.bad{background:#fde8e5;color:var(--red)}
+.item{border:1px solid var(--line);border-radius:16px;padding:16px;background:#fbfffe}
 code{background:#eef8f5;padding:3px 8px;border-radius:8px;font-weight:800}
+.bar{height:14px;background:#e6f4f1;border-radius:999px;overflow:hidden;margin:10px 0}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--green),var(--blue));border-radius:999px}
+dialog{border:0;border-radius:22px;padding:0;max-width:min(600px,94vw);width:600px;box-shadow:var(--shadow);color:var(--ink)}
+dialog::backdrop{background:rgba(7,59,92,.45)}
+.dlg{padding:28px;background:linear-gradient(180deg,#f2fffb,#fff);max-height:88vh;overflow:auto}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:14px}
+.kv div{background:#fbfffe;border:1px solid var(--line);border-radius:14px;padding:13px}
+.kv b{display:block;color:var(--navy);font-size:13px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+.check{display:flex;gap:10px;align-items:flex-start;font-weight:600}.check input{width:auto;margin-top:4px}
+.q{border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0;background:#fbfffe}
+.q label{font-weight:600;margin:8px 0}.q input{width:auto}
 footer{color:var(--muted);font-size:13.5px;padding:26px 0}
 </style></head><body><div class="wrap">
 <header class="top"><a class="brand" href="index.html">Healing <span>Hands</span> Healthcare</a>
 <nav class="nav"><a href="index.html">Home</a><a href="shift-pickup.html" aria-current="page">Shift Pickup</a></nav></header>
-
 <section class="hero"><p class="eyebrow">Invite-only · Employees · Facilities · Owner</p>
 <h1>Shift <em>Pickup</em></h1>
-<p class="lede">Log in with the credentials from your invite to view and pick up shifts, post staffing needs, or manage Healing Hands. No public sign-up.</p></section>
-
-<!-- AUTH -->
+<p class="lede">Log in with the credentials from your invite. Employees: e-learning, credentials, documents, profile, and open shifts. No public sign-up.</p></section>
 <section class="card" id="authCard">
 <div class="tabs" role="tablist" aria-label="Login type">
 <button class="tab" role="tab" data-role="employee" aria-selected="true">Employee</button>
 <button class="tab" role="tab" data-role="facility" aria-selected="false">Facility</button>
 <button class="tab" role="tab" data-role="owner" aria-selected="false">Owner</button></div>
-
-<form id="loginForm"><h2 id="loginTitle" style="font-family:Georgia,serif;color:var(--navy);margin:0">Employee login</h2>
+<form id="loginForm"><h2 id="loginTitle">Employee login</h2>
 <label for="liEmail">Email</label><input id="liEmail" type="email" required autocomplete="username">
 <label for="liPass">Password</label><input id="liPass" type="password" required autocomplete="current-password">
 <div class="row"><button class="btn primary" type="submit">Log in</button>
 <button class="btn ghost" type="button" id="showRegister">Register with invite</button></div>
 <p class="msg" id="loginMsg" role="status"></p></form>
-
-<form id="registerForm" hidden><h2 style="font-family:Georgia,serif;color:var(--navy);margin:0" id="regTitle">Register with invite</h2>
-<p class="hint" id="regHint">Enter the one-time invite code the owner sent you.</p>
+<form id="registerForm" hidden><h2 id="regTitle">Register with invite</h2>
+<p class="hint" id="regHint">Enter the one-time invite code the owner sent you. Password: 12+ characters with uppercase, lowercase, a number, and a special character.</p>
 <div id="inviteField"><label for="rgInvite">Invite code</label><input id="rgInvite" autocomplete="off" placeholder="HH-XXXXXX"></div>
 <label for="rgName">Full name</label><input id="rgName" required autocomplete="name">
 <label for="rgEmail">Email</label><input id="rgEmail" type="email" required autocomplete="email">
 <div id="titleField"><label for="rgTitle2">Job title</label>
-<select id="rgTitle2"><option>Registered Nurse (RN)</option><option>Certified Nursing Assistant (CNA)</option>
-<option>Respiratory Therapist</option><option>Physical Therapist</option></select></div>
-<label for="rgPass">Create password</label><input id="rgPass" type="password" required autocomplete="new-password">
-<p class="hint">Minimum 12 characters with uppercase, lowercase, a number, and a special character.</p>
-<div class="row"><button class="btn primary" type="submit">Create account</button>
-<button class="btn ghost" type="button" id="showLogin">Back to login</button></div>
+<select id="rgTitle2"><option>Registered Nurse (RN)</option><option>Certified Nursing Assistant (CNA)</option><option>Respiratory Therapist</option><option>Physical Therapist</option></select></div>
+<label for="rgPass">Password</label><input id="rgPass" type="password" required autocomplete="new-password">
+<p class="hint" id="pwHint"></p>
+<div class="row"><button class="btn primary" type="submit" id="regSubmit">Create account</button>
+<button class="btn ghost" type="button" id="showLogin">Back to log in</button></div>
 <p class="msg" id="regMsg" role="status"></p></form>
 </section>
-
-<!-- APP -->
-<section id="app" hidden>
-<div class="card"><span class="pill" id="rolePill"></span>
-<h2 style="font-family:Georgia,serif;color:var(--navy);font-size:30px;margin:10px 0 4px" id="welcome"></h2>
-<p class="hint" id="appHint"></p>
-<div class="row">
-<a class="btn primary" id="payrollBtn" href="https://healing-hands-payroll.pages.dev" target="_blank" rel="noopener" hidden>Open Healing Hands Payroll</a>
-<button class="btn ghost" id="logoutBtn" type="button">Log out</button></div></div>
-
-<div class="card" id="ownerPanel" hidden><h2 style="font-family:Georgia,serif;color:var(--navy);margin-top:0">Owner tools</h2>
-<p class="hint">Generate a one-time invite code, then send it to the employee or facility. Codes are stored in this browser.</p>
-<div class="row"><button class="btn primary" id="inviteEmployee" type="button">Invite employee</button>
-<button class="btn ghost" id="inviteFacility" type="button">Invite facility</button></div>
-<p class="msg ok" id="inviteOut"></p><div id="inviteList" class="hint"></div></div>
-
-<div class="card" id="postPanel" hidden><h2 style="font-family:Georgia,serif;color:var(--navy);margin-top:0">Post a shift</h2>
-<form id="shiftForm"><div class="grid">
-<div><label>Facility</label><input id="shFacility" required></div>
-<div><label>Unit</label><input id="shUnit"></div>
-<div><label>Role needed</label><select id="shRole"><option>Registered Nurse (RN)</option><option>Certified Nursing Assistant (CNA)</option><option>Respiratory Therapist</option><option>Physical Therapist</option></select></div>
-<div><label>Date</label><input id="shDate" type="date" required></div>
-<div><label>Start</label><input id="shStart" type="time" required></div>
-<div><label>End</label><input id="shEnd" type="time" required></div>
-<div><label>City / State</label><input id="shPlace"></div></div>
-<div class="row"><button class="btn primary" type="submit">Post shift</button></div>
-<p class="hint">Pay is set by Healing Hands under the facility contract and is never posted by facilities.</p></form></div>
-
-<div class="card"><h2 style="font-family:Georgia,serif;color:var(--navy);margin-top:0">Open shifts</h2>
-<div class="grid" id="shiftList"></div><p class="hint" id="noShifts">No open shifts posted yet.</p></div>
-</section>
-<footer>Healing Hands Healthcare · Shift Pickup is invite-only. Accounts and shifts on this page are stored in this browser (localStorage) until a shared backend is connected.</footer>
+<div id="app" hidden>
+<div class="row" style="justify-content:space-between"><span class="pill" id="whoPill"></span>
+<button class="btn ghost small" id="logoutBtn" type="button">Log out</button></div>
+<div id="employeeApp" hidden></div>
+<div id="facilityApp" hidden></div>
+<div id="ownerApp" hidden></div>
+</div>
+<dialog id="modal"><div class="dlg" id="modalBody"></div></dialog>
+<footer>Healing Hands Healthcare · Shift Pickup is invite-only. Questions: contact the owner.</footer>
 </div>
 <script>
-const $=id=>document.getElementById(id);
-const store={get(k,d){try{return JSON.parse(localStorage.getItem('hhsp_'+k))??d}catch(e){return d}},set(k,v){localStorage.setItem('hhsp_'+k,JSON.stringify(v))}};
-let role='employee',session=store.get('session',null);
-async function hash(pw,salt){const data=new TextEncoder().encode(salt+'|'+pw);
- if(crypto.subtle){const b=await crypto.subtle.digest('SHA-256',data);return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
- let h=0;for(const c of salt+pw)h=(h*31+c.charCodeAt(0))>>>0;return 'x'+h}
-const strong=p=>p.length>=12&&/[A-Z]/.test(p)&&/[a-z]/.test(p)&&/\d/.test(p)&&/[^A-Za-z0-9]/.test(p);
-const users=()=>store.get('users',[]),invites=()=>store.get('invites',[]),shifts=()=>store.get('shifts',[]);
-function setRole(r){role=r;document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.role===r));
- $('loginTitle').textContent=r[0].toUpperCase()+r.slice(1)+' login';
- const ownerFirst=r==='owner'&&!users().some(u=>u.role==='owner');
- $('regTitle').textContent=ownerFirst?'Create owner account':'Register with invite';
- $('regHint').textContent=ownerFirst?'First-time setup: create the owner account. Only one owner account can be created here.':'Enter the one-time invite code the owner sent you.';
- $('inviteField').hidden=ownerFirst;$('titleField').hidden=r!=='employee';
- $('showRegister').textContent=ownerFirst?'Create owner account':'Register with invite';}
-document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>setRole(t.dataset.role));
-$('showRegister').onclick=()=>{$('loginForm').hidden=true;$('registerForm').hidden=false;setRole(role)};
-$('showLogin').onclick=()=>{$('registerForm').hidden=true;$('loginForm').hidden=false};
-$('registerForm').onsubmit=async e=>{e.preventDefault();const m=$('regMsg');m.className='msg err';
- const email=$('rgEmail').value.trim().toLowerCase(),pw=$('rgPass').value;
- if(!strong(pw)){m.textContent='Password needs 12+ characters with uppercase, lowercase, a number, and a special character.';return}
- if(users().some(u=>u.email===email&&u.role===role)){m.textContent='An account with that email already exists for this login type.';return}
- let inv=null;
- if(role==='owner'){if(users().some(u=>u.role==='owner')){m.textContent='Owner account already exists. Log in instead.';return}}
- else{inv=invites().find(i=>i.code===$('rgInvite').value.trim().toUpperCase()&&i.role===role&&!i.used);
-  if(!inv){m.textContent='That invite code is not valid for '+role+' registration.';return}}
- const salt=Math.random().toString(36).slice(2)+Date.now();
- const user={role,name:$('rgName').value.trim(),email,title:role==='employee'?$('rgTitle2').value:'',salt,pass:await hash(pw,salt)};
- store.set('users',[...users(),user]);
- if(inv)store.set('invites',invites().map(i=>i.code===inv.code?{...i,used:true,usedBy:email}:i));
- session={role,email};store.set('session',session);renderApp();};
-$('loginForm').onsubmit=async e=>{e.preventDefault();const m=$('loginMsg');m.className='msg err';
- const email=$('liEmail').value.trim().toLowerCase();
- const u=users().find(u=>u.email===email&&u.role===role);
- if(!u||u.pass!==await hash($('liPass').value,u.salt)){m.textContent='Email or password not recognized for '+role+' login.';return}
- session={role,email};store.set('session',session);renderApp();};
-$('logoutBtn').onclick=()=>{session=null;localStorage.removeItem('hhsp_session');renderApp()};
-function makeInvite(r){const code='HH-'+Math.random().toString(36).slice(2,8).toUpperCase();
- store.set('invites',[...invites(),{code,role:r,used:false,created:new Date().toISOString()}]);
- $('inviteOut').innerHTML=r[0].toUpperCase()+r.slice(1)+' invite code: <code>'+code+'</code> — send this to them to register under the '+r+' tab.';renderInvites();}
-$('inviteEmployee').onclick=()=>makeInvite('employee');
-$('inviteFacility').onclick=()=>makeInvite('facility');
-function renderInvites(){$('inviteList').innerHTML=invites().map(i=>'<div><code>'+i.code+'</code> '+i.role+' — '+(i.used?'used by '+i.usedBy:'unused')+'</div>').join('')||'No invites yet.'}
-$('shiftForm').onsubmit=e=>{e.preventDefault();
- const s={id:Date.now(),facility:$('shFacility').value,unit:$('shUnit').value,role:$('shRole').value,date:$('shDate').value,start:$('shStart').value,end:$('shEnd').value,place:$('shPlace').value,takenBy:null};
- store.set('shifts',[...shifts(),s]);e.target.reset();renderShifts();};
-function renderShifts(){const list=shifts(),me=users().find(u=>session&&u.email===session.email&&u.role===session.role);
- $('noShifts').hidden=list.length>0;
- $('shiftList').innerHTML=list.map(s=>'<div class="shift"><h3>'+s.facility+'</h3><div class="hint">'+s.role+(s.unit?' · '+s.unit:'')+'<br>'+s.date+' · '+s.start+'–'+s.end+(s.place?'<br>'+s.place:'')+'</div>'+
- (s.takenBy?'<span class="pill">Picked up</span>':(session&&session.role==='employee'?'<button class="btn primary" onclick="pickup('+s.id+')">I accept the shift</button>':'<span class="pill">Open</span>'))+'</div>').join('');}
-window.pickup=id=>{store.set('shifts',shifts().map(s=>s.id===id?{...s,takenBy:session.email}:s));renderShifts()};
-function renderApp(){const me=session&&users().find(u=>u.email===session.email&&u.role===session.role);
- $('authCard').hidden=!!me;$('app').hidden=!me;if(!me){setRole(role);return}
- $('rolePill').textContent=me.role.toUpperCase()+(me.title?' · '+me.title:'');
- $('welcome').textContent='Welcome, '+me.name;
- $('appHint').textContent=me.role==='owner'?'You can invite employees and facilities, post shifts, and open Payroll.':me.role==='facility'?'Post your staffing needs below. Pay is set by Healing Hands under your contract.':'Pick up open shifts below.';
- $('payrollBtn').hidden=me.role!=='owner';
- $('ownerPanel').hidden=me.role!=='owner';
- $('postPanel').hidden=!(me.role==='owner'||me.role==='facility');
- if(me.role==='owner')renderInvites();renderShifts();}
-setRole('employee');renderApp();
-</script></body></html>
+"use strict";
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const DB_KEY="hh_shift_pickup_v2";
+let db=load(),role="employee";
+function load(){try{const d=JSON.parse(localStorage.getItem(DB_KEY));return d&&d.users?d:{users:[],invites:[],shifts:[],session:null}}catch(e){return{users:[],invites:[],shifts:[],session:null}}}
+function save(){localStorage.setItem(DB_KEY,JSON.stringify(db))}
+function uid(){return Math.random().toString(36).slice(2,10)+Date.now().toString(36)}
+function mkCode(){return "HH-"+Array.from({length:6},()=>"ABCDEFGHJKMNPQRSTUVWXYZ23456789"[Math.floor(Math.random()*31)]).join("")}
+async function hash(pw,salt){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(salt+":"+pw));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+function pwOk(p){return p.length>=12&&/[A-Z]/.test(p)&&/[a-z]/.test(p)&&/\d/.test(p)&&/[^A-Za-z0-9]/.test(p)}
+function me(){return db.users.find(u=>u.id===db.session)||null}
+function blankProfile(){return{dob:"",ssnLast4:"",phone:"",address:"",city:"",state:"",zip:"",licenses:[],docs:{},training:{},skills:{},accepted:[]}}
+const MODULES=[
+["Bloodborne Pathogens (OSHA)","13 min","Treat all blood and body fluids as infectious. Use gloves and other PPE, never recap needles by hand, dispose of sharps in puncture-resistant containers, and wash hands after glove removal. Report every exposure immediately for evaluation and follow-up.",["Use PPE and treat all blood/body fluids as infectious","Never recap needles by hand","Sharps go in puncture-resistant containers","Wash hands after glove removal","Report every exposure immediately"]],
+["Infection Control & Hand Hygiene","12 min","Hand hygiene is the single most effective infection-prevention step: before and after patient contact, after body-fluid exposure, and after touching surroundings. Use standard precautions with every patient and transmission-based precautions (contact, droplet, airborne) as ordered.",["Hand hygiene before and after patient contact","Standard precautions with every patient","Contact/droplet/airborne precautions as ordered","Hand hygiene after body-fluid exposure","Hand hygiene after touching surroundings"]],
+["HIPAA Privacy & Security","14 min","Use and disclose protected health information only as permitted for treatment, payment, and operations. Minimum necessary, verify identity before sharing, never share passwords, lock screens, and report suspected breaches to the privacy officer at once.",["Share PHI only as permitted","Use the minimum necessary information","Verify identity before sharing","Never share passwords; lock screens","Report suspected breaches at once"]],
+["Workplace Violence Prevention","12 min","Recognize escalation: raised voice, pacing, clenched fists, threats. Keep an exit path, de-escalate verbally, do not touch an agitated person, call for help/security early, and report every incident and near miss.",["Recognize signs of escalation","Keep an exit path","De-escalate verbally first","Call for help/security early","Report incidents and near misses"]],
+["Hazard Communication (HazCom)","11 min","Know the chemicals you use: read labels and Safety Data Sheets before use, store and label secondary containers, use required PPE, and know eyewash/shower locations and spill procedures.",["Read labels and Safety Data Sheets","Label secondary containers","Use required PPE for chemicals","Know eyewash/shower locations","Follow spill procedures"]],
+["Fire Safety & Emergency Response","12 min","RACE: Rescue, Alarm, Contain, Extinguish/Evacuate. PASS for extinguishers: Pull, Aim, Squeeze, Sweep. Know alarms, exits, and your unit evacuation route; never use elevators in a fire.",["RACE: Rescue, Alarm, Contain, Extinguish/Evacuate","PASS: Pull, Aim, Squeeze, Sweep","Know alarms and exits","Know your evacuation route","Never use elevators in a fire"]],
+["Patient Rights / Abuse & Neglect Reporting","14 min","Patients have rights to dignity, privacy, informed consent, and freedom from abuse, neglect, and exploitation. You are a mandated reporter: report suspected abuse or neglect immediately per policy and state law; do not investigate on your own.",["Patients have rights to dignity and privacy","Informed consent is required","Freedom from abuse, neglect, exploitation","You are a mandated reporter","Report immediately; do not investigate alone"]],
+["OSHA Safety in Healthcare","13 min","Use safe patient handling and lift equipment, guard against slips/trips/falls, follow lockout/tagout, report hazards and injuries promptly, and complete required safety training on time.",["Use safe patient handling equipment","Prevent slips, trips, and falls","Follow lockout/tagout","Report hazards and injuries promptly","Complete safety training on time"]],
+["Cultural Competency in Patient Care","11 min","Provide respectful, person-centered care across cultures, languages, faiths, and identities. Use qualified interpreters, ask about preferences and beliefs, and never let bias affect assessment or treatment.",["Respectful, person-centered care","Use qualified interpreters","Ask about preferences and beliefs","Care across cultures, faiths, identities","Never let bias affect treatment"]]];
+const DOCS=["BLS","ACLS","PALS","CPI","TB test","Physical exam","Immunization records","Influenza (flu)","Hepatitis B","MMR","Varicella (chickenpox)","COVID-19","Other certification"];
+const SKILLS={"Registered Nurse (RN)":["Medication administration","IV therapy","Patient assessment","Wound care","Behavioral health / de-escalation","Telemetry / EKG","Documentation (EHR)","Infection control"],"Certified Nursing Assistant (CNA)":["ADL assistance","Vital signs","Safe transfers / lifts","Behavioral health support","Infection control","Documentation","Fall prevention","Nutrition / feeding assistance"],"Respiratory Therapist":["Ventilator management","Oxygen therapy","ABG interpretation","Airway suctioning","Nebulizer treatments","CPR / airway assist","Pulmonary assessment","Documentation (EHR)"],"Physical Therapist":["Gait training","Therapeutic exercise","Manual therapy","Patient assessment","Fall prevention","Modalities","Documentation (EHR)","Discharge planning"]};
+const STATES=["AL","AK","AZ","AR","CA","CO","CT","DE","DC","FL","GA","HI","ID","IL","IN","IA","KS","KY","LA","ME","MD","MA","MI","MN","MS","MO","MT","NE","NV","NH","NJ","NM","NY","NC","ND","OH","OK","OR","PA","RI","SC","SD","TN","TX","UT","VT","VA","WA","WV","WI","WY"];
+function openModal(html){$("#modalBody").innerHTML=html;const d=$("#modal");if(!d.open)d.showModal()}
+function closeModal(){$("#modal").close()}
+window.closeModal=closeModal;
+function profilePct(u){const p=u.profile||blankProfile();let done=0,total=0;
+["dob","ssnLast4","phone","address","city","state","zip"].forEach(k=>{total++;if(p[k])done++});
+total++;if(p.licenses.length)done++;
+DOCS.forEach(d=>{total++;if(p.docs[d])done++});
+MODULES.forEach((m,i)=>{total++;if(p.training[i]&&p.training[i].passed)done++});
+(SKILLS[u.title]||[]).forEach(s=>{total++;if(p.skills[s])done++});
+return Math.round(done/total*100)}
+function shiftCard(s,u){const taken=s.acceptedBy;const mine=u&&taken===u.id;
+return `<div class="item"><h3>${esc(s.facility)}${s.unit?" — "+esc(s.unit):""}</h3>
+<p class="hint">${esc(s.role)} · ${esc(s.date)} · ${esc(s.start)}–${esc(s.end)}<br>${esc(s.city)}, ${esc(s.state)}${s.notes?"<br>"+esc(s.notes):""}</p>
+${mine?'<span class="pill">You accepted this shift</span>':taken?'<span class="pill warn">Filled</span>':u&&u.role==="employee"?`<button class="btn primary small" onclick="acceptShift('${s.id}')">I accept the shift</button>`:'<span class="pill">Open</span>'}</div>`}
+function postShiftForm(prefix){return `<form id="${prefix}Post"><div class="grid2">
+<div><label>Facility</label><input name="facility" required></div>
+<div><label>Unit</label><input name="unit"></div>
+<div><label>Role needed</label><select name="role"><option>Registered Nurse (RN)</option><option>Certified Nursing Assistant (CNA)</option><option>Respiratory Therapist</option><option>Physical Therapist</option></select></div>
+<div><label>Date</label><input name="date" type="date" required></div>
+<div><label>Start time</label><input name="start" type="time" required></div>
+<div><label>End time</label><input name="end" type="time" required></div>
+<div><label>City</label><input name="city" required></div>
+<div><label>State</label><select name="state">${STATES.map(s=>`<option>${s}</option>`).join("")}</select></div></div>
+<label>Notes (no pay — pay is set by Healing Hands contract)</label><textarea name="notes" rows="2"></textarea>
+<div class="row"><button class="btn primary" type="submit">Post shift</button></div><p class="msg" id="${prefix}PostMsg"></p></form>`}
+function wirePost(prefix){const f=document.getElementById(prefix+"Post");if(!f)return;
+f.onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(f));
+db.shifts.unshift({id:uid(),...d,postedBy:me().id,acceptedBy:null});save();render();
+const m=document.getElementById(prefix+"PostMsg");if(m){m.className="msg ok";m.textContent="Shift posted."}}}
+</script>
+<script>
+function renderEmployee(u){u.profile=u.profile||blankProfile();const p=u.profile,pct=profilePct(u);
+const passed=MODULES.filter((m,i)=>p.training[i]&&p.training[i].passed).length;
+const docsOn=DOCS.filter(d=>p.docs[d]).length;
+$("#employeeApp").innerHTML=`
+<section class="card"><h2>What's on file for you</h2>
+<p class="hint">Welcome, ${esc(u.name)} · ${esc(u.title)}</p>
+<div class="bar"><i style="width:${pct}%"></i></div>
+<p><span class="pill ${pct===100?"":"warn"}">Profile ${pct}%${pct===100?" — complete ✓":""}</span>
+<span class="pill">${passed} of 9 e-learning modules complete</span>
+<span class="pill">${docsOn} of ${DOCS.length} documents on file</span>
+<span class="pill">${p.licenses.length} license(s) on file</span></p>
+<div class="kv">
+<div><b>Name</b>${esc(u.name)}</div><div><b>Email</b>${esc(u.email)}</div>
+<div><b>Date of birth</b>${esc(p.dob||"Not entered")}</div>
+<div><b>Social Security</b>${p.ssnLast4?"•••-••-"+esc(p.ssnLast4):"Not entered"}</div>
+<div><b>Phone</b>${esc(p.phone||"Not entered")}</div>
+<div><b>Address</b>${esc([p.address,p.city,p.state,p.zip].filter(Boolean).join(", ")||"Not entered")}</div></div>
+<p class="hint">Complete e-learning, documents, licenses, skills, and personal details to reach 100%. Shifts unlock for pickup when your profile is complete and reviewed.</p></section>
+
+<section class="card"><h2>Personal details</h2>
+<p class="hint">From your application/onboarding — edit address or phone any time. Social Security shows last 4 only; the full number is kept on record by Healing Hands and never displayed.</p>
+<form id="pdForm"><div class="grid2">
+<div><label>Full name</label><input name="name" value="${esc(u.name)}" required></div>
+<div><label>Date of birth</label><input name="dob" type="date" value="${esc(p.dob)}"></div>
+<div><label>Social Security number</label><input name="ssn" inputmode="numeric" autocomplete="off" placeholder="${p.ssnLast4?"•••-••-"+esc(p.ssnLast4)+" (enter to change)":"XXX-XX-XXXX"}"></div>
+<div><label>Phone</label><input name="phone" type="tel" value="${esc(p.phone)}" autocomplete="tel"></div>
+<div><label>Street address</label><input name="address" value="${esc(p.address)}" autocomplete="street-address"></div>
+<div><label>City</label><input name="city" value="${esc(p.city)}"></div>
+<div><label>State</label><select name="state"><option value="">Select</option>${STATES.map(s=>`<option ${p.state===s?"selected":""}>${s}</option>`).join("")}</select></div>
+<div><label>ZIP</label><input name="zip" value="${esc(p.zip)}" autocomplete="postal-code"></div></div>
+<div class="row"><button class="btn primary" type="submit">Save personal details</button></div>
+<p class="msg" id="pdMsg"></p></form></section>
+
+<section class="card"><h2>Licenses &amp; credentials by state</h2>
+<div class="grid">${p.licenses.length?p.licenses.map((l,i)=>`<div class="item"><h3>${esc(l.state)} — ${esc(l.type)}</h3>
+<p class="hint">License #${esc(l.number)}<br>Expires ${esc(l.expiry||"—")}</p>
+<button class="btn ghost small" onclick="delLicense(${i})">Remove</button></div>`).join(""):'<p class="hint">No licenses on file yet. Add every state you are licensed in — you can only pick up shifts where you are credentialed.</p>'}</div>
+<form id="licForm"><div class="grid2">
+<div><label>State</label><select name="state">${STATES.map(s=>`<option>${s}</option>`).join("")}</select></div>
+<div><label>License / credential type</label><input name="type" placeholder="RN, CNA, RRT, PT…" required></div>
+<div><label>License number</label><input name="number" required></div>
+<div><label>Expiration date</label><input name="expiry" type="date"></div></div>
+<div class="row"><button class="btn primary" type="submit">Add license</button></div></form></section>
+
+<section class="card"><h2>Documents &amp; credentialing uploads</h2>
+<p class="hint">Tap Upload on a record — the pop-up is already labeled for that record. Expiring records need an expiration date.</p>
+<div class="grid">${DOCS.map(d=>{const f=p.docs[d];return `<div class="item"><h3>${esc(d)}</h3>
+${f?`<p class="hint">${esc(f.name)}<br>Uploaded ${esc(f.uploaded)}${f.expiry?"<br>Expires "+esc(f.expiry):""}</p><span class="pill">On file ✓</span>`
+:'<p class="hint">Not on file</p><span class="pill warn">Missing</span>'}
+<div class="row"><button class="btn ${f?"ghost":"primary"} small" onclick="uploadDoc('${esc(d)}')">${f?"Replace":"Upload"} ${esc(d)}</button></div></div>`}).join("")}</div></section>
+
+<section class="card"><h2>Required e-learning</h2>
+<p class="hint">Learn the whole module, then take the test. Pass mark 80% on every test · 3 attempts before lockout · certificate issued for each completion (name, credential, module, date, score, contact hours/CEU). All 9 must be complete before picking up shifts.</p>
+<div class="grid">${MODULES.map((m,i)=>{const t=p.training[i]||{};return `<div class="item"><h3>${esc(m[0])}</h3>
+<p class="hint">${esc(m[1])} · 10 questions · 80% to pass</p>
+${t.passed?`<span class="pill">Complete ✓ · ${t.score}%</span><div class="row"><button class="btn ghost small" onclick="certificate(${i})">View certificate</button></div>`
+:t.locked?`<span class="pill bad">Locked — 3 attempts used</span><div class="row"><button class="btn ghost small" onclick="unlockRequest(${i})">Ask owner to unlock</button></div>`
+:`<span class="pill warn">${t.attempts?"Attempts used: "+t.attempts+" of 3":"Not started"}</span>
+<div class="row"><button class="btn primary small" onclick="startModule(${i})">${t.attempts?"Continue / retake test":"Start module"}</button></div>`}
+</div>`}).join("")}</div></section>
+
+<section class="card"><h2>Skills checklist — ${esc(u.title)}</h2>
+<p class="hint">Rate every skill. A fully rated checklist counts toward your 100% profile.</p>
+<form id="skillForm"><div class="grid2">${(SKILLS[u.title]||[]).map(s=>`<div><label>${esc(s)}</label>
+<select name="${esc(s)}"><option value="">Not rated</option>${["No experience","Beginner","Competent","Proficient","Expert"].map(r=>`<option ${p.skills[s]===r?"selected":""}>${r}</option>`).join("")}</select></div>`).join("")}</div>
+<div class="row"><button class="btn primary" type="submit">Save skills</button></div><p class="msg" id="skillMsg"></p></form></section>
+
+<section class="card"><h2>Open shifts</h2>
+<p class="hint">You can see shifts in every state; pickup is only where you are credentialed and your profile is complete.</p>
+<div class="grid">${db.shifts.length?db.shifts.map(s=>shiftCard(s,u)).join(""):'<p class="hint">No open shifts posted yet.</p>'}</div>
+<h3 style="margin-top:22px">My accepted shifts</h3>
+<div class="grid">${db.shifts.filter(s=>s.acceptedBy===u.id).length?db.shifts.filter(s=>s.acceptedBy===u.id).map(s=>shiftCard(s,u)).join(""):'<p class="hint">None yet.</p>'}</div></section>`;
+$("#pdForm").onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
+u.name=d.name.trim();["dob","phone","address","city","state","zip"].forEach(k=>p[k]=d[k].trim());
+const digits=(d.ssn||"").replace(/\D/g,"");if(digits){if(digits.length!==9){$("#pdMsg").className="msg err";$("#pdMsg").textContent="Social Security number must be 9 digits.";return}p.ssnLast4=digits.slice(-4)}
+save();render()};
+$("#licForm").onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
+p.licenses.push(d);save();render()};
+$("#skillForm").onsubmit=e=>{e.preventDefault();p.skills=Object.fromEntries(new FormData(e.target));save();render()};
+}
+window.delLicense=i=>{me().profile.licenses.splice(i,1);save();render()};
+window.uploadDoc=function(doc){openModal(`<h2>Upload ${esc(doc)}</h2>
+<p class="hint">PDF or photo of your ${esc(doc)} record. Expiring records must show an expiration date.</p>
+<form id="upForm"><label>${esc(doc)} file</label><input type="file" id="upFile" accept=".pdf,image/*" required>
+<label>Expiration date (if this record expires)</label><input type="date" id="upExp">
+<div class="row"><button class="btn primary" type="submit">Upload ${esc(doc)}</button>
+<button class="btn ghost" type="button" onclick="closeModal()">Cancel</button></div>
+<p class="msg" id="upMsg"></p></form>`);
+$("#upForm").onsubmit=e=>{e.preventDefault();const f=$("#upFile").files[0];if(!f)return;
+me().profile.docs[doc]={name:f.name,uploaded:new Date().toLocaleDateString(),expiry:$("#upExp").value};
+save();closeModal();render()}};
+window.startModule=function(i){const m=MODULES[i];
+openModal(`<p class="eyebrow">Required e-learning · ${esc(m[1])}</p><h2>${esc(m[0])}</h2>
+<p style="line-height:1.65">${esc(m[2])}</p>
+<ul>${m[3].map(k=>`<li>${esc(k)}</li>`).join("")}</ul>
+<p class="hint">Read the whole module, then take the 10-question test. 80% to pass, 3 attempts before lockout.</p>
+<div class="row"><button class="btn primary" onclick="takeTest(${i})">Take the test</button>
+<button class="btn ghost" onclick="closeModal()">Close</button></div>`)};
+window.takeTest=function(i){const m=MODULES[i],keys=m[3];
+const qs=[];for(let n=0;n<10;n++){const correct=keys[n%keys.length];
+const wrong=MODULES[(i+1+n)%MODULES.length][3][n%5]===correct?MODULES[(i+2)%MODULES.length][3][0]:MODULES[(i+1+n)%MODULES.length][3][n%5];
+const opts=[correct,wrong,"None of the above","Only when a supervisor is watching"];
+const rot=n%4;const shown=opts.slice(rot).concat(opts.slice(0,rot));
+qs.push({q:`Which is a key point of ${m[0]}?`,shown,answer:shown.indexOf(correct)})}
+openModal(`<h2>${esc(m[0])} — test</h2><p class="hint">10 questions · 80% (8 of 10) to pass.</p>
+<form id="testForm">${qs.map((q,qi)=>`<div class="q"><b>${qi+1}. ${esc(q.q)}</b>
+${q.shown.map((o,oi)=>`<label><input type="radio" name="q${qi}" value="${oi}" required> ${esc(o)}</label>`).join("")}</div>`).join("")}
+<div class="row"><button class="btn primary" type="submit">Submit test</button>
+<button class="btn ghost" type="button" onclick="closeModal()">Cancel</button></div></form>`);
+$("#testForm").onsubmit=e=>{e.preventDefault();const d=new FormData(e.target);
+let right=0;qs.forEach((q,qi)=>{if(+d.get("q"+qi)===q.answer)right++});
+const score=right*10,u=me(),t=u.profile.training[i]||{attempts:0};
+t.attempts=(t.attempts||0)+1;
+if(score>=80){t.passed=true;t.score=score;t.date=new Date().toLocaleDateString();t.locked=false}
+else if(t.attempts>=3)t.locked=true;
+u.profile.training[i]=t;save();
+openModal(`<h2>${score>=80?"Passed ✓":"Not passed"}</h2>
+<p style="line-height:1.6">Score: <b>${score}%</b> (${right} of 10). ${score>=80?esc(m[0])+" is now Complete on your profile and your certificate is ready.":t.locked?"That was attempt 3 — this module is locked. Use “Ask owner to unlock.”":"Attempt "+t.attempts+" of 3. Review the module and retake."}</p>
+<div class="row">${score>=80?`<button class="btn primary" onclick="certificate(${i})">View certificate</button>`:""}
+<button class="btn ghost" onclick="closeModal();render()">Done</button></div>`)}};
+window.certificate=function(i){const u=me(),m=MODULES[i],t=u.profile.training[i]||{};
+const mins=parseInt(m[1])||12,hrs=(mins/60).toFixed(2),ceu=(mins/600).toFixed(3);
+openModal(`<div style="text-align:center;border:2px solid var(--line);border-radius:18px;padding:30px">
+<p class="eyebrow">Healing Hands Healthcare</p><h2>Certificate of Completion</h2>
+<p style="line-height:1.7">${esc(u.name)} · ${esc(u.title)}<br>has <b>passed</b> <b>${esc(m[0])}</b><br>
+Date: ${esc(t.date||"")} · Score: ${t.score||""}%<br>Contact hours: ${hrs} · CEU: ${ceu}</p></div>
+<div class="row"><button class="btn primary" onclick="window.print()">Print / save PDF</button>
+<button class="btn ghost" onclick="closeModal()">Close</button></div>`)};
+window.unlockRequest=function(i){const u=me();u.profile.training[i].unlockRequested=true;save();
+openModal(`<h2>Unlock requested</h2><p>The owner has been notified to unlock ${esc(MODULES[i][0])} and give you another attempt.</p>
+<div class="row"><button class="btn primary" onclick="closeModal();render()">Done</button></div>`)};
+window.acceptShift=function(id){const s=db.shifts.find(x=>x.id===id),u=me();
+if(profilePct(u)<100){openModal(`<h2>Profile not complete yet</h2><p>Your profile is ${profilePct(u)}%. Complete personal details, licenses, documents, all 9 e-learning modules, and your skills checklist to reach 100% before picking up shifts.</p><div class="row"><button class="btn primary" onclick="closeModal()">OK</button></div>`);return}
+openModal(`<h2>I accept the shift</h2>
+<p style="line-height:1.65"><b>${esc(s.facility)}${s.unit?" — "+esc(s.unit):""}</b><br>${esc(s.role)} · ${esc(s.date)} · ${esc(s.start)}–${esc(s.end)} · ${esc(s.city)}, ${esc(s.state)}</p>
+<p class="hint">Terms: a 30-minute unpaid meal break is deducted. Cancel at least 2 hours before start or cancellation terms apply (4 hours pay under 2 hours, 6 hours under 1 hour; half may come from your check). Three late call-outs or one no-call/no-show ends your assignment eligibility. 30-minute grace cancel applies only when you accepted at least 2 hours before start.</p>
+<label class="check"><input type="checkbox" id="agree"> I agree to these terms and accept this shift.</label>
+<div class="row"><button class="btn primary" id="confirmAccept">Confirm — add to my schedule</button>
+<button class="btn ghost" onclick="closeModal()">Cancel</button></div><p class="msg" id="accMsg"></p>`);
+$("#confirmAccept").onclick=()=>{if(!$("#agree").checked){$("#accMsg").className="msg err";$("#accMsg").textContent="Check the agreement box first.";return}
+s.acceptedBy=u.id;save();closeModal();render()}};
+</script>
+<script>
+function renderFacility(u){$("#facilityApp").innerHTML=`
+<section class="card"><h2>Post a staffing need</h2>
+<p class="hint">${esc(u.name)} — post unit, role, date, and times. Facilities do not post or see pay; pay is set by your Healing Hands contract.</p>
+${postShiftForm("fac")}</section>
+<section class="card"><h2>Your posted shifts</h2><div class="grid">
+${db.shifts.filter(s=>s.postedBy===u.id).length?db.shifts.filter(s=>s.postedBy===u.id).map(s=>shiftCard(s,null)).join(""):'<p class="hint">None posted yet.</p>'}
+</div></section>`;wirePost("fac")}
+function renderOwner(u){const emps=db.users.filter(x=>x.role==="employee"),facs=db.users.filter(x=>x.role==="facility");
+$("#ownerApp").innerHTML=`
+<section class="card"><h2>Owner tools</h2>
+<div class="row" style="margin-top:0">
+<button class="btn primary" onclick="invitePop('employee')">Invite employee</button>
+<button class="btn primary" onclick="invitePop('facility')">Invite facility</button>
+<a class="btn ghost" href="https://healing-hands-payroll.pages.dev" target="_blank" rel="noopener">Open Healing Hands Payroll</a></div>
+<p class="hint">Payroll is owner-only — it appears only inside your owner access, never on the public site.</p>
+<h3 style="margin-top:20px">Invites</h3><div class="grid">
+${db.invites.length?db.invites.map(v=>`<div class="item"><h3>${esc(v.name||v.role)}</h3>
+<p class="hint">${esc(v.role)} invite · ${esc(v.contact)}<br>Code <code>${esc(v.code)}</code></p>
+<span class="pill ${v.used?"warn":""}">${v.used?"Used":"Not used yet"}</span></div>`).join(""):'<p class="hint">No invites yet.</p>'}</div></section>
+<section class="card"><h2>Employees (${emps.length})</h2><div class="grid">
+${emps.length?emps.map(e=>{e.profile=e.profile||blankProfile();const locked=MODULES.map((m,i)=>e.profile.training[i]&&e.profile.training[i].locked?i:-1).filter(i=>i>=0);
+return `<div class="item"><h3>${esc(e.name)}</h3><p class="hint">${esc(e.title)} · ${esc(e.email)}<br>Profile ${profilePct(e)}% · ${e.profile.licenses.length} license(s)</p>
+${locked.map(i=>`<div class="row"><span class="pill bad">${esc(MODULES[i][0])} locked</span><button class="btn ghost small" onclick="ownerUnlock('${e.id}',${i})">Unlock</button></div>`).join("")}</div>`}).join(""):'<p class="hint">No employees registered yet.</p>'}</div>
+<h3 style="margin-top:20px">Facilities (${facs.length})</h3><div class="grid">
+${facs.length?facs.map(f=>`<div class="item"><h3>${esc(f.name)}</h3><p class="hint">${esc(f.email)}</p></div>`).join(""):'<p class="hint">No facilities registered yet.</p>'}</div></section>
+<section class="card"><h2>Post a shift</h2>${postShiftForm("own")}</section>
+<section class="card"><h2>All shifts</h2><div class="grid">
+${db.shifts.length?db.shifts.map(s=>shiftCard(s,null)).join(""):'<p class="hint">No shifts posted yet.</p>'}</div></section>`;
+wirePost("own")}
+window.ownerUnlock=function(id,i){const e=db.users.find(x=>x.id===id);if(e&&e.profile.training[i]){e.profile.training[i].locked=false;e.profile.training[i].attempts=0;save();render()}};
+window.invitePop=function(kind){const isEmp=kind==="employee";
+openModal(`<h2>Invite ${kind}</h2>
+<p class="hint">Enter ${isEmp?"the employee":"the facility/contact"} details — a one-time code is generated automatically, then send it by email${isEmp?" or text":""}.</p>
+<form id="invForm"><label>${isEmp?"Employee":"Facility / contact"} name</label><input id="invName" required>
+<label>Email address</label><input id="invEmail" type="email" ${isEmp?"":"required"}>
+${isEmp?'<label>Or phone number (for text invite)</label><input id="invPhone" type="tel">':""}
+<div class="row"><button class="btn primary" type="submit">Generate code &amp; send invite</button>
+<button class="btn ghost" type="button" onclick="closeModal()">Cancel</button></div>
+<p class="msg" id="invMsg"></p></form>`);
+$("#invForm").onsubmit=e=>{e.preventDefault();
+const name=$("#invName").value.trim(),email=$("#invEmail").value.trim();
+const phone=isEmp?$("#invPhone").value.trim():"";
+if(!email&&!phone){$("#invMsg").className="msg err";$("#invMsg").textContent="Enter an email address"+(isEmp?" or phone number":"")+".";return}
+const c=mkCode();db.invites.unshift({id:uid(),role:kind,name,contact:email||phone,code:c,used:false});save();
+const link=location.origin+location.pathname;
+const body=`Hello ${name}, you are invited to Healing Hands Healthcare Shift Pickup. Go to ${link}, tap ${isEmp?"Employee":"Facility"}, choose Register with invite, and enter your one-time code: ${c}`;
+openModal(`<h2>Invite ready for ${esc(name)}</h2>
+<p>One-time ${kind} code: <code>${c}</code></p>
+<p class="hint">Tap Send to open your ${email?"email":"messages"} app with the invite already written, then tap send there. Copy is a backup.</p>
+<div class="row">
+${email?`<a class="btn primary" href="mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent("Healing Hands Shift Pickup invite")}&body=${encodeURIComponent(body)}">Send invite by email</a>`:""}
+${phone?`<a class="btn primary" href="sms:${encodeURIComponent(phone)}?&body=${encodeURIComponent(body)}">Send invite by text</a>`:""}
+<button class="btn ghost" onclick="navigator.clipboard&&navigator.clipboard.writeText('${c}');this.textContent='Copied ✓'">Copy code</button>
+<button class="btn ghost" onclick="closeModal();render()">Done</button></div>`)}};
+function setRole(r){role=r;$$(".tab").forEach(t=>t.setAttribute("aria-selected",t.dataset.role===r?"true":"false"));
+const cap=r[0].toUpperCase()+r.slice(1);$("#loginTitle").textContent=cap+" login";
+const ownerExists=db.users.some(u=>u.role==="owner");
+$("#regTitle").textContent=r==="owner"?(ownerExists?"Owner account already created":"Create owner account"):"Register with invite";
+$("#regSubmit").textContent=r==="owner"?"Create owner account":"Create account";
+$("#inviteField").hidden=r==="owner";$("#titleField").hidden=r!=="employee";
+$("#regHint").textContent=r==="owner"?"First visit only: create the one owner account for Healing Hands. Password: 12+ characters with uppercase, lowercase, a number, and a special character."
+:"Enter the one-time invite code the owner sent you. Password: 12+ characters with uppercase, lowercase, a number, and a special character."}
+$$(".tab").forEach(t=>t.onclick=()=>setRole(t.dataset.role));
+$("#showRegister").onclick=()=>{$("#loginForm").hidden=true;$("#registerForm").hidden=false};
+$("#showLogin").onclick=()=>{$("#registerForm").hidden=true;$("#loginForm").hidden=false};
+$("#rgPass").oninput=e=>{const p=e.target.value;
+$("#pwHint").textContent=p?(pwOk(p)?"Password meets the rule ✓":"Needs 12+ characters, uppercase, lowercase, a number, and a special character."):""};
+$("#loginForm").onsubmit=async e=>{e.preventDefault();
+const email=$("#liEmail").value.trim().toLowerCase(),pw=$("#liPass").value;
+const u=db.users.find(x=>x.email===email&&x.role===role);
+const msg=$("#loginMsg");
+if(!u||await hash(pw,u.salt)!==u.passHash){msg.className="msg err";msg.textContent="No "+role+" account matches that email and password.";return}
+db.session=u.id;save();render()};
+$("#registerForm").onsubmit=async e=>{e.preventDefault();const msg=$("#regMsg");
+const name=$("#rgName").value.trim(),email=$("#rgEmail").value.trim().toLowerCase(),pw=$("#rgPass").value;
+if(!pwOk(pw)){msg.className="msg err";msg.textContent="Password needs 12+ characters, uppercase, lowercase, a number, and a special character.";return}
+if(db.users.some(x=>x.email===email&&x.role===role)){msg.className="msg err";msg.textContent="That email already has a "+role+" account. Log in instead.";return}
+let invite=null;
+if(role==="owner"){if(db.users.some(u=>u.role==="owner")){msg.className="msg err";msg.textContent="The owner account already exists. Log in as owner.";return}}
+else{const c=$("#rgInvite").value.trim().toUpperCase();
+invite=db.invites.find(v=>v.code===c&&v.role===role&&!v.used);
+if(!invite){msg.className="msg err";msg.textContent="That invite code is not valid for "+role+" registration.";return}}
+const salt=uid();const u={id:uid(),role,name,email,title:role==="employee"?$("#rgTitle2").value:"",salt,passHash:await hash(pw,salt),profile:blankProfile()};
+db.users.push(u);if(invite)invite.used=true;db.session=u.id;save();render()};
+$("#logoutBtn").onclick=()=>{db.session=null;save();render()};
+function render(){const u=me();
+$("#authCard").hidden=!!u;$("#app").hidden=!u;
+if(!u)return;
+$("#whoPill").textContent=u.role[0].toUpperCase()+u.role.slice(1)+" · "+u.name;
+$("#employeeApp").hidden=u.role!=="employee";
+$("#facilityApp").hidden=u.role!=="facility";
+$("#ownerApp").hidden=u.role!=="owner";
+if(u.role==="employee")renderEmployee(u);
+if(u.role==="facility")renderFacility(u);
+if(u.role==="owner")renderOwner(u);
+window.scrollTo({top:0,behavior:"smooth"})}
+setRole("employee");render();
+</script>
+</body></html>
