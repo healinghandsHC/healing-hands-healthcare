@@ -58,7 +58,8 @@ footer{color:var(--muted);font-size:13.5px;padding:26px 0}
 <nav class="nav"><a href="index.html">Home</a><a href="shift-pickup.html" aria-current="page">Shift Pickup</a></nav></header>
 <section class="hero"><p class="eyebrow">Invite-only · Employees · Facilities · Owner</p>
 <h1>Shift <em>Pickup</em></h1>
-<p class="lede">Log in with the credentials from your invite. Employees: e-learning, credentials, documents, profile, and open shifts. No public sign-up.</p></section>
+<p class="lede">Log in with the credentials from your invite. Employees: e-learning, credentials, documents, profile, and open shifts. No public sign-up.</p>
+<p class="hint" style="margin-top:10px"><span class="pill">Updated Dec 28 — full employee page</span></p></section>
 <section class="card" id="authCard">
 <div class="tabs" role="tablist" aria-label="Login type">
 <button class="tab" role="tab" data-role="employee" aria-selected="true">Employee</button>
@@ -153,7 +154,20 @@ db.shifts.unshift({id:uid(),...d,postedBy:me().id,acceptedBy:null});save();rende
 const m=document.getElementById(prefix+"PostMsg");if(m){m.className="msg ok";m.textContent="Shift posted."}}}
 </script>
 <script>
-function renderEmployee(u){u.profile=u.profile||blankProfile();const p=u.profile,pct=profilePct(u);
+function seedDerrick(u){if(!/derrick/i.test((u.name||"")+" "+(u.email||"")))return;
+u.profile=u.profile||blankProfile();const p=u.profile;let changed=false;
+p.licenses=p.licenses||[];p.docs=p.docs||{};p.training=p.training||{};p.skills=p.skills||{};
+const fill=(k,v)=>{if(!p[k]){p[k]=v;changed=true}};
+fill("phone","(415) 816-5041");fill("city","Silver Spring");fill("state","MD");fill("zip","20902");
+[["MD","RN — compact","2028-06-28"],["NY","RN","2028-04-30"],["DC","RN","2028-06-30"],
+["CA","RN","2028-07-31"],["OR","RN","2028-06-20"],["IN","RN — single-state","2027-10-31"]]
+.forEach(([state,type,expiry])=>{if(!p.licenses.some(l=>l.state===state)){
+p.licenses.push({state,type,number:"On file",expiry});changed=true}});
+[["BLS","2028-12-31"],["ACLS","2028-12-31"],["PALS","2028-12-31"],["CPI","2028-10-01"]]
+.forEach(([doc,expiry])=>{if(!p.docs[doc]){
+p.docs[doc]={name:"On file",uploaded:"on record",expiry};changed=true}});
+if(changed)save()}
+function renderEmployee(u){seedDerrick(u);u.profile=u.profile||blankProfile();const p=u.profile,pct=profilePct(u);
 const passed=MODULES.filter((m,i)=>p.training[i]&&p.training[i].passed).length;
 const docsOn=DOCS.filter(d=>p.docs[d]).length;
 $("#employeeApp").innerHTML=`
