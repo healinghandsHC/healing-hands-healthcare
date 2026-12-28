@@ -235,7 +235,11 @@ p.docs[doc]={name:"On file",uploaded:"on record",expiry};changed=true}});
 ["COVID-19","On file — complete, 4 doses, last 2022-09-15"],
 ["Hepatitis A","On file — dose 1, 2021-12-01"],
 ["HPV","On file — 2 doses, last 2022-09-15"],
-["Vaccinia (monkeypox)","On file — complete, 2 doses, last 2022-09-15"]]
+["Vaccinia (monkeypox)","On file — complete, 2 doses, last 2022-09-15"],
+["TB test","On file — T-SPOT negative, collected 2026-04-08, reported 2026-04-11, Quest"],
+["MMR","On file — titers immune (measles, mumps, rubella positive), 2020-11-02"],
+["Hepatitis B","On file — titer positive, immune, 2020-11-02"],
+["Varicella (chickenpox)","On file — titer positive, immune, 2020-11-02"]]
 .forEach(([doc,name])=>{if(!p.docs[doc]||p.docs[doc].name==="On file"){
 p.docs[doc]={name,uploaded:"on record",expiry:""};changed=true}});
 if(!p.identityDocs.passportCard&&!p.identityDocs.passport){
