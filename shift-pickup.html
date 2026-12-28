@@ -791,8 +791,9 @@ return pdfDoc([g.out()],f.signatureImage,[128,116,200,30])}
 if(/Employment verification/i.test(f.formType)){
 g.rect(0,700,612,92,"#073b5c");g.rect(0,692,612,8,"#12b76a");g.rect(0,684,612,8,"#00a99d");
 g.text(42,748,"Healing Hands Healthcare",24,true,"#ffffff");
+g.rect(522,736,36,36,"#00a99d");g.rect(536,742,8,24,"#ffffff");g.rect(528,750,24,8,"#ffffff");
 g.text(42,728,"Compassionate staffing  -  RN  -  CNA  -  Respiratory Therapy  -  Physical Therapy",9.5,false,"#bfeee6");
-g.text(42,712,"healinghandstogether@gmail.com",9,false,"#ffffff");
+g.text(42,712,"(512) 693-7941   |   healinghandstogether@gmail.com",9.5,true,"#ffffff");
 g.text(42,660,d.date||sig.date,10.5);
 g.text(42,634,"To: "+(d.recipientName||"")+(d.recipientCompany?", "+d.recipientCompany:""),10.5);
 g.text(42,606,"Employment Verification",17,true,"#073b5c");g.line(42,596,570,596,"#00a99d",2);
@@ -801,17 +802,18 @@ y=g.wrap(42,y,"Dear "+(d.recipientName||"Sir or Madam")+",",10.5,528,15)-8;
 y=g.wrap(42,y,"This letter verifies that "+(d.employeeName||"")+" is employed with Healing Hands Healthcare"+(d.jobTitle?" as a "+d.jobTitle:"")+(d.startDate?", beginning "+d.startDate:"")+". Employment status: "+(d.employmentStatus||"Active")+".",10.5,528,15)-8;
 if(d.includePay&&d.payInfo)y=g.wrap(42,y,"Compensation: "+d.payInfo+".",10.5,528,15)-8;
 y=g.wrap(42,y,"Purpose of this verification: "+(d.purpose||"Employment verification")+". This information is provided at the employee's request and with the employee's authorization.",10.5,528,15)-8;
-y=g.wrap(42,y,"If you need anything further, please contact Healing Hands Healthcare at healinghandstogether@gmail.com.",10.5,528,15)-18;
+y=g.wrap(42,y,"If you need anything further, please contact Healing Hands Healthcare at (512) 693-7941 or healinghandstogether@gmail.com.",10.5,528,15)-18;
 g.text(42,y,"Sincerely,",10.5);y-=34;
 g.text(42,y,"Healing Hands Healthcare",13,true,"#073b5c");g.line(42,y-5,272,y-5,"#333333",0.8);
 g.text(42,y-19,"Authorized representative  -  approved "+(d.approvedDate||sig.date),8,false,"#555555");
-g.rect(0,0,612,34,"#073b5c");g.text(42,14,"Healing Hands Healthcare  -  employment verification letter",8.5,false,"#ffffff");
+g.rect(0,0,612,34,"#073b5c");g.text(42,14,"Healing Hands Healthcare  -  employment verification letter",8.5,false,"#ffffff");g.text(462,14,"(512) 693-7941",8.5,true,"#bfeee6");
 return pdfDoc([g.out()],null,null)}
 if(/Direct deposit/i.test(f.formType)){
 g.rect(0,700,612,92,"#073b5c");g.rect(0,692,612,8,"#12b76a");g.rect(0,684,612,8,"#00a99d");
 g.text(42,748,"Healing Hands Healthcare",24,true,"#ffffff");
+g.rect(522,736,36,36,"#00a99d");g.rect(536,742,8,24,"#ffffff");g.rect(528,750,24,8,"#ffffff");
 g.text(42,728,"Compassionate staffing  -  RN  -  CNA  -  Respiratory Therapy  -  Physical Therapy",9.5,false,"#bfeee6");
-g.text(42,712,"healinghandstogether@gmail.com",9,false,"#ffffff");
+g.text(42,712,"(512) 693-7941   |   healinghandstogether@gmail.com",9.5,true,"#ffffff");
 g.text(42,646,"Direct Deposit Authorization",19,true,"#073b5c");
 g.line(42,636,570,636,"#00a99d",2);
 g.wrap(42,618,"I authorize Healing Hands Healthcare to deposit my pay directly into the bank account below, and to make correcting debit or credit entries if a deposit is made in error. This authorization remains in effect until I revoke it in writing with enough time for Healing Hands and my bank to act on it.",10,528,14);
@@ -825,7 +827,7 @@ g.wrap(42,396,"Full routing and account numbers are verified securely by Healing
 sigLines(g,42,320,sig);
 g.rect(42,210,528,58,null,"#b9d8d2");g.text(58,250,"For Healing Hands Payroll use",10,true,"#073b5c");
 g.field(58,222,240,"Verified by","");g.field(322,222,232,"First deposit date","");
-g.rect(0,0,612,34,"#073b5c");g.text(42,14,"Healing Hands Healthcare  -  signed copy saved in your Pay file",8.5,false,"#ffffff");
+g.rect(0,0,612,34,"#073b5c");g.text(42,14,"Healing Hands Healthcare  -  signed copy saved in your Pay file",8.5,false,"#ffffff");g.text(462,14,"(512) 693-7941",8.5,true,"#bfeee6");
 return pdfDoc([g.out()],f.signatureImage,[42,354,170,34])}
 return makePdfBlob(f.lines||[f.formType],f.signatureImage)}
 function makePdfBlob(lines,sigImage){
@@ -1037,14 +1039,14 @@ const lines=["Healing Hands Healthcare — Employment Verification","",data.date
 ". Employment status: "+data.employmentStatus+".",
 data.includePay&&data.payInfo?"Compensation: "+data.payInfo+".":"",
 "Purpose: "+r.purpose+". Provided at the employee's request and with the employee's authorization.","",
-"Sincerely,","Healing Hands Healthcare","healinghandstogether@gmail.com"].filter(Boolean);
+"Sincerely,","Healing Hands Healthcare","(512) 693-7941 | healinghandstogether@gmail.com"].filter(Boolean);
 const letterEntry=recordSignedForm(pay,"Employment verification letter",lines,{name:"Healing Hands Healthcare",date:new Date().toISOString().slice(0,10),image:""},data);
 r.status="Approved";save();
 const msg=document.getElementById("vrMsg-"+reqId);if(msg){msg.className="msg";msg.textContent="Approved. Emailing the letterhead PDF to "+r.recipientEmail+"…"}
 try{const pdfBlob=makeFormPdfBlob(letterEntry);const pdfBytes=new Uint8Array(await pdfBlob.arrayBuffer());
 let pdfBinary="";for(let i=0;i<pdfBytes.length;i+=0x8000)pdfBinary+=String.fromCharCode.apply(null,pdfBytes.subarray(i,i+0x8000));
 const mailResult=await mailerPost({to:r.recipientEmail,subject:"Employment verification — "+e.name+" (Healing Hands Healthcare)",
-body:"Dear "+r.recipientName+",\n\nAttached is the employment verification letter for "+e.name+" on Healing Hands Healthcare letterhead (PDF).\n\n"+lines.join("\n")+"\n\nHealing Hands Healthcare\nhealinghandstogether@gmail.com",
+body:"Dear "+r.recipientName+",\n\nAttached is the employment verification letter for "+e.name+" on Healing Hands Healthcare letterhead (PDF).\n\n"+lines.join("\n")+"\n\nHealing Hands Healthcare\n(512) 693-7941 | healinghandstogether@gmail.com",
 attachment:{fileName:letterEntry.fileName||"employment-verification-letter.pdf",pdfBase64:btoa(pdfBinary)}});
 r.emailed=true;r.pdfAttached=!!(mailResult&&mailResult.attachment);save();render();
 if(!r.pdfAttached)alert("The email sent, but the mailer did not confirm the PDF attachment. Redeploy the updated invite-mailer Code.gs as a new web-app version, then approve a new verification to attach the letterhead PDF.")}
@@ -1597,7 +1599,7 @@ $("#ownerApp").innerHTML=`
 <p class="msg" id="employerMsg" role="status"></p></div>
 <div class="item inviteBox" style="margin-top:18px"><h3>Pay forms transfer to Payroll</h3>
 <p class="hint">Employees fill out and e-sign direct deposit, W-4 / state withholding, and W-9 forms online in their <b>Pay</b> tab; submitting sends the forms to Payroll automatically (same site, same browser) and saves a signed PDF copy in their Pay file. As a backup, tap <b>Export pay forms</b> to download those forms as a JSON file, then open Payroll &rarr; Employees &amp; 1099s &rarr; <b>Import pay forms</b> and choose the file. The export carries <b>masked</b> bank/TIN details only (last 4 digits) — full account and TIN numbers are never in it.</p>
-<p class="hint"><b>Please note:</b> Shift Pickup currently saves accounts and forms in this browser on this device only (localStorage) — there is no shared backend yet. This export only includes employees saved in <b>this</b> browser. A form an employee submits on their own phone will not appear here until a shared backend connects the devices.</p>
+<p class="hint"><b>Please note:</b> Accounts and forms sync through the secure Healing Hands backend when you log in through it, so they follow you across devices. This export includes employees saved in <b>this</b> browser; use it as a backup.</p>
 <div class="row"><button class="btn primary" type="button" onclick="exportPayForms()">Export pay forms</button>
 <label class="btn ghost" style="display:inline-flex;align-items:center;margin:0">Import pay stubs
 <input type="file" accept="application/json,.json" style="display:none" onchange="importPayStubsFile(this)"></label>
@@ -1836,15 +1838,25 @@ await setPassword(u,pw);audit("employee_setup_reset","");
 startSession(u);save();if(typeof seedDerrick==="function")seedDerrick(u);save();render()};
 $("#rgPass").oninput=e=>{const p=e.target.value;
 $("#pwHint").textContent=p?(pwOk(p)?"Password meets the rule ✓":"Needs 12+ characters, uppercase, lowercase, a number, and a special character."):""};
+const HH_API="https://healing-hands-api.healinghandstogether.workers.dev";
+async function hhApi(path,opts={}){const t=sessionStorage.getItem("hh_api_token");const r=await fetch(HH_API+path,{...opts,headers:{"Content-Type":"application/json",...(t?{Authorization:"Bearer "+t}:{})}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||("API "+r.status));return d}
 $("#loginForm").onsubmit=async e=>{e.preventDefault();
 const email=$("#liEmail").value.trim().toLowerCase(),pw=$("#liPass").value;
 const u=db.users.find(x=>(x.email||"").toLowerCase()===email&&x.role===role);
 const msg=$("#loginMsg");
 const fails=Number(sessionStorage.getItem("hh_login_fails")||0);
 if(fails>=8){msg.className="msg err";msg.textContent="Too many failed tries in this tab. Close and reopen the page, then try again.";return}
-if(!u||!await verifyPassword(u,pw)){try{sessionStorage.setItem("hh_login_fails",String(fails+1))}catch(e){}audit("login_failed",role);save();await new Promise(r=>setTimeout(r,600));msg.className="msg err";msg.textContent="No "+role+" account matches that email and password.";return}
+let user=u;
+if(!user||!await verifyPassword(user,pw)){
+  try{const d=await hhApi("/auth/login",{method:"POST",body:JSON.stringify({email,password:pw})});
+    if(d.user.role!==role)throw new Error("role");
+    sessionStorage.setItem("hh_api_token",d.token);
+    user=db.users.find(x=>x.id===d.user.id)||{id:d.user.id,email:d.user.email,role:d.user.role,name:d.user.name,title:d.user.title,workerType:d.user.workerType,hireDate:d.user.hireDate,api:true};
+    if(!db.users.includes(user))db.users.push(user);
+  }catch(err){try{sessionStorage.setItem("hh_login_fails",String(fails+1))}catch(e){}audit("login_failed",role);save();await new Promise(r=>setTimeout(r,600));msg.className="msg err";msg.textContent="No "+role+" account matches that email and password.";return}
+}
 try{sessionStorage.removeItem("hh_login_fails")}catch(e){}
-startSession(u);audit("login",role);save();render()};
+startSession(user);audit("login",role);save();render();if(hhToken())hhSyncPull().then(()=>render())};
 $("#registerForm").onsubmit=async e=>{e.preventDefault();const msg=$("#regMsg");
 const name=$("#rgName").value.trim(),email=$("#rgEmail").value.trim().toLowerCase(),pw=$("#rgPass").value;
 if(!pwOk(pw)){msg.className="msg err";msg.textContent="Password needs 12+ characters, uppercase, lowercase, a number, and a special character.";return}
@@ -1853,11 +1865,17 @@ let invite=null;
 if(role==="owner"){if(db.users.some(u=>u.role==="owner")){msg.className="msg err";msg.textContent="The owner account already exists. Log in as owner.";return}}
 else{const c=$("#rgInvite").value.trim().toUpperCase();
 invite=db.invites.find(v=>v.code===c&&v.role===role&&!v.used&&(!v.expiresAt||v.expiresAt>new Date().toISOString())&&(!v.contact||String(v.contact).toLowerCase()===email));
-if(!invite){audit("invite_rejected",role);save();msg.className="msg err";msg.textContent="That invite code is not valid, has expired, or was issued to a different email for "+role+" registration.";return}}
+if(!invite){try{const rawCode=$("#rgInvite").value.trim();
+await hhApi("/auth/register",{method:"POST",body:JSON.stringify({email,password:pw,name,inviteCode:rawCode})});
+const d=await hhApi("/auth/login",{method:"POST",body:JSON.stringify({email,password:pw})});
+sessionStorage.setItem("hh_api_token",d.token);
+const nu={id:d.user.id,email:d.user.email,role:d.user.role,name:d.user.name,title:d.user.title,workerType:d.user.workerType,hireDate:d.user.hireDate,api:true,profile:blankProfile()};
+db.users.push(nu);startSession(nu);save();render();hhSyncPull().then(()=>render());return}catch(e){}
+audit("invite_rejected",role);save();msg.className="msg err";msg.textContent="That invite code is not valid, has expired, or was issued to a different email for "+role+" registration.";return}}
 const u={id:uid(),role,name,email,title:role==="employee"?$("#rgTitle2").value:"",profile:blankProfile()};await setPassword(u,pw);
 if(role==="employee"&&invite&&invite.workerType)u.profile.pay.workerType=normWorkerType(invite.workerType);
 db.users.push(u);if(invite)invite.used=true;startSession(u);save();render()};
-$("#logoutBtn").onclick=()=>{endSession("manual");render()};
+$("#logoutBtn").onclick=()=>{if(hhToken()){hhApi("/auth/logout",{method:"POST",body:"{}"}).catch(()=>{});try{sessionStorage.removeItem("hh_api_token")}catch(e){}}endSession("manual");render()};
 function render(){if(sessionExpired())endSession("timeout");mergePayStubsOutbox();mergeTaxDocsOutbox();const u=me();
 $("#authCard").hidden=!!u;$("#app").hidden=!u;
 if(!u){$("#loginForm").hidden=false;$("#registerForm").hidden=true;$("#setupForm").hidden=true;$("#ownerSetupForm").hidden=true;$("#resetForm").hidden=true;setRole(role);return}
@@ -1869,6 +1887,101 @@ if(u.role==="employee")renderEmployee(u);
 if(u.role==="facility")renderFacility(u);
 if(u.role==="owner")renderOwner(u);
 window.scrollTo({top:0,behavior:"smooth"})}
+
+/* ---- Cross-device sync via Healing Hands API (token in sessionStorage) ----
+   Local data stays as offline cache; when logged in through the API,
+   profile/documents/training+certificates/pay forms/stubs/tax docs/
+   verifications/shifts/settings sync to the backend and back. */
+let hhSyncing=false,hhPushTimer=null;
+function hhToken(){try{return sessionStorage.getItem("hh_api_token")}catch(e){return null}}
+function hhStripBig(o){if(Array.isArray(o))return o.map(hhStripBig);
+  if(o&&typeof o==="object"){const r={};for(const[k,v]of Object.entries(o)){
+    if(/pdf|dataurl|filedata|signature/i.test(k)&&typeof v==="string"&&v.length>500)continue;
+    r[k]=hhStripBig(v)}return r}
+  return typeof o==="string"&&o.length>4000?o.slice(0,4000):o}
+function hhLocalUserFor(employeeId,employees){const u=me();if(u&&u.id===employeeId)return u;
+  const emp=(employees||[]).find(e=>e.id===employeeId);
+  return emp?db.users.find(x=>(x.email||"").toLowerCase()===(emp.email||"").toLowerCase()):null}
+async function hhSyncPull(){if(!hhToken()||hhSyncing)return;hhSyncing=true;
+  try{const d=await hhApi("/sync");const u=me();if(!u)return;
+    if(d.profile&&Object.keys(d.profile).length&&u.role!=="facility"){
+      u.profile={...blankProfile(),...(u.profile||{}),...d.profile,
+        pay:{...((u.profile||{}).pay||{}),...(d.profile.pay||{})}}}
+    const C=d.collections||{};
+    (C.training||[]).forEach(it=>{const t=hhLocalUserFor(it.employeeId,d.employees);if(!t)return;
+      t.profile=t.profile||blankProfile();const cid=String(it.clientId||"");
+      const val={passed:!!it.passed,score:it.score,date:it.date||it.completedAt||"",attempts:it.attempts||0,certificate:it.certificate||null};
+      if(cid.startsWith("training:"))t.profile.training[cid.slice(9)]=val;
+      else if(cid.startsWith("skillLibrary:"))t.profile.skillLibrary[cid.slice(13)]=val;
+      else if(cid.startsWith("skills:"))t.profile.skills[cid.slice(7)]=it.passed?true:val});
+    (C.documents||[]).forEach(it=>{const t=hhLocalUserFor(it.employeeId,d.employees);if(!t)return;
+      t.profile=t.profile||blankProfile();const cid=String(it.clientId||"");
+      const{clientId,employeeId,id,status,createdAt,updatedAt,...rest}=it;
+      if(cid.startsWith("docs:"))t.profile.docs[cid.slice(5)]=rest;
+      else if(cid.startsWith("identity:"))t.profile.identityDocs[cid.slice(9)]=rest;
+      else if(cid.startsWith("license:")){t.profile.licenses=t.profile.licenses||[];
+        const i=t.profile.licenses.findIndex(l=>String(l.type||l.name||"")===String(rest.type||rest.name||""));
+        if(i>=0)t.profile.licenses[i]=rest;else t.profile.licenses.push(rest)}});
+    if(C["pay-stubs"])mergePayStubs(C["pay-stubs"]);
+    if(C["tax-docs"])mergeTaxDocs(C["tax-docs"]);
+    (C.verifications||[]).forEach(it=>{const t=hhLocalUserFor(it.employeeId,d.employees);if(!t)return;
+      t.profile=t.profile||blankProfile();ensurePayStubs(t);
+      const list=t.profile.pay.verificationRequests=t.profile.pay.verificationRequests||[];
+      const i=list.findIndex(x=>String(x.id||x.clientId)===String(it.clientId||it.id));
+      const val={...it,id:it.clientId||it.id};if(i>=0)list[i]={...list[i],...val};else list.push(val)});
+    (d.shifts||[]).forEach(sh=>{const cid=sh.clientId||sh.id;
+      const i=db.shifts.findIndex(x=>String(x.id)===String(cid));
+      const val={...sh,id:cid,acceptedBy:sh.assignedTo||sh.acceptedBy||null};
+      if(i>=0)db.shifts[i]={...db.shifts[i],...val};else db.shifts.push(val)});
+    try{const st=await hhApi("/settings");const v=st.settings||{};
+      if(v.name)localStorage.setItem("hh_employer_name",v.name);
+      if(v.address)localStorage.setItem("hh_employer_address",v.address);
+      if(v.ein)localStorage.setItem("hh_employer_ein",v.ein)}catch(e){}
+    save();
+  }catch(e){/* offline / backend not deployed yet: local cache keeps working */}
+  finally{hhSyncing=false}}
+async function hhSyncPush(){if(!hhToken()||hhSyncing)return;const u=me();if(!u||u.role==="facility")return;
+  hhSyncing=true;
+  try{const prof=u.profile||blankProfile();const collections={documents:[],training:[],"pay-forms":[],verifications:[]};
+    Object.entries(prof.training||{}).forEach(([k,v])=>collections.training.push(
+      {clientId:"training:"+k,kind:"module",module:k,...hhStripBig(v||{})}));
+    Object.entries(prof.skillLibrary||{}).forEach(([k,v])=>collections.training.push(
+      {clientId:"skillLibrary:"+k,kind:"skill",module:k,...hhStripBig(v||{})}));
+    Object.entries(prof.skills||{}).forEach(([k,v])=>collections.training.push(
+      {clientId:"skills:"+k,kind:"skill-check",module:k,passed:v===true||!!(v&&v.passed),...(v&&typeof v==="object"?hhStripBig(v):{})}));
+    Object.entries(prof.docs||{}).forEach(([k,v])=>collections.documents.push(
+      {clientId:"docs:"+k,category:k,...hhStripBig(v||{})}));
+    Object.entries(prof.identityDocs||{}).forEach(([k,v])=>collections.documents.push(
+      {clientId:"identity:"+k,category:k,...hhStripBig(v&&typeof v==="object"?v:{value:v})}));
+    (prof.licenses||[]).forEach((v,i)=>collections.documents.push(
+      {clientId:"license:"+((v&&v.type)||i),...hhStripBig(v||{})}));
+    ((prof.pay||{}).signedForms||[]).forEach((v,i)=>collections["pay-forms"].push(
+      {clientId:"form:"+((v&&v.id)||i),...hhStripBig(v||{})}));
+    ["directDeposit","w4","stateWithholding","w9"].forEach(k=>{const v=(prof.pay||{})[k];
+      if(v&&Object.keys(v).length)collections["pay-forms"].push({clientId:"pay:"+k,type:k,...hhStripBig(v)})});
+    ((prof.pay||{}).verificationRequests||[]).forEach((v,i)=>collections.verifications.push(
+      {clientId:String((v&&v.id)||("ver-"+i)),...hhStripBig(v||{}),status:(v&&v.status)||"pending"}));
+    const body={profile:hhStripBig(prof),collections};
+    if(u.role==="owner"){
+      body.shifts=(db.shifts||[]).map(sh=>({clientId:String(sh.id),...hhStripBig(sh)}));
+      try{const emps=(await hhApi("/employees")).employees||[];
+        const byEmail={};emps.forEach(e=>byEmail[(e.email||"").toLowerCase()]=e.id);
+        collections["pay-stubs"]=[];collections["tax-docs"]=[];
+        db.users.filter(x=>x.role==="employee").forEach(x=>{const eid=byEmail[(x.email||"").toLowerCase()];if(!eid)return;
+          (((x.profile||{}).pay||{}).payStubs||[]).forEach(st=>collections["pay-stubs"].push(
+            {clientId:String(st.id),employeeId:eid,...hhStripBig(st)}));
+          (((x.profile||{}).pay||{}).taxDocs||[]).forEach(td=>collections["tax-docs"].push(
+            {clientId:String(td.id),employeeId:eid,...hhStripBig(td)}))});
+      }catch(e){}
+      try{await hhApi("/settings",{method:"PUT",body:JSON.stringify(employerSettings())})}catch(e){}
+    }
+    await hhApi("/sync/push",{method:"POST",body:JSON.stringify(body)});
+  }catch(e){/* retry on next save */}
+  finally{hhSyncing=false}}
+const hhOrigSave=save;
+save=function(){hhOrigSave();if(hhToken()&&!hhSyncing){clearTimeout(hhPushTimer);
+  hhPushTimer=setTimeout(()=>hhSyncPush(),1500)}};
 setRole("employee");render();
+if(hhToken()&&me())hhSyncPull().then(()=>render());
 </script>
 </body></html>

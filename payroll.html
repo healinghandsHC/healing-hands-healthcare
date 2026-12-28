@@ -327,7 +327,7 @@ body:not(.locked) .auth-screen{display:none}
       <div class="actions"><button type="button" class="btn" id="addEmp">Add person</button>
       <label class="btn ghost" style="display:inline-flex;align-items:center;margin:0">Import pay forms
         <input id="importPayForms" type="file" accept="application/json,.json" style="display:none"></label></div>
-      <p class="hint"><b>Pay forms transfer automatically:</b> when an employee fills out and e-signs forms in their Shift Pickup Pay tab (same site, same browser), the forms merge into payroll here on load — no file needed. <b>Import pay forms</b> below is the backup: in Shift Pickup Owner tools, tap <b>Export pay forms</b>, then choose that JSON file here. Each person is matched to payroll by email first, then by name; anyone new is added. Their direct-deposit (masked, last 4 only), W-4 / state withholding, and W-9 details merge into their record below. Full bank and TIN numbers are never in the file, so enter/verify those securely before paying. <b>Please note:</b> Shift Pickup saves forms in the browser/device where they were submitted (localStorage, no shared backend yet), so the export only carries employees saved in that browser.</p>
+      <p class="hint"><b>Pay forms transfer automatically:</b> when an employee fills out and e-signs forms in their Shift Pickup Pay tab (same site, same browser), the forms merge into payroll here on load — no file needed. <b>Import pay forms</b> below is the backup: in Shift Pickup Owner tools, tap <b>Export pay forms</b>, then choose that JSON file here. Each person is matched to payroll by email first, then by name; anyone new is added. Their direct-deposit (masked, last 4 only), W-4 / state withholding, and W-9 details merge into their record below. Full bank and TIN numbers are never in the file, so enter/verify those securely before paying. <b>Please note:</b> Shift Pickup forms sync through the secure Healing Hands backend when employees log in through it; this export is a backup of employees saved in that browser.</p>
       <p class="toast" id="importPayToast" role="status" aria-live="polite"></p>
     </section>
 
@@ -713,9 +713,11 @@ function save(){
     var iv=crypto.getRandomValues(new Uint8Array(12));
     var cipher=await crypto.subtle.encrypt({name:"AES-GCM",iv:iv},key,
       new TextEncoder().encode(snapshot));
-    localStorage.setItem(KEY,JSON.stringify({v:3,encrypted:true,
-      iv:bytesToHex(iv),data:bytesToBase64(new Uint8Array(cipher))}));
+    var envelope={v:3,encrypted:true,
+      iv:bytesToHex(iv),data:bytesToBase64(new Uint8Array(cipher))};
+    localStorage.setItem(KEY,JSON.stringify(envelope));
     if(seq===saveSeq)badge(true);
+    hhPayrollPush(envelope);
   }).catch(function(){badge(false)})}
 function is1099(x){return !!x&&x.workerType==="1099"}
 function typeBadge(x){return is1099(x)?'<span class="type-badge c1099">1099 contractor</span>':
@@ -2207,7 +2209,55 @@ async function tryShiftPickupSSO(){
     $("signedInAs").textContent="Signed in as owner ("+username+") via Shift Pickup — no second login";
   }catch(e){renderAuthMode()}
 }
+
+/* ---- Cross-device payroll sync (owner-only, encrypted blob only) ----
+   The AES-GCM envelope + login metadata sync through the Healing Hands
+   API using the Shift Pickup owner token (same origin sessionStorage).
+   The server never sees plain payroll. */
+var HH_API="https://healing-hands-api.healinghandstogether.workers.dev";
+var hhPayrollVersion=null,hhPayrollTimer=null;
+function hhToken(){try{return sessionStorage.getItem("hh_api_token")}catch(e){return null}}
+function hhPayrollPush(envelope){
+  if(!hhToken())return;
+  clearTimeout(hhPayrollTimer);
+  hhPayrollTimer=setTimeout(function(){
+    var body={blob:envelope,auth:getAuth()};
+    if(hhPayrollVersion!==null)body.baseVersion=hhPayrollVersion;
+    fetch(HH_API+"/payroll-state",{method:"PUT",
+      headers:{"Content-Type":"application/json",Authorization:"Bearer "+hhToken()},
+      body:JSON.stringify(body)})
+      .then(function(r){return r.json().then(function(d){
+        if(r.ok)hhPayrollVersion=d.version;
+        else if(r.status===409)hhPayrollVersion=null; /* changed elsewhere; next pull reconciles */
+      })})
+      .catch(function(){});
+  },1200);
+}
+function hhPayrollPull(){
+  if(!hhToken())return;
+  fetch(HH_API+"/payroll-state",{headers:{Authorization:"Bearer "+hhToken()}})
+    .then(function(r){return r.ok?r.json():null})
+    .then(function(d){
+      if(!d||!d.blob)return;
+      hhPayrollVersion=d.version;
+      var local=null;try{local=localStorage.getItem(KEY)}catch(e){}
+      var incoming=JSON.stringify(d.blob);
+      if(local===incoming)return;
+      /* Only adopt the server copy before unlock (locked screen), so an
+         open payroll session is never overwritten mid-edit. */
+      if(!document.body.classList.contains("locked"))return;
+      try{
+        if(d.auth)localStorage.setItem(AUTH_KEY,JSON.stringify(d.auth));
+        localStorage.setItem(KEY,incoming);
+        if(!sessionStorage.getItem("hh_payroll_pulled")){
+          sessionStorage.setItem("hh_payroll_pulled","1");
+          window.location.reload();
+        }
+      }catch(e){}
+    }).catch(function(){});
+}
 tryShiftPickupSSO();
+hhPayrollPull();
 
 })();
 </script>
