@@ -218,7 +218,7 @@ return{complete,path,missing,passportDone,licenseDone,docs:d}}
 const SKILLS={"Registered Nurse (RN)":["Medication administration","IV therapy","Patient assessment","Wound care","Behavioral health / de-escalation","Telemetry / EKG","Documentation (EHR)","Infection control"],"Certified Nursing Assistant (CNA)":["ADL assistance","Vital signs","Safe transfers / lifts","Behavioral health support","Infection control","Documentation","Fall prevention","Nutrition / feeding assistance"],"Respiratory Therapist":["Ventilator management","Oxygen therapy","ABG interpretation","Airway suctioning","Nebulizer treatments","CPR / airway assist","Pulmonary assessment","Documentation (EHR)"],"Physical Therapist":["Gait training","Therapeutic exercise","Manual therapy","Patient assessment","Fall prevention","Modalities","Documentation (EHR)","Discharge planning"]};
 const STATES=["AL","AK","AZ","AR","CA","CO","CT","DE","DC","FL","GA","HI","ID","IL","IN","IA","KS","KY","LA","ME","MD","MA","MI","MN","MS","MO","MT","NE","NV","NH","NJ","NM","NY","NC","ND","OH","OK","OR","PA","RI","SC","SD","TN","TX","UT","VT","VA","WA","WV","WI","WY"];
 function openModal(html){$("#modalBody").innerHTML=html;$("#modal").hidden=false}
-function closeModal(){if(window.speechSynthesis)speechSynthesis.cancel();$("#modal").hidden=true;$("#modalBody").innerHTML=""}
+function closeModal(){if(typeof stopReadAloud==="function")stopReadAloud();else if(window.speechSynthesis)speechSynthesis.cancel();$("#modal").hidden=true;$("#modalBody").innerHTML=""}
 window.closeModal=closeModal;
 $("#modal").addEventListener("click",e=>{if(e.target.id==="modal")closeModal()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#modal").hidden)closeModal()});
@@ -474,12 +474,40 @@ m[3].forEach((k,n)=>pages.push({title:"Key point "+(n+1)+" of "+m[3].length,body
 pages.push({title:"Lesson complete",body:"You have finished the "+m[0]+" lesson. When you are ready, take the 10-question test. You need 80% (8 of 10) to pass, and you have 3 attempts before lockout."});
 return pages}
 let lessonState=null;
-function stopReadAloud(){if(window.speechSynthesis)speechSynthesis.cancel()}
+let cachedVoices=[];
+function refreshVoices(){if(window.speechSynthesis)cachedVoices=speechSynthesis.getVoices()||[];return cachedVoices}
+if(window.speechSynthesis){refreshVoices();if(typeof speechSynthesis.addEventListener==="function")speechSynthesis.addEventListener("voiceschanged",refreshVoices);else speechSynthesis.onvoiceschanged=refreshVoices}
+function pickReadAloudVoice(){
+const voices=cachedVoices.length?cachedVoices:refreshVoices();
+if(!voices.length)return null;
+const maleNames=["daniel","david","mark","guy","christopher","eric","ryan","brian","alex","fred","george","arthur","james","thomas","oliver"];
+const femaleNames=["zira","samantha","karen","moira","fiona","victoria","allison","ava","susan","catherine","joanna","salli","kendra","kimberly","amy","emma","jenny","aria","michelle","ana","elizabeth","female"];
+function score(v){
+const name=(v.name||"").toLowerCase(),lang=(v.lang||"").toLowerCase().replace("_","-");
+let n=0;
+if(lang==="en-us")n+=60;else if(lang.startsWith("en-"))n+=35;else if(lang==="en")n+=25;else return -1000;
+if(name.includes("google us english"))n+=120;
+if(name.includes("microsoft")&&name.includes("natural"))n+=110;
+if(name.includes("natural")||name.includes("neural"))n+=55;
+if(name.includes("daniel"))n+=90;
+if(maleNames.some(m=>new RegExp("\\b"+m+"\\b").test(name)))n+=45;
+if(name.includes("male"))n+=35;
+if(femaleNames.some(f=>name.includes(f)))n-=45;
+if(v.default)n+=5;
+return n}
+return voices.map(v=>({v,s:score(v)})).filter(x=>x.s>-1000).sort((a,b)=>b.s-a.s)[0]?.v||null}
+function stopReadAloud(){if(!window.speechSynthesis)return;try{if(speechSynthesis.paused)speechSynthesis.resume()}catch(e){}speechSynthesis.cancel()}
 window.stopReadAloud=stopReadAloud;
 window.readLessonAloud=function(){if(!lessonState)return;
 if(!window.speechSynthesis){const el=document.getElementById("lessonMsg");if(el)el.textContent="Read aloud is not available in this browser.";return}
 stopReadAloud();const page=lessonState.pages[lessonState.page];
-const u=new SpeechSynthesisUtterance(page.title+". "+page.body);u.rate=0.95;speechSynthesis.speak(u)};
+const u=new SpeechSynthesisUtterance(page.title+". "+page.body);
+const voice=pickReadAloudVoice();
+if(voice){u.voice=voice;u.lang=voice.lang||"en-US"}else u.lang="en-US";
+u.rate=0.95;u.pitch=0.95;u.volume=1;
+const el=document.getElementById("lessonMsg");if(el)el.textContent=voice?("Reading aloud with "+voice.name+"."):"Reading aloud.";
+u.onend=u.onerror=function(){const m=document.getElementById("lessonMsg");if(m&&m.textContent.startsWith("Reading aloud"))m.textContent=""};
+speechSynthesis.speak(u)};
 function renderLesson(){if(!lessonState)return;
 const i=lessonState.i,m=MODULES[i],page=lessonState.pages[lessonState.page];
 const total=lessonState.pages.length,current=lessonState.page+1,last=lessonState.page===total-1;
