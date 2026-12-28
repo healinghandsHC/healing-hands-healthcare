@@ -170,15 +170,33 @@ const MODULES=[
 const DOCS=["BLS","ACLS","PALS","CPI","TB test","Physical exam","Immunization records","Influenza (flu)","Tdap","Hepatitis A","Hepatitis B","HPV","MMR","Varicella (chickenpox)","COVID-19","Vaccinia (monkeypox)","Other certification"];
 const REQUIRED_DOCS=["BLS","ACLS","PALS","CPI","TB test","Physical exam","Influenza (flu)","Tdap","Hepatitis B","MMR","Varicella (chickenpox)"];
 const OPTIONAL_DOCS=["Hepatitis A","HPV","COVID-19","Vaccinia (monkeypox)","Other certification"];
+const YEARLY_DOCS={"TB test":"TB test date","Physical exam":"Physical exam date","Influenza (flu)":"Flu vaccination date"};
+function todayISO(){return new Date().toISOString().slice(0,10)}
+function addOneYear(d){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d||""));if(!m)return "";
+const y=+m[1]+1,mo=+m[2];let day=+m[3];const last=new Date(Date.UTC(y,mo,0)).getUTCDate();if(day>last)day=last;
+return y+"-"+String(mo).padStart(2,"0")+"-"+String(day).padStart(2,"0")}
+function docExpiry(doc,f){if(!f)return "";if(f.expiry)return f.expiry;
+if(YEARLY_DOCS[doc]&&f.date)return addOneYear(f.date);return ""}
+function docExpired(doc,f){const e=docExpiry(doc,f);return !!(e&&e<todayISO())}
+function docValid(doc,f){if(!f)return false;if(YEARLY_DOCS[doc]&&!docExpiry(doc,f))return false;
+return !docExpired(doc,f)}
+function daysUntil(d){const t=Date.parse(todayISO()+"T00:00:00Z"),x=Date.parse(String(d||"")+"T00:00:00Z");
+if(isNaN(t)||isNaN(x))return null;return Math.round((x-t)/86400000)}
+function yearlyReminder(doc,f){if(!YEARLY_DOCS[doc]||!docValid(doc,f))return "";
+const e=docExpiry(doc,f),days=daysUntil(e);if(days===null||days>90)return "";
+const bucket=days<=30?30:days<=60?60:90;
+return "Reminder ("+bucket+" days): renew your "+doc+" — it expires "+e+" ("+days+" day"+(days===1?"":"s")+" left). Physicals, TB tests, and flu shots must be updated yearly; reminders go out 90, 60, and 30 days before expiration."}
 const IMMUNIZATION_RULES=[["MMR",/\bmmr\b|measles|mumps|rubella/],["Hepatitis B",/hep\s*b|hepatitis\s*b/],["Varicella (chickenpox)",/varicella|chicken\s*pox/],["Influenza (flu)",/influenza|\bflu\b/],["Tdap",/tdap/],["COVID-19",/covid|sars[- ]?cov/],["TB test",/\btb\b|t[- ]?spot|quantiferon|tuberculosis/],["Hepatitis A",/hep\s*a|hepatitis\s*a/],["HPV",/\bhpv\b|papilloma/],["Vaccinia (monkeypox)",/vaccinia|monkey\s*pox|\bmpox\b/],["Physical exam",/physical/]];
 function categorizeImmunizationFile(name){const n=String(name||"").toLowerCase().replace(/[-_]+/g," ");
 for(const [cat,re] of IMMUNIZATION_RULES){if(re.test(n))return cat}return null}
-function applyImmunizationFiles(u,files){u.profile=u.profile||blankProfile();const p=u.profile;
+function applyImmunizationFiles(u,files,recordDate){u.profile=u.profile||blankProfile();const p=u.profile;
 p.docs=p.docs||{};p.extraImmunizations=p.extraImmunizations||[];
 const today=new Date().toLocaleDateString();const results=[];
 Array.from(files||[]).forEach(f=>{const name=typeof f==="string"?f:f.name;const cat=categorizeImmunizationFile(name);
-if(cat){const prev=p.docs[cat]||{};p.docs[cat]={name,uploaded:today,expiry:prev.expiry||""};
-results.push({file:name,category:cat})}
+if(cat&&YEARLY_DOCS[cat]&&!recordDate){results.push({file:name,category:cat+" — date needed: upload it on its own record with the "+YEARLY_DOCS[cat].toLowerCase()+" so the yearly expiration can be set"})}
+else if(cat){const prev=p.docs[cat]||{};
+p.docs[cat]=YEARLY_DOCS[cat]?{name,uploaded:today,date:recordDate,expiry:addOneYear(recordDate)}:{name,uploaded:today,expiry:prev.expiry||""};
+results.push({file:name,category:cat+(YEARLY_DOCS[cat]?" — expires "+addOneYear(recordDate):"")})}
 else{if(!p.extraImmunizations.some(x=>x.name===name))
 p.extraImmunizations.push({name,uploaded:today,category:"Extra immunization record"});
 results.push({file:name,category:"Extra immunization record"})}});
@@ -207,7 +225,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#modal").hidden
 function profilePct(u){const p=u.profile||blankProfile();let done=0,total=0;
 ["dob","ssnLast4","phone","address","city","state","zip"].forEach(k=>{total++;if(p[k])done++});
 total++;if(p.licenses.length)done++;
-REQUIRED_DOCS.forEach(d=>{total++;if(p.docs[d])done++});
+REQUIRED_DOCS.forEach(d=>{total++;if(docValid(d,p.docs[d]))done++});
 total++;if(idStatus(u).complete)done++;
 MODULES.forEach((m,i)=>{total++;if(p.training[i]&&p.training[i].passed)done++});
 (SKILLS[u.title]||[]).forEach(s=>{total++;if(p.skills[s])done++});
@@ -257,6 +275,8 @@ p.docs[doc]={name:"On file",uploaded:"on record",expiry};changed=true}});
 ["Varicella (chickenpox)","On file — titer positive, immune, 2020-11-02"]]
 .forEach(([doc,name])=>{if(!p.docs[doc]||p.docs[doc].name==="On file"){
 p.docs[doc]={name,uploaded:"on record",expiry:""};changed=true}});
+[["TB test","2026-04-08"],["Influenza (flu)","2026-10-12"]].forEach(([doc,date])=>{
+const f=p.docs[doc];if(f&&!f.expiry){f.date=f.date||date;f.expiry=addOneYear(f.date);changed=true}});
 if(!p.identityDocs.passportCard&&!p.identityDocs.passport){
 p.identityDocs.passportCard={name:"Passport card on file",uploaded:"on record",expiry:"2035-05-21"};
 p.idPath="passport";changed=true}
@@ -304,7 +324,7 @@ return `<section class="card"><h2>Identity documents (I-9)</h2>
 <div class="grid">${wrapA}${wrapB}</div></section>`}
 function renderEmployee(u){seedDerrick(u);u.profile=u.profile||blankProfile();const p=u.profile,pct=profilePct(u);
 const passed=MODULES.filter((m,i)=>p.training[i]&&p.training[i].passed).length;
-const docsOn=REQUIRED_DOCS.filter(d=>p.docs[d]).length;
+const docsOn=REQUIRED_DOCS.filter(d=>docValid(d,p.docs[d])).length;
 $("#employeeApp").innerHTML=`
 <section class="card"><h2>What's on file for you</h2>
 <p class="hint">Welcome, ${esc(u.name)} · ${esc(u.title)}</p>
@@ -348,11 +368,14 @@ $("#employeeApp").innerHTML=`
 <div class="row"><button class="btn primary" type="submit">Add license</button></div></form></section>
 
 <section class="card"><h2>Documents &amp; credentialing uploads</h2>
-<p class="hint">Required records below count toward your profile. Tap Upload on a record — the pop-up is already labeled for that record. Expiring records need an expiration date.</p>
-<div class="grid">${REQUIRED_DOCS.map(d=>{const f=p.docs[d];return `<div class="item"><h3>${esc(d)}</h3>
-${f?`<p class="hint">${esc(f.name)}<br>Uploaded ${esc(f.uploaded)}${f.expiry?"<br>Expires "+esc(f.expiry):""}</p><span class="pill">On file ✓</span>`
+<p class="hint">Required records below count toward your profile. Tap Upload on a record — the pop-up is already labeled for that record. Expiring records need an expiration date. <b>Physical exam, TB test, and flu shot must be updated yearly</b> — they expire 12 months from the exam/test/vaccination date, and reminders go out 90, 60, and 30 days before expiration. An expired yearly record drops your profile below 100% and pauses shift pickup until you upload a current one.</p>
+<div class="grid">${REQUIRED_DOCS.map(d=>{const f=p.docs[d];const exp=docExpiry(d,f);const valid=docValid(d,f);const rem=yearlyReminder(d,f);
+return `<div class="item"><h3>${esc(d)}${YEARLY_DOCS[d]?" — yearly":""}</h3>
+${f?`<p class="hint">${esc(f.name)}<br>Uploaded ${esc(f.uploaded)}${f.date?"<br>"+esc(YEARLY_DOCS[d]||"Record date")+": "+esc(f.date):""}${exp?"<br>Expires "+esc(exp):""}${YEARLY_DOCS[d]?"<br>Must be updated yearly.":""}</p>
+${valid?'<span class="pill">On file ✓</span>':docExpired(d,f)?'<span class="pill bad">Expired — update yearly</span>':'<span class="pill warn">Date needed — update yearly</span>'}
+${rem?`<p class="hint"><b>${esc(rem)}</b></p>`:""}`
 :'<p class="hint">Not on file</p><span class="pill warn">Missing</span>'}
-<div class="row"><button class="btn ${f?"ghost":"primary"} small" onclick="uploadDoc('${esc(d)}')">${f?"Replace":"Upload"} ${esc(d)}</button></div></div>`}).join("")}</div>
+<div class="row"><button class="btn ${valid?"ghost":"primary"} small" onclick="uploadDoc('${esc(d)}')">${f?"Replace":"Upload"} ${esc(d)}</button></div></div>`}).join("")}</div>
 <h3 style="margin-top:22px">Immunization records</h3>
 <p class="hint">Upload all of your immunization files at once. Each file is automatically categorized — for now, auto-categorized from the file name — and filed under the matching record above (for example, a chickenpox file goes to Varicella). Extra immunizations are added below only when you upload them; they are optional and never count against your profile.</p>
 <div class="row"><button class="btn primary" onclick="uploadImmunizationRecord()">Upload immunization record</button></div>
@@ -392,27 +415,38 @@ p.licenses.push(d);save();render()};
 $("#skillForm").onsubmit=e=>{e.preventDefault();p.skills=Object.fromEntries(new FormData(e.target));save();render()};
 }
 window.delLicense=i=>{me().profile.licenses.splice(i,1);save();render()};
-window.uploadDoc=function(doc){openModal(`<h2>Upload ${esc(doc)}</h2>
-<p class="hint">PDF or photo of your ${esc(doc)} record. Expiring records must show an expiration date.</p>
+window.uploadDoc=function(doc){const yearly=YEARLY_DOCS[doc];
+openModal(`<h2>Upload ${esc(doc)}</h2>
+<p class="hint">PDF or photo of your ${esc(doc)} record.${yearly?" <b>"+esc(doc)+" must be updated yearly</b> — enter the "+esc(yearly.toLowerCase())+" and the expiration date is set automatically to 12 months later. Reminders go out 90, 60, and 30 days before it expires.":" Expiring records must show an expiration date."}</p>
 <form id="upForm"><label>${esc(doc)} file</label><input type="file" id="upFile" accept=".pdf,image/*" required>
-<label>Expiration date (if this record expires)</label><input type="date" id="upExp">
+${yearly?`<label>${esc(yearly)} (required)</label><input type="date" id="upDate" required max="${todayISO()}">
+<p class="hint" id="upExpPreview">Expires 12 months after that date.</p>`
+:`<label>Expiration date (if this record expires)</label><input type="date" id="upExp">`}
 <div class="row"><button class="btn primary" type="submit">Upload ${esc(doc)}</button>
 <button class="btn ghost" type="button" onclick="closeModal()">Cancel</button></div>
 <p class="msg" id="upMsg"></p></form>`);
+if(yearly)$("#upDate").onchange=e=>{const v=e.target.value;
+$("#upExpPreview").textContent=v?"Expires "+addOneYear(v)+" (12 months after "+v+").":"Expires 12 months after that date."};
 $("#upForm").onsubmit=e=>{e.preventDefault();const f=$("#upFile").files[0];if(!f)return;
-me().profile.docs[doc]={name:f.name,uploaded:new Date().toLocaleDateString(),expiry:$("#upExp").value};
+if(yearly){const date=$("#upDate").value;
+if(!date){$("#upMsg").className="msg err";$("#upMsg").textContent=yearly+" is required — "+doc+" expires yearly.";return}
+if(date>todayISO()){$("#upMsg").className="msg err";$("#upMsg").textContent=yearly+" cannot be in the future.";return}
+me().profile.docs[doc]={name:f.name,uploaded:new Date().toLocaleDateString(),date,expiry:addOneYear(date)}}
+else me().profile.docs[doc]={name:f.name,uploaded:new Date().toLocaleDateString(),expiry:$("#upExp").value};
 save();closeModal();render()}};
 window.uploadImmunizationRecord=function(){openModal(`<h2>Upload immunization record</h2>
 <p class="hint">Choose one or more immunization files. Each file is automatically categorized — for now, auto-categorized from the file name — and filed under the matching record. Anything extra is added as an extra immunization record.</p>
 <form id="immForm"><label>Immunization files</label><input type="file" id="immFiles" accept=".pdf,image/*" multiple required>
+<label>Date of TB test / physical exam / flu shot (required for those yearly records)</label><input type="date" id="immDate" max="${todayISO()}">
+<p class="hint">TB test, physical exam, and flu shot expire yearly — 12 months from that date. If a yearly file has no date, it is not filed until you upload it on its own record with the date.</p>
 <div class="row"><button class="btn primary" type="submit">Upload immunization record</button>
 <button class="btn ghost" type="button" onclick="closeModal()">Cancel</button></div>
 <p class="msg" id="immMsg"></p></form>`);
 $("#immForm").onsubmit=e=>{e.preventDefault();const files=$("#immFiles").files;
-if(!files||!files.length)return;const results=applyImmunizationFiles(me(),files);save();
+if(!files||!files.length)return;const results=applyImmunizationFiles(me(),files,$("#immDate").value);save();
 openModal(`<h2>Immunization records filed</h2>
 <p class="hint">Auto-categorized from the file name for now:</p>
-${results.map(r=>`<p class="hint"><b>${esc(r.file)}</b> → ${esc(r.category)} · On file ✓</p>`).join("")}
+${results.map(r=>`<p class="hint"><b>${esc(r.file)}</b> → ${esc(r.category)}${/date needed/.test(r.category)?"":" · On file ✓"}</p>`).join("")}
 <div class="row"><button class="btn primary" onclick="closeModal();render()">Done</button></div>`)}};
 window.setIdPath=function(path){const u=me();u.profile=u.profile||blankProfile();
 u.profile.idPath=path;u.profile.identityDocs=u.profile.identityDocs||{};save();render()};
@@ -550,7 +584,8 @@ ${db.invites.length?db.invites.map(v=>`<div class="item"><h3>${esc(v.name||v.rol
 <section class="card"><h2>Employees (${emps.length})</h2><div class="grid">
 ${emps.length?emps.map(e=>{e.profile=e.profile||blankProfile();const locked=MODULES.map((m,i)=>e.profile.training[i]&&e.profile.training[i].locked?i:-1).filter(i=>i>=0);
 const ids=idStatus(e);
-return `<div class="item"><h3>${esc(e.name)}</h3><p class="hint">${esc(e.title)} · ${esc(e.email)}<br>Profile ${profilePct(e)}% · ${e.profile.licenses.length} license(s)<br>Identity documents (I-9): ${ids.complete?"Complete ✓ — "+esc(ids.path):"Incomplete — still needed: "+esc(ids.missing.join(", "))}</p>
+const expiredYearly=Object.keys(YEARLY_DOCS).filter(d=>docExpired(d,e.profile.docs[d]));
+return `<div class="item"><h3>${esc(e.name)}</h3><p class="hint">${esc(e.title)} · ${esc(e.email)}<br>Profile ${profilePct(e)}% · ${e.profile.licenses.length} license(s)${expiredYearly.length?"<br>Expired — update yearly: "+esc(expiredYearly.join(", ")):""}<br>Identity documents (I-9): ${ids.complete?"Complete ✓ — "+esc(ids.path):"Incomplete — still needed: "+esc(ids.missing.join(", "))}</p>
 <span class="pill ${ids.complete?"":"warn"}">ID documents ${ids.complete?"complete ✓":"incomplete"}</span>
 ${locked.map(i=>`<div class="row"><span class="pill bad">${esc(MODULES[i][0])} locked</span><button class="btn ghost small" onclick="ownerUnlock('${e.id}',${i})">Unlock</button></div>`).join("")}</div>`}).join(""):'<p class="hint">No employees registered yet.</p>'}</div>
 <h3 style="margin-top:20px">Facilities (${facs.length})</h3><div class="grid">
