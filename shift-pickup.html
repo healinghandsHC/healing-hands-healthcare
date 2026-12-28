@@ -70,7 +70,20 @@ footer{color:var(--muted);font-size:13.5px;padding:26px 0}
 <label for="liPass">Password</label><input id="liPass" type="password" required autocomplete="current-password">
 <div class="row"><button class="btn primary" type="submit">Log in</button>
 <button class="btn ghost" type="button" id="showRegister">Register with invite</button></div>
+<p class="hint" style="margin-top:14px">Login says no employee account matched? Your account may have been created in another copy or browser, so it is not saved on this device yet.</p>
+<div class="row"><button class="btn primary" type="button" id="showSetup">Set up my employee account on this device</button></div>
 <p class="msg" id="loginMsg" role="status"></p></form>
+<form id="setupForm" hidden><h2>Set up my employee account on this device</h2>
+<p class="hint">Owner setup: this creates or resets your employee account in this browser and logs you in, with your licenses and documents on file. Everyone else still registers with an invite code from the owner.</p>
+<label for="suName">Full name</label><input id="suName" value="Derrick Collins" required autocomplete="name">
+<label for="suEmail">Email</label><input id="suEmail" type="email" required autocomplete="email">
+<label for="suTitle">Job title</label>
+<select id="suTitle"><option selected>Registered Nurse (RN)</option><option>Certified Nursing Assistant (CNA)</option><option>Respiratory Therapist</option><option>Physical Therapist</option></select>
+<label for="suPass">Create password</label><input id="suPass" type="password" required autocomplete="new-password">
+<p class="hint" id="suPwHint">Password: 12+ characters with uppercase, lowercase, a number, and a special character.</p>
+<div class="row"><button class="btn primary" type="submit">Create / reset and log in</button>
+<button class="btn ghost" type="button" id="setupBack">Back to log in</button></div>
+<p class="msg" id="setupMsg" role="status"></p></form>
 <form id="registerForm" hidden><h2 id="regTitle">Register with invite</h2>
 <p class="hint" id="regHint">Enter the one-time invite code the owner sent you. Password: 12+ characters with uppercase, lowercase, a number, and a special character.</p>
 <div id="inviteField"><label for="rgInvite">Invite code</label><input id="rgInvite" autocomplete="off" placeholder="HH-XXXXXX"></div>
@@ -100,7 +113,20 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const DB_KEY="hh_shift_pickup_v2";
 let db=load(),role="employee";
-function load(){try{const d=JSON.parse(localStorage.getItem(DB_KEY));return d&&d.users?d:{users:[],invites:[],shifts:[],session:null}}catch(e){return{users:[],invites:[],shifts:[],session:null}}}
+function load(){const blank={users:[],invites:[],shifts:[],session:null};
+let cur;try{cur=JSON.parse(localStorage.getItem(DB_KEY))}catch(e){}
+const db=cur&&Array.isArray(cur.users)?{users:cur.users,invites:cur.invites||[],shifts:cur.shifts||[],session:cur.session||null}:blank;
+let merged=false;
+try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);
+if(!k||k===DB_KEY||!k.includes("hh_shift_pickup"))continue;
+let old;try{old=JSON.parse(localStorage.getItem(k))}catch(e){continue}
+if(!old||!Array.isArray(old.users))continue;
+(old.users||[]).forEach(u=>{if(u&&u.email&&!db.users.some(x=>x.id===u.id||((x.email||"").toLowerCase()===(u.email||"").toLowerCase()&&x.role===u.role))){db.users.push(u);merged=true}});
+(old.invites||[]).forEach(v=>{if(v&&v.code&&!db.invites.some(x=>x.code===v.code)){db.invites.push(v);merged=true}});
+(old.shifts||[]).forEach(sh=>{if(sh&&sh.id&&!db.shifts.some(x=>x.id===sh.id)){db.shifts.push(sh);merged=true}});
+if(!db.session&&old.session&&db.users.some(u=>u.id===old.session)){db.session=old.session;merged=true}}}catch(e){}
+if(merged){try{localStorage.setItem(DB_KEY,JSON.stringify(db))}catch(e){}}
+return db}
 function save(){localStorage.setItem(DB_KEY,JSON.stringify(db))}
 function uid(){return Math.random().toString(36).slice(2,10)+Date.now().toString(36)}
 function mkCode(){return "HH-"+Array.from({length:6},()=>"ABCDEFGHJKMNPQRSTUVWXYZ23456789"[Math.floor(Math.random()*31)]).join("")}
@@ -411,13 +437,27 @@ $("#inviteField").hidden=r==="owner";$("#titleField").hidden=r!=="employee";
 $("#regHint").textContent=r==="owner"?"First visit only: create the one owner account for Healing Hands. Password: 12+ characters with uppercase, lowercase, a number, and a special character."
 :"Enter the one-time invite code the owner sent you. Password: 12+ characters with uppercase, lowercase, a number, and a special character."}
 $$(".tab").forEach(t=>t.onclick=()=>setRole(t.dataset.role));
-$("#showRegister").onclick=()=>{$("#loginForm").hidden=true;$("#registerForm").hidden=false};
-$("#showLogin").onclick=()=>{$("#registerForm").hidden=true;$("#loginForm").hidden=false};
+$("#showRegister").onclick=()=>{$("#loginForm").hidden=true;$("#setupForm").hidden=true;$("#registerForm").hidden=false};
+$("#showLogin").onclick=()=>{$("#registerForm").hidden=true;$("#setupForm").hidden=true;$("#loginForm").hidden=false};
+$("#showSetup").onclick=()=>{$("#loginForm").hidden=true;$("#registerForm").hidden=true;$("#setupForm").hidden=false;
+const em=$("#liEmail").value.trim();if(em)$("#suEmail").value=em;$("#suName").focus()};
+$("#setupBack").onclick=()=>{$("#setupForm").hidden=true;$("#loginForm").hidden=false};
+$("#suPass").oninput=e=>{const p=e.target.value;
+$("#suPwHint").textContent=p?(pwOk(p)?"Password meets the rule \u2713":"Needs 12+ characters, uppercase, lowercase, a number, and a special character."):"Password: 12+ characters with uppercase, lowercase, a number, and a special character."};
+$("#setupForm").onsubmit=async e=>{e.preventDefault();const msg=$("#setupMsg");
+const name=$("#suName").value.trim()||"Derrick Collins",email=$("#suEmail").value.trim().toLowerCase(),pw=$("#suPass").value,title=$("#suTitle").value;
+if(!email){msg.className="msg err";msg.textContent="Enter your email address.";return}
+if(!pwOk(pw)){msg.className="msg err";msg.textContent="Password needs 12+ characters, uppercase, lowercase, a number, and a special character.";return}
+const salt=uid(),passHash=await hash(pw,salt);
+let u=db.users.find(x=>(x.email||"").toLowerCase()===email&&x.role==="employee");
+if(u){u.name=name;u.email=email;u.title=title;u.salt=salt;u.passHash=passHash;u.profile=u.profile||blankProfile()}
+else{u={id:uid(),role:"employee",name,email,title,salt,passHash,profile:blankProfile()};db.users.push(u)}
+db.session=u.id;save();if(typeof seedDerrick==="function")seedDerrick(u);save();render()};
 $("#rgPass").oninput=e=>{const p=e.target.value;
 $("#pwHint").textContent=p?(pwOk(p)?"Password meets the rule ✓":"Needs 12+ characters, uppercase, lowercase, a number, and a special character."):""};
 $("#loginForm").onsubmit=async e=>{e.preventDefault();
 const email=$("#liEmail").value.trim().toLowerCase(),pw=$("#liPass").value;
-const u=db.users.find(x=>x.email===email&&x.role===role);
+const u=db.users.find(x=>(x.email||"").toLowerCase()===email&&x.role===role);
 const msg=$("#loginMsg");
 if(!u||await hash(pw,u.salt)!==u.passHash){msg.className="msg err";msg.textContent="No "+role+" account matches that email and password.";return}
 db.session=u.id;save();render()};
@@ -435,7 +475,7 @@ db.users.push(u);if(invite)invite.used=true;db.session=u.id;save();render()};
 $("#logoutBtn").onclick=()=>{db.session=null;save();render()};
 function render(){const u=me();
 $("#authCard").hidden=!!u;$("#app").hidden=!u;
-if(!u)return;
+if(!u){$("#loginForm").hidden=false;$("#registerForm").hidden=true;$("#setupForm").hidden=true;return}
 $("#whoPill").textContent=u.role[0].toUpperCase()+u.role.slice(1)+" · "+u.name;
 $("#employeeApp").hidden=u.role!=="employee";
 $("#facilityApp").hidden=u.role!=="facility";
