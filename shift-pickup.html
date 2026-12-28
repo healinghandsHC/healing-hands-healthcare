@@ -171,7 +171,7 @@ const DOCS=["BLS","ACLS","PALS","CPI","TB test","Physical exam","Immunization re
 const SKILLS={"Registered Nurse (RN)":["Medication administration","IV therapy","Patient assessment","Wound care","Behavioral health / de-escalation","Telemetry / EKG","Documentation (EHR)","Infection control"],"Certified Nursing Assistant (CNA)":["ADL assistance","Vital signs","Safe transfers / lifts","Behavioral health support","Infection control","Documentation","Fall prevention","Nutrition / feeding assistance"],"Respiratory Therapist":["Ventilator management","Oxygen therapy","ABG interpretation","Airway suctioning","Nebulizer treatments","CPR / airway assist","Pulmonary assessment","Documentation (EHR)"],"Physical Therapist":["Gait training","Therapeutic exercise","Manual therapy","Patient assessment","Fall prevention","Modalities","Documentation (EHR)","Discharge planning"]};
 const STATES=["AL","AK","AZ","AR","CA","CO","CT","DE","DC","FL","GA","HI","ID","IL","IN","IA","KS","KY","LA","ME","MD","MA","MI","MN","MS","MO","MT","NE","NV","NH","NJ","NM","NY","NC","ND","OH","OK","OR","PA","RI","SC","SD","TN","TX","UT","VT","VA","WA","WV","WI","WY"];
 function openModal(html){$("#modalBody").innerHTML=html;$("#modal").hidden=false}
-function closeModal(){$("#modal").hidden=true;$("#modalBody").innerHTML=""}
+function closeModal(){if(window.speechSynthesis)speechSynthesis.cancel();$("#modal").hidden=true;$("#modalBody").innerHTML=""}
 window.closeModal=closeModal;
 $("#modal").addEventListener("click",e=>{if(e.target.id==="modal")closeModal()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#modal").hidden)closeModal()});
@@ -274,7 +274,7 @@ ${f?`<p class="hint">${esc(f.name)}<br>Uploaded ${esc(f.uploaded)}${f.expiry?"<b
 ${t.passed?`<span class="pill">Complete ✓ · ${t.score}%</span><div class="row"><button class="btn ghost small" onclick="certificate(${i})">View certificate</button></div>`
 :t.locked?`<span class="pill bad">Locked — 3 attempts used</span><div class="row"><button class="btn ghost small" onclick="unlockRequest(${i})">Ask owner to unlock</button></div>`
 :`<span class="pill warn">${t.attempts?"Attempts used: "+t.attempts+" of 3":"Not started"}</span>
-<div class="row"><button class="btn primary small" onclick="startModule(${i})">${t.attempts?"Continue / retake test":"Start module"}</button></div>`}
+<div class="row"><button class="btn primary small" onclick="startModule(${i})">${t.attempts?"Continue module":"Start module"}</button></div>`}
 </div>`}).join("")}</div></section>
 
 <section class="card"><h2>Skills checklist — ${esc(u.title)}</h2>
@@ -307,14 +307,42 @@ window.uploadDoc=function(doc){openModal(`<h2>Upload ${esc(doc)}</h2>
 $("#upForm").onsubmit=e=>{e.preventDefault();const f=$("#upFile").files[0];if(!f)return;
 me().profile.docs[doc]={name:f.name,uploaded:new Date().toLocaleDateString(),expiry:$("#upExp").value};
 save();closeModal();render()}};
-window.startModule=function(i){const m=MODULES[i];
-openModal(`<p class="eyebrow">Required e-learning · ${esc(m[1])}</p><h2>${esc(m[0])}</h2>
-<p style="line-height:1.65">${esc(m[2])}</p>
-<ul>${m[3].map(k=>`<li>${esc(k)}</li>`).join("")}</ul>
-<p class="hint">Read the whole module, then take the 10-question test. 80% to pass, 3 attempts before lockout.</p>
-<div class="row"><button class="btn primary" onclick="takeTest(${i})">Take the test</button>
-<button class="btn ghost" onclick="closeModal()">Close</button></div>`)};
-window.takeTest=function(i){const m=MODULES[i],keys=m[3];
+function lessonPages(i){const m=MODULES[i];
+const pages=[{title:m[0],body:m[2]}];
+m[3].forEach((k,n)=>pages.push({title:"Key point "+(n+1)+" of "+m[3].length,body:k}));
+pages.push({title:"Lesson complete",body:"You have finished the "+m[0]+" lesson. When you are ready, take the 10-question test. You need 80% (8 of 10) to pass, and you have 3 attempts before lockout."});
+return pages}
+let lessonState=null;
+function stopReadAloud(){if(window.speechSynthesis)speechSynthesis.cancel()}
+window.stopReadAloud=stopReadAloud;
+window.readLessonAloud=function(){if(!lessonState)return;
+if(!window.speechSynthesis){const el=document.getElementById("lessonMsg");if(el)el.textContent="Read aloud is not available in this browser.";return}
+stopReadAloud();const page=lessonState.pages[lessonState.page];
+const u=new SpeechSynthesisUtterance(page.title+". "+page.body);u.rate=0.95;speechSynthesis.speak(u)};
+function renderLesson(){if(!lessonState)return;
+const i=lessonState.i,m=MODULES[i],page=lessonState.pages[lessonState.page];
+const total=lessonState.pages.length,current=lessonState.page+1,last=lessonState.page===total-1;
+const pct=Math.round(current/total*100);
+openModal(`<p class="eyebrow">Required e-learning · ${esc(m[1])} · Lesson</p>
+<h2>${esc(page.title)}</h2>
+<div class="bar" aria-label="Lesson progress"><i style="width:${pct}%"></i></div>
+<p class="hint">Page ${current} of ${total} · ${pct}% through the lesson${last?"":" · Use Next to fast-forward through the lesson."}</p>
+<p style="line-height:1.65;font-size:1.08rem">${esc(page.body)}</p>
+<div class="row">
+<button class="btn ghost" onclick="lessonBack()" ${lessonState.page===0?"disabled":""}>Back</button>
+${last?`<button class="btn primary" onclick="takeTest(${i})">Take the test</button>`
+:`<button class="btn primary" onclick="lessonNext()">Next</button>`}
+<button class="btn ghost" onclick="readLessonAloud()">Read aloud</button>
+<button class="btn ghost" onclick="stopReadAloud()">Stop</button>
+<button class="btn ghost" onclick="closeModal()">Close</button></div>
+<p class="msg" id="lessonMsg"></p>`)}
+window.lessonNext=function(){if(!lessonState)return;stopReadAloud();
+if(lessonState.page<lessonState.pages.length-1){lessonState.page++;renderLesson()}};
+window.lessonBack=function(){if(!lessonState)return;stopReadAloud();
+if(lessonState.page>0){lessonState.page--;renderLesson()}};
+window.startModule=function(i){stopReadAloud();
+lessonState={i:i,page:0,pages:lessonPages(i)};renderLesson()};
+window.takeTest=function(i){stopReadAloud();const m=MODULES[i],keys=m[3];
 const qs=[];for(let n=0;n<10;n++){const correct=keys[n%keys.length];
 const wrong=MODULES[(i+1+n)%MODULES.length][3][n%5]===correct?MODULES[(i+2)%MODULES.length][3][0]:MODULES[(i+1+n)%MODULES.length][3][n%5];
 const opts=[correct,wrong,"None of the above","Only when a supervisor is watching"];
