@@ -70,8 +70,9 @@ footer{color:var(--muted);font-size:13.5px;padding:26px 0}
 <label for="liPass">Password</label><input id="liPass" type="password" required autocomplete="current-password">
 <div class="row"><button class="btn primary" type="submit">Log in</button>
 <button class="btn ghost" type="button" id="showRegister">Register with invite</button></div>
-<p class="hint" style="margin-top:14px">Login says no employee account matched? Your account may have been created in another copy or browser, so it is not saved on this device yet.</p>
-<div class="row"><button class="btn primary" type="button" id="showSetup">Set up my employee account on this device</button></div>
+<p class="hint" style="margin-top:14px" id="loginHelpHint">Login says no employee account matched? Your account may have been created in another copy or browser, so it is not saved on this device yet.</p>
+<div class="row" id="setupRow"><button class="btn primary" type="button" id="showSetup">Set up my employee account on this device</button></div>
+<div class="row" id="ownerSetupRow" hidden><button class="btn primary" type="button" id="showOwnerSetup">Set up owner account on this device</button></div>
 <div class="row"><button class="btn ghost" type="button" id="showReset">Forgot password? Reset it</button></div>
 <p class="msg" id="loginMsg" role="status"></p></form>
 <form id="setupForm" hidden><h2>Set up my employee account on this device</h2>
@@ -85,7 +86,17 @@ footer{color:var(--muted);font-size:13.5px;padding:26px 0}
 <div class="row"><button class="btn primary" type="submit">Create / reset and log in</button>
 <button class="btn ghost" type="button" id="setupBack">Back to log in</button></div>
 <p class="msg" id="setupMsg" role="status"></p></form>
-<form id="resetForm" hidden><h2>Forgot password? Reset it</h2>
+<form id="ownerSetupForm" hidden><h2>Set up owner account on this device</h2>
+<p class="hint">No owner account is saved in this browser yet. Create it here and you will go straight into Owner tools, including Payroll. Everyone else still registers with an invite code from the owner.</p>
+<label for="osName">Full name</label><input id="osName" value="Derrick Collins" required autocomplete="name">
+<label for="osEmail">Email</label><input id="osEmail" type="email" value="healinghandstogether@gmail.com" required autocomplete="email">
+<label for="osPass">Create password</label><input id="osPass" type="password" required autocomplete="new-password">
+<p class="hint" id="osPwHint">Password: 12+ characters with uppercase, lowercase, a number, and a special character.</p>
+<label for="osConfirm">Confirm password</label><input id="osConfirm" type="password" required autocomplete="new-password">
+<div class="row"><button class="btn primary" type="submit">Create owner account and log in</button>
+<button class="btn ghost" type="button" id="ownerSetupBack">Back to log in</button></div>
+<p class="msg" id="ownerSetupMsg" role="status"></p></form>
+<form id="resetForm" hidden><h2 id="resetTitle">Forgot password? Reset it</h2>
 <p class="hint">Reset your password on this device. An email reset link needs a shared backend, which is not connected yet — for now this resets the account saved in this browser, then logs you in.</p>
 <label for="rsEmail">Email</label><input id="rsEmail" type="email" required autocomplete="email">
 <label for="rsRole">Account type</label>
@@ -443,19 +454,32 @@ $("#iiFacResult").innerHTML=inviteResultHTML("facility",name,email,"",inv,"rende
 function setRole(r){role=r;$$(".tab").forEach(t=>t.setAttribute("aria-selected",t.dataset.role===r?"true":"false"));
 const cap=r[0].toUpperCase()+r.slice(1);$("#loginTitle").textContent=cap+" login";
 const ownerExists=db.users.some(u=>u.role==="owner");
+$("#loginForm").hidden=false;$("#registerForm").hidden=true;$("#setupForm").hidden=true;$("#ownerSetupForm").hidden=true;$("#resetForm").hidden=true;
+$("#showReset").textContent=r==="owner"?"Forgot owner password? Reset it":"Forgot password? Reset it";
+$("#setupRow").hidden=r!=="employee";
+$("#ownerSetupRow").hidden=!(r==="owner"&&!ownerExists);
+$("#loginHelpHint").textContent=r==="owner"?(ownerExists?"Forgot your owner password? Use \u201CForgot owner password? Reset it\u201D below to reset it on this device and log in.":"No owner account is saved on this device yet. Use \u201CSet up owner account on this device\u201D below to create it and log in.")
+:r==="facility"?"Forgot your facility password? Use \u201CForgot password? Reset it\u201D below to reset it on this device and log in."
+:"Login says no employee account matched? Your account may have been created in another copy or browser, so it is not saved on this device yet.";
 $("#regTitle").textContent=r==="owner"?(ownerExists?"Owner account already created":"Create owner account"):"Register with invite";
 $("#regSubmit").textContent=r==="owner"?"Create owner account":"Create account";
 $("#inviteField").hidden=r==="owner";$("#titleField").hidden=r!=="employee";
 $("#regHint").textContent=r==="owner"?"First visit only: create the one owner account for Healing Hands. Password: 12+ characters with uppercase, lowercase, a number, and a special character."
 :"Enter the one-time invite code the owner sent you. Password: 12+ characters with uppercase, lowercase, a number, and a special character."}
 $$(".tab").forEach(t=>t.onclick=()=>setRole(t.dataset.role));
-$("#showRegister").onclick=()=>{$("#loginForm").hidden=true;$("#setupForm").hidden=true;$("#resetForm").hidden=true;$("#registerForm").hidden=false};
-$("#showLogin").onclick=()=>{$("#registerForm").hidden=true;$("#setupForm").hidden=true;$("#resetForm").hidden=true;$("#loginForm").hidden=false};
-$("#showSetup").onclick=()=>{$("#loginForm").hidden=true;$("#registerForm").hidden=true;$("#resetForm").hidden=true;$("#setupForm").hidden=false;
+$("#showRegister").onclick=()=>{$("#loginForm").hidden=true;$("#setupForm").hidden=true;$("#ownerSetupForm").hidden=true;$("#resetForm").hidden=true;$("#registerForm").hidden=false};
+$("#showLogin").onclick=()=>{$("#registerForm").hidden=true;$("#setupForm").hidden=true;$("#ownerSetupForm").hidden=true;$("#resetForm").hidden=true;$("#loginForm").hidden=false};
+$("#showSetup").onclick=()=>{$("#loginForm").hidden=true;$("#registerForm").hidden=true;$("#ownerSetupForm").hidden=true;$("#resetForm").hidden=true;$("#setupForm").hidden=false;
 const em=$("#liEmail").value.trim();if(em)$("#suEmail").value=em;$("#suName").focus()};
 $("#setupBack").onclick=()=>{$("#setupForm").hidden=true;$("#loginForm").hidden=false};
-$("#showReset").onclick=()=>{$("#loginForm").hidden=true;$("#registerForm").hidden=true;$("#setupForm").hidden=true;$("#resetForm").hidden=false;
-const em=$("#liEmail").value.trim();if(em)$("#rsEmail").value=em;$("#rsRole").value=role;$("#rsEmail").focus()};
+$("#showOwnerSetup").onclick=()=>{$("#loginForm").hidden=true;$("#registerForm").hidden=true;$("#setupForm").hidden=true;$("#resetForm").hidden=true;$("#ownerSetupForm").hidden=false;
+if(!$("#osName").value.trim())$("#osName").value="Derrick Collins";
+if(!$("#osEmail").value.trim())$("#osEmail").value="healinghandstogether@gmail.com";
+$("#osPass").focus()};
+$("#ownerSetupBack").onclick=()=>{$("#ownerSetupForm").hidden=true;$("#loginForm").hidden=false};
+$("#showReset").onclick=()=>{$("#loginForm").hidden=true;$("#registerForm").hidden=true;$("#setupForm").hidden=true;$("#ownerSetupForm").hidden=true;$("#resetForm").hidden=false;
+$("#resetTitle").textContent=role==="owner"?"Forgot owner password? Reset it":"Forgot password? Reset it";
+const em=$("#liEmail").value.trim();$("#rsEmail").value=em||(role==="owner"?"healinghandstogether@gmail.com":"");$("#rsRole").value=role;$("#rsPass").focus()};
 $("#resetBack").onclick=()=>{$("#resetForm").hidden=true;$("#loginForm").hidden=false};
 $("#rsPass").oninput=e=>{const p=e.target.value;
 $("#rsPwHint").textContent=p?(pwOk(p)?"Password meets the rule \u2713":"Needs 12+ characters, uppercase, lowercase, a number, and a special character."):"Password: 12+ characters with uppercase, lowercase, a number, and a special character."};
@@ -465,10 +489,20 @@ if(!email){msg.className="msg err";msg.textContent="Enter your email address.";r
 if(!pwOk(pw)){msg.className="msg err";msg.textContent="Password needs 12+ characters, uppercase, lowercase, a number, and a special character.";return}
 if(pw!==$("#rsConfirm").value){msg.className="msg err";msg.textContent="The two passwords do not match. Try again.";return}
 const u=db.users.find(x=>(x.email||"").toLowerCase()===email&&x.role===r);
-if(!u){msg.className="msg err";msg.textContent="That account is not on this device. Use Set up my employee account on this device, or register with an invite from the owner.";return}
+if(!u){msg.className="msg err";msg.textContent=r==="owner"?"That owner account is not on this device. Go back and use Set up owner account on this device.":r==="employee"?"That account is not on this device. Use Set up my employee account on this device, or register with an invite from the owner.":"That facility account is not on this device. Register with an invite from the owner.";return}
 u.salt=uid();u.passHash=await hash(pw,u.salt);db.session=u.id;save();render()};
 $("#suPass").oninput=e=>{const p=e.target.value;
 $("#suPwHint").textContent=p?(pwOk(p)?"Password meets the rule \u2713":"Needs 12+ characters, uppercase, lowercase, a number, and a special character."):"Password: 12+ characters with uppercase, lowercase, a number, and a special character."};
+$("#osPass").oninput=e=>{const p=e.target.value;
+$("#osPwHint").textContent=p?(pwOk(p)?"Password meets the rule \u2713":"Needs 12+ characters, uppercase, lowercase, a number, and a special character."):"Password: 12+ characters with uppercase, lowercase, a number, and a special character."};
+$("#ownerSetupForm").onsubmit=async e=>{e.preventDefault();const msg=$("#ownerSetupMsg");
+const name=$("#osName").value.trim()||"Derrick Collins",email=$("#osEmail").value.trim().toLowerCase(),pw=$("#osPass").value;
+if(db.users.some(u=>u.role==="owner")){msg.className="msg err";msg.textContent="The owner account already exists on this device. Go back and use Forgot owner password? Reset it.";return}
+if(!email){msg.className="msg err";msg.textContent="Enter your email address.";return}
+if(!pwOk(pw)){msg.className="msg err";msg.textContent="Password needs 12+ characters, uppercase, lowercase, a number, and a special character.";return}
+if(pw!==$("#osConfirm").value){msg.className="msg err";msg.textContent="The two passwords do not match. Try again.";return}
+const salt=uid();const u={id:uid(),role:"owner",name,email,title:"",salt,passHash:await hash(pw,salt),profile:blankProfile()};
+db.users.push(u);db.session=u.id;save();render()};
 $("#setupForm").onsubmit=async e=>{e.preventDefault();const msg=$("#setupMsg");
 const name=$("#suName").value.trim()||"Derrick Collins",email=$("#suEmail").value.trim().toLowerCase(),pw=$("#suPass").value,title=$("#suTitle").value;
 if(!email){msg.className="msg err";msg.textContent="Enter your email address.";return}
@@ -500,7 +534,7 @@ db.users.push(u);if(invite)invite.used=true;db.session=u.id;save();render()};
 $("#logoutBtn").onclick=()=>{db.session=null;save();render()};
 function render(){const u=me();
 $("#authCard").hidden=!!u;$("#app").hidden=!u;
-if(!u){$("#loginForm").hidden=false;$("#registerForm").hidden=true;$("#setupForm").hidden=true;$("#resetForm").hidden=true;return}
+if(!u){$("#loginForm").hidden=false;$("#registerForm").hidden=true;$("#setupForm").hidden=true;$("#ownerSetupForm").hidden=true;$("#resetForm").hidden=true;setRole(role);return}
 $("#whoPill").textContent=u.role[0].toUpperCase()+u.role.slice(1)+" · "+u.name;
 $("#employeeApp").hidden=u.role!=="employee";
 $("#facilityApp").hidden=u.role!=="facility";
