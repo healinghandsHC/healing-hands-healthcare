@@ -594,7 +594,7 @@ text:(x,y,t,size,bold,color)=>{c.push((color?col(color)+" rg ":"0 g ")+"BT /"+(b
 wrap:(x,y,t,size,width,lh,bold,color)=>{const max=Math.floor(width/((size||10)*0.52));let yy=y;String(t||"").split("\n").forEach(par=>{let line="";par.split(" ").forEach(w=>{if((line+" "+w).trim().length>max){c.push((color?col(color)+" rg ":"0 g ")+"BT /"+(bold?"F2":"F1")+" "+size+" Tf "+x+" "+yy+" Td ("+pdfEscape(line.trim())+") Tj ET");yy-=lh;line=w}else line+=" "+w});c.push((color?col(color)+" rg ":"0 g ")+"BT /"+(bold?"F2":"F1")+" "+size+" Tf "+x+" "+yy+" Td ("+pdfEscape(line.trim())+") Tj ET");yy-=lh});return yy},
 rect:(x,y,w,h,fill,stroke)=>{c.push((fill?col(fill)+" rg ":"")+(stroke?col(stroke)+" RG 0.8 w ":"")+x+" "+y+" "+w+" "+h+" re "+(fill&&stroke?"B":fill?"f":"S"))},
 line:(x1,y1,x2,y2,color,w)=>{c.push(col(color||"#333333")+" RG "+(w||0.8)+" w "+x1+" "+y1+" m "+x2+" "+y2+" l S")},
-check:(x,y,on,label,size)=>{c.push("0 g 0.8 w "+x+" "+y+" 10 10 re S");if(on){c.push("0 0.45 0.4 RG 1.6 w "+(x+1.5)+" "+(y+5)+" m "+(x+4)+" "+(y+2)+" l "+(x+9)+" "+(y+9)+" l S")}c.push("0 g BT /F1 "+(size||9)+" Tf "+(x+15)+" "+(y+1.5)+" Td ("+pdfEscape(label)+") Tj ET")},
+check:(x,y,on,label,size)=>{c.push("0 g 0.8 w "+x+" "+y+" 10 10 re S");if(on){c.push("0 g 1.6 w "+(x+1.5)+" "+(y+5)+" m "+(x+4)+" "+(y+2)+" l "+(x+9)+" "+(y+9)+" l S")}c.push("0 g BT /F1 "+(size||9)+" Tf "+(x+15)+" "+(y+1.5)+" Td ("+pdfEscape(label)+") Tj ET")},
 field:(x,y,w,label,value)=>{c.push("0.35 g BT /F1 7.5 Tf "+x+" "+(y+16)+" Td ("+pdfEscape(label)+") Tj ET");c.push("0 g BT /F1 10.5 Tf "+x+" "+(y+3)+" Td ("+pdfEscape(value||"")+") Tj ET");c.push("0.55 g 0.7 w "+x+" "+y+" m "+(x+w)+" "+y+" l S")},
 out:()=>c.join("\n")}}
 function sigLines(g,x,y,sig){g.text(x,y+34,sig.name||"",13,true,"#073b5c");g.line(x,y+30,x+230,y+30,"#333333",0.8);
@@ -604,81 +604,146 @@ g.text(x+260,y+19,"Date",7.5,false,"#555555")}
 function makeFormPdfBlob(f){
 const d=f.data||{},sig={name:f.signedBy||"",date:f.signedDate||""},g=pdfCanvas();
 const money0=v=>"$"+(Number(v)||0).toFixed(2);
+const amt=v=>{const n=Number(v);return(v===""||v==null||!isFinite(n)||n===0)?"":n.toLocaleString("en-US",{minimumFractionDigits:0,maximumFractionDigits:2})};
+const cell=(x,y,w,h,label,value,vs)=>{g.rect(x,y,w,h,null,"#000000");g.text(x+4,y+h-11,label,6.8,false,"#333333");if(value)g.text(x+4,y+5,String(value).slice(0,Math.floor(w/((vs||10)*0.52))),vs||10)};
+const amtBox=(x,y,w,value)=>{g.rect(x,y,w,20,null,"#000000");g.text(x+5,y+6,"$",9,true);const a=amt(value);if(a)g.text(x+w-6-a.length*6,y+6,a,10,true)};
+const stepBand=(y,step,title)=>{g.rect(36,y,540,19,"#e9e9e9","#000000");g.text(42,y+5.5,step,10.5,true);g.text(104,y+5.5,title,10.5,true)};
+const yr=(sig.date||"").slice(0,4)||String(new Date().getFullYear());
 if(/W-4/.test(f.formType)){
-g.rect(36,742,540,2.5,"#000000");g.text(36,714,"Form W-4",24,true);g.text(170,720,"Employee's Withholding Certificate",13,true);
-g.text(170,706,"Complete Form W-4 so your employer can withhold the correct federal income tax from your pay.",7.5);
-g.text(470,750,"OMB No. 1545-0074",8);g.text(36,696,"Department of the Treasury  -  Internal Revenue Service",8,false,"#444444");
-g.rect(36,648,540,42,null,"#000000");g.text(42,676,"Step 1:",10,true);g.text(92,676,"Enter Personal Information",10,true);
-g.field(42,652,250,"(a) First name and middle initial / Last name",d.name);g.field(310,652,120,"Social security number","***-**-"+(d.ssnLast4||"****"));
-g.field(442,652,128,"Email",d.email);
-g.text(42,634,"(c) Filing status (check only one box):",9.5,true);
-g.check(42,616,d.filingStatus==="single","Single or married filing separately",9);
-g.check(250,616,d.filingStatus==="married","Married filing jointly",9);
-g.check(390,616,d.filingStatus==="head","Head of household",9);
-g.line(36,606,576,606,"#000000",1);
-g.text(36,590,"Step 2:",10,true);g.text(86,590,"Multiple Jobs or Spouse Works",10,true);
-g.wrap(36,576,"Complete this step if you (1) hold more than one job at a time, or (2) are married filing jointly and your spouse also works. Otherwise, skip to Step 3. (No Step 2 amount entered on this copy.)",8.5,540,11);
-g.line(36,548,576,548,"#000000",1);
-g.text(36,532,"Step 3:",10,true);g.text(86,532,"Claim Dependents",10,true);
-g.wrap(36,518,"Multiply the number of qualifying children under age 17 by $2,000; multiply other dependents by $500; add the amounts and enter the total here.",8.5,400,11);
-g.rect(466,506,110,26,null,"#000000");g.text(476,514,money0(d.dependents),11,true);
-g.line(36,496,576,496,"#000000",1);
-g.text(36,480,"Step 4:",10,true);g.text(86,480,"Other Adjustments (optional)",10,true);
-g.text(36,462,"(a) Other income (not from jobs) — enter the amount of other income you expect this year",9);g.rect(466,454,110,22,null,"#000000");g.text(476,461,money0(d.otherIncome),10,true);
-g.wrap(36,440,"(b) Deductions — if you expect to claim deductions other than the standard deduction, enter the amount from the Deductions Worksheet",8.2,420,10);g.rect(466,424,110,22,null,"#000000");g.text(476,431,money0(d.deductions),10,true);
-g.text(36,406,"(c) Extra withholding — enter any additional tax you want withheld each pay period",9);g.rect(466,398,110,22,null,"#000000");g.text(476,405,money0(d.extraWithholding),10,true);
-g.line(36,386,576,386,"#000000",1);
-g.text(36,370,"Step 5:",10,true);g.text(86,370,"Sign Here",10,true);
-g.wrap(36,354,"Under penalties of perjury, I declare that this certificate, to the best of my knowledge and belief, is true, correct, and complete.",8.5,540,11);
-sigLines(g,36,292,sig);
-g.rect(36,196,540,74,null,"#000000");g.text(42,256,"Employers Only",10,true);
-g.field(42,222,250,"Employer's name and address","Healing Hands Healthcare");
-g.field(310,222,120,"First date of employment",d.hireDate?fmtHireDate(d.hireDate):"");
-g.field(442,222,128,"Employer EIN","");
-g.text(42,206,"Electronic signature consent on file. Signed copy saved in the employee's Healing Hands Pay file.",7.5,false,"#555555");
-return pdfDoc([g.out()],f.signatureImage,[36,326,170,34])}
+const parts=String(d.name||"").trim().split(/\s+/),lastName=parts.length>1?parts.pop():"",firstName=parts.join(" ");
+const childAmt=(Number(d.children)||0)*2200,otherDepAmt=(Number(d.otherDependents)||0)*500,creditAmt=Number(d.otherCredits)||0;
+const step3Total=(childAmt+otherDepAmt+creditAmt)||Number(d.dependents)||0;
+g.text(470,766,"OMB No. 1545-0074",8);g.line(36,760,576,760,"#000000",2.5);
+g.text(36,730,"Form W-4",27,true);g.text(36,716,"("+yr+")",10,true);
+g.text(168,738,"Employee's Withholding Certificate",14,true);
+g.text(168,724,"Complete Form W-4 so your employer can withhold the correct federal income tax from your pay.",7.8);
+g.text(168,712,"Give Form W-4 to your employer.",7.8,true);
+g.text(36,700,"Department of the Treasury",8);g.text(36,690,"Internal Revenue Service",8);
+stepBand(662,"Step 1","Enter Personal Information");
+cell(36,632,170,30,"(a) First name and middle initial",firstName,10);
+cell(206,632,170,30,"Last name",lastName,10);
+cell(376,632,200,30,"(b) Social security number","***-**-"+(d.ssnLast4||"****"),11);
+cell(36,602,270,30,"Address",d.address||"",10);
+cell(306,602,270,30,"City or town, state, and ZIP code",[d.city,d.state,d.zip].filter(Boolean).join(", "),10);
+g.rect(36,568,540,34,null,"#000000");g.text(42,588,"(c) Filing status:",8.5,true);
+g.check(128,586,d.filingStatus==="single","Single or married filing separately",7.8);
+g.check(316,586,d.filingStatus==="married","Married filing jointly or qualifying surviving spouse",7.8);
+g.check(128,572,d.filingStatus==="head","Head of household (check only one box)",7.8);
+stepBand(542,"Step 2","Multiple Jobs or Spouse Works");
+g.rect(36,486,540,56,null,"#000000");
+g.wrap(42,528,"Complete this step if you (1) hold more than one job at a time, or (2) are married filing jointly and your spouse also works. The correct amount of withholding depends on income earned from all of these jobs.",8,528,10.5);
+g.wrap(42,506,"Do only one: (a) IRS estimator at irs.gov/W4App; (b) Multiple Jobs Worksheet, result in Step 4(c); or (c) only two jobs total - check this box.",8,350,10.5);
+g.rect(462,490,108,30,null,"#000000");g.check(486,500,!!d.step2c,"(c)",10);
+stepBand(460,"Step 3","Claim Dependents and Other Credits");
+g.rect(36,364,540,96,null,"#000000");
+g.wrap(42,446,"If your total income will be $200,000 or less ($400,000 or less if married filing jointly):",8.2,528,10.5);
+g.text(42,430,"Multiply the number of qualifying children under age 17 by $2,200",8.5);
+if(d.children)g.text(356,430,String(d.children)+"  x  $2,200  =",8.5);amtBox(466,424,104,childAmt||"");
+g.text(42,410,"Multiply the number of other dependents by $500",8.5);
+if(d.otherDependents)g.text(356,410,String(d.otherDependents)+"  x  $500  =",8.5);amtBox(466,404,104,otherDepAmt||"");
+g.text(42,390,"Add other credits, such as education credits or the foreign tax credit",8.5);amtBox(466,384,104,creditAmt||"");
+g.text(196,370,"Add the amounts above and enter the total here",8.5,true);amtBox(466,364,104,step3Total||"");
+stepBand(338,"Step 4","Other Adjustments (optional)");
+g.rect(36,248,540,90,null,"#000000");
+g.wrap(42,322,"(a) Other income (not from jobs). If you want tax withheld for other income you expect this year that will not have withholding, enter the amount of other income here. Do not include income from any jobs or self-employment.",8,410,10.5);amtBox(466,312,104,d.otherIncome);
+g.wrap(42,292,"(b) Deductions. If you expect to claim deductions other than the standard deduction and want to reduce your withholding, use the Deductions Worksheet and enter the result here.",8,410,10.5);amtBox(466,282,104,d.deductions);
+g.wrap(42,262,"(c) Extra withholding. Enter any additional tax you want withheld each pay period.",8,410,10.5);amtBox(466,252,104,d.extraWithholding);
+g.rect(36,220,540,28,null,"#000000");
+g.wrap(42,234,"Exempt from withholding. I claim exemption from withholding for "+yr+", and I certify that I meet both conditions for exemption. (If exempt, complete only Steps 1(a), 1(b), and 5.)",8,430,10.5);
+g.check(500,228,!!d.exempt,"Exempt",9);
+stepBand(194,"Step 5","Sign Here");
+g.rect(36,132,540,62,null,"#000000");
+g.wrap(42,180,"Under penalties of perjury, I declare that this certificate, to the best of my knowledge and belief, is true, correct, and complete.",8.5,528,11);
+cell(36,132,360,34,"Employee's signature (electronic)",sig.name,12);
+cell(396,132,180,34,"Date",sig.date,11);
+g.rect(36,68,540,56,null,"#000000");g.text(42,110,"Employers Only",10,true);
+cell(42,74,252,30,"Employer's name and address","Healing Hands Healthcare",9.5);
+cell(300,74,132,30,"First date of employment",d.hireDate?fmtHireDate(d.hireDate):"",9);
+cell(438,74,132,30,"Employer identification number (EIN)","",9);
+g.text(36,52,"Form W-4 ("+yr+")",8,true);
+g.text(150,52,"Electronic signature consent on file. Signed copy saved in the employee's Healing Hands Pay file. SSN masked on this copy.",7.3,false,"#555555");
+return pdfDoc([g.out()],f.signatureImage,[44,138,200,22])}
 if(/State withholding/.test(f.formType)){
-g.rect(36,742,540,2.5,"#000000");g.text(36,712,(d.stateName||d.state||"State")+" Employee's Withholding Certificate",17,true);
-g.text(36,694,"State income tax withholding  -  complete and return to your employer, Healing Hands Healthcare.",9,false,"#444444");
-g.rect(36,600,540,78,null,"#000000");g.text(42,660,"Employee information",10,true);
-g.field(42,628,250,"Employee name",d.name);g.field(310,628,120,"Social security number","***-**-"+(d.ssnLast4||"****"));g.field(442,628,128,"Email",d.email);
-g.field(42,606,250,"State of withholding",(d.stateName?d.stateName+" ("+d.state+")":d.state));
-g.rect(36,478,540,104,null,"#000000");g.text(42,562,"Withholding elections",10,true);
-g.field(42,524,250,"Allowances / exemptions claimed",String(d.allowances||"0"));
-g.field(310,524,250,"Additional amount withheld each pay period",money0(d.extraWithholding));
-g.wrap(42,506,"I claim the allowances/exemptions shown above for state income tax withholding. I understand I may file a new certificate if my withholding situation changes, and that claiming more allowances than I am entitled to may result in additional tax, interest, and penalties.",8.5,520,11);
-g.text(36,448,"Certification",11,true);
-g.wrap(36,432,"Under penalties of perjury, I certify that I am entitled to the number of withholding allowances/exemptions claimed on this certificate, and that the information above is true, correct, and complete.",9,540,12);
-sigLines(g,36,352,sig);
-g.rect(36,252,540,62,null,"#000000");g.text(42,298,"Employer",10,true);
-g.field(42,266,250,"Employer's name","Healing Hands Healthcare");g.field(310,266,250,"Date received",sig.date);
-g.text(42,238,"Electronic signature consent on file. Signed copy saved in the employee's Healing Hands Pay file.",7.5,false,"#555555");
-return pdfDoc([g.out()],f.signatureImage,[36,386,170,34])}
+const stName=d.stateName||d.state||"State";
+g.line(36,760,576,760,"#000000",2.5);
+g.text(36,732,stName+" Employee's Withholding Certificate",19,true);
+g.text(36,716,"State income tax withholding certificate — complete and return to your employer. Do not send to the IRS.",8.5);
+g.text(36,702,"Employer: Healing Hands Healthcare",8.5,true);
+stepBand(674,"Part 1","Employee Information");
+cell(36,640,270,34,"1  Employee name (first, middle initial, last)",d.name,10.5);
+cell(306,640,270,34,"2  Social security number","***-**-"+(d.ssnLast4||"****"),11);
+cell(36,606,270,34,"3  Home address (number and street)",d.address||"",10);
+cell(306,606,270,34,"4  City, state, and ZIP code",[d.city,d.state,d.zip].filter(Boolean).join(", "),10);
+cell(36,572,270,34,"5  State of withholding",stName+(d.state?" ("+d.state+")":""),10.5);
+cell(306,572,270,34,"Email (for employer records)",d.email||"",9.5);
+stepBand(544,"Part 2","Withholding Elections");
+g.rect(36,452,540,92,null,"#000000");
+g.text(42,526,"6  Filing status (check one):",9,true);
+g.check(42,506,/single/i.test(d.filingStatus||""),"Single",9);
+g.check(150,506,/married/i.test(d.filingStatus||""),"Married",9);
+g.check(260,506,/head/i.test(d.filingStatus||""),"Head of household",9);
+g.check(410,506,/exempt/i.test(d.filingStatus||"")||!!d.exempt,"Exempt from state withholding",8.5);
+cell(42,462,240,34,"7  Number of allowances / exemptions claimed",String(d.allowances==null||d.allowances===""?"0":d.allowances),12);
+g.text(306,486,"8  Additional amount to withhold each pay period",8.5);amtBox(306,462,240,d.extraWithholding);
+stepBand(424,"Part 3","Certification");
+g.rect(36,356,540,68,null,"#000000");
+g.wrap(42,412,"Under penalties of perjury, I certify that I am entitled to the allowances/exemptions claimed above and that the information on this certificate is true, correct, and complete. I will file a new certificate if my situation changes.",8.5,528,11);
+cell(36,356,360,34,"Employee's signature (electronic)",sig.name,12);
+cell(396,356,180,34,"Date",sig.date,11);
+g.rect(36,282,540,56,null,"#000000");g.text(42,324,"Employer Use Only",10,true);
+cell(42,288,252,30,"Employer's name","Healing Hands Healthcare",9.5);
+cell(300,288,132,30,"Date received",sig.date,9.5);
+cell(438,288,132,30,"State withholding account no.","",9);
+g.text(36,262,"Electronic signature consent on file. Signed copy saved in the employee's Healing Hands Pay file. SSN masked on this copy.",7.3,false,"#555555");
+g.wrap(36,244,"Note: some states require their own official withholding form (for example Maryland Form MW 507, New York Form IT-2104, New Jersey Form NJ-W4). This certificate records the employee's "+stName+" elections exactly as entered; file the state's official form where the state requires it.",7.8,540,10.5);
+return pdfDoc([g.out()],f.signatureImage,[44,362,200,22])}
 if(/W-9/.test(f.formType)){
-g.rect(36,742,540,2.5,"#000000");g.text(36,714,"Form W-9",24,true);g.text(170,720,"Request for Taxpayer Identification Number and Certification",11.5,true);
-g.text(170,706,"Give form to the requester. Do not send to the IRS.",8.5);g.text(470,750,"OMB No. 1545-0208",8);
-g.text(36,692,"Department of the Treasury  -  Internal Revenue Service",8,false,"#444444");
-g.rect(36,640,540,44,null,"#000000");g.field(42,656,520,"1  Name (as shown on your income tax return)",d.legalName);
-g.rect(36,592,540,44,null,"#000000");g.field(42,608,520,"2  Business name / disregarded entity name, if different from above",d.businessName||"");
-g.rect(36,512,540,76,null,"#000000");g.text(42,572,"3  Federal tax classification — check the appropriate box:",9.5,true);
 const cls=String(d.classification||"").toLowerCase();
-g.check(42,548,/individual|sole/.test(cls),"Individual / sole proprietor",8.5);
-g.check(200,548,/^c/.test(cls),"C corporation",8.5);g.check(300,548,/^s/.test(cls),"S corporation",8.5);
-g.check(390,548,/partner/.test(cls),"Partnership",8.5);g.check(480,548,/trust|estate/.test(cls),"Trust / estate",8.5);
-g.check(42,526,/llc|limited/.test(cls),"Limited liability company (LLC) — "+(d.classification||""),8.5);
-g.rect(36,462,540,44,null,"#000000");g.field(42,478,520,"5  Address (number, street, and apt. or suite no.)",d.address);
-g.rect(36,414,540,44,null,"#000000");g.field(42,430,520,"6  City, state, and ZIP code",[d.city,d.state,d.zip].filter(Boolean).join(", "));
-g.text(36,392,"Part I",12,true);g.text(86,392,"Taxpayer Identification Number (TIN)",11,true);
-g.wrap(36,376,"Enter your TIN in the appropriate box. For individuals, this is your social security number (SSN). Full number is masked on this copy.",8.5,540,11);
-g.text(36,344,"Social security number",9.5,true);
-for(let i=0;i<9;i++){const x=36+i*34+(i===3||i===5?12:0);g.rect(x,306,30,30,null,"#000000");
-g.text(x+10,316,i<5?"*":String(d.tinLast4||"****").charAt(i-5)||"*",14,true)}
-g.text(36,286,"Employer identification number (if applicable):  **-***"+(d.tinLast4||"****"),9,false,"#555555");
-g.text(36,256,"Part II",12,true);g.text(92,256,"Certification",11,true);
-g.wrap(36,238,"Under penalties of perjury, I certify that: (1) the number shown on this form is my correct taxpayer identification number; (2) I am not subject to backup withholding because I am exempt, I have not been notified that I am subject to backup withholding, or the IRS has notified me that I am no longer subject to backup withholding; (3) I am a U.S. citizen or other U.S. person; and (4) any FATCA code entered on this form indicating exemption is correct.",8.5,540,11);
-sigLines(g,36,150,sig);
-g.text(36,120,"Requester: Healing Hands Healthcare. Electronic signature consent on file.",7.5,false,"#555555");
-return pdfDoc([g.out()],f.signatureImage,[36,184,170,34])}
+const isCorp=/c-corp|s-corp|partnership|trust|llc/.test(cls);
+const last4=String(d.tinLast4||"****").padStart(4,"*").slice(-4);
+g.text(470,766,"OMB No. 1545-0208",8);g.line(36,760,576,760,"#000000",2.5);
+g.text(36,730,"Form W-9",27,true);g.text(36,716,"(Rev. March 2024)",9,true);
+g.text(168,740,"Request for Taxpayer Identification Number and Certification",12,true);
+g.text(168,726,"Give form to the requester. Do not send to the IRS.",8.5,true);
+g.text(168,714,"Go to www.irs.gov/FormW9 for instructions and the latest information.",7.8);
+g.text(36,700,"Department of the Treasury",8);g.text(36,690,"Internal Revenue Service",8);
+cell(36,646,540,36,"1  Name of entity/individual. An entry is required. (Sole proprietor/disregarded entity: owner's name here; business name on line 2.)",d.legalName,11);
+cell(36,610,540,36,"2  Business name / disregarded entity name, if different from above",d.businessName||"",11);
+g.rect(36,514,372,96,null,"#000000");g.rect(408,514,168,96,null,"#000000");
+g.wrap(42,596,"3a  Check the appropriate box for federal tax classification of the entity/individual whose name is entered on line 1. Check only one of the following seven boxes.",7.8,360,10);
+g.check(42,566,cls==="individual"||/sole/.test(cls),"Individual / sole proprietor",8);
+g.check(196,566,cls==="c-corp","C corporation",8);
+g.check(282,566,cls==="s-corp","S corporation",8);
+g.check(42,546,cls==="partnership","Partnership",8);
+g.check(140,546,cls==="trust"||/estate/.test(cls),"Trust / estate",8);
+g.check(232,546,cls==="llc","LLC. Enter tax classification (C, S, or P):  "+(d.llcCode||"___"),8);
+g.check(42,526,cls==="other","Other (see instructions)"+(d.otherClassification?": "+d.otherClassification:""),8);
+g.wrap(414,596,"4  Exemptions (codes apply only to certain entities, not individuals; see instructions):",7.8,156,10);
+cell(414,548,156,26,"Exempt payee code (if any)",d.exemptPayeeCode||"",10);
+cell(414,520,156,26,"FATCA reporting code (if any)",d.fatcaCode||"",10);
+g.rect(36,484,540,30,null,"#000000");
+g.wrap(42,502,"3b  If you checked Partnership, Trust/estate, or LLC taxed as P on line 3a and have any foreign partners, owners, or beneficiaries, check this box. See instructions.",7.5,492,9.5);
+g.check(548,490,!!d.foreignPartners,"",9);
+cell(36,448,360,36,"5  Address (number, street, and apt. or suite no.)",d.address,10.5);
+g.rect(396,412,180,72,null,"#000000");g.text(402,470,"Requester's name and address (optional)",7.5,false,"#333333");
+g.text(402,452,"Healing Hands Healthcare",9.5);g.text(402,438,"healinghandstogether@gmail.com",7.8);
+cell(36,412,360,36,"6  City, state, and ZIP code",[d.city,d.state,d.zip].filter(Boolean).join(", "),10.5);
+cell(36,380,540,32,"7  List account number(s) here (optional)",d.accountNumbers||"",10.5);
+stepBand(352,"Part I","Taxpayer Identification Number (TIN)");
+g.rect(36,278,540,74,null,"#000000");
+g.wrap(42,340,"Enter your TIN in the appropriate box. The TIN must match the name on line 1 to avoid backup withholding. Individuals: social security number (SSN). Other entities: employer identification number (EIN). Masked on this copy.",7.8,528,10);
+const tinBoxes=(x,y,label,show)=>{g.text(x,y+32,label,8.5,true);for(let i=0;i<9;i++){const bx=x+i*27+(i>=3?8:0)+(i>=5?8:0);g.rect(bx,y,24,26,null,"#000000");const ch=show?(i<5?"*":last4.charAt(i-5)):"";if(ch)g.text(bx+8,y+8,ch,12,true)}};
+tinBoxes(42,282,"Social security number",!isCorp);
+tinBoxes(318,282,"Employer identification number",isCorp);
+stepBand(250,"Part II","Certification");
+g.rect(36,158,540,92,null,"#000000");
+g.wrap(42,236,"Under penalties of perjury, I certify that: 1. The number shown on this form is my correct taxpayer identification number (or I am waiting for a number to be issued to me); and 2. I am not subject to backup withholding because: (a) I am exempt from backup withholding, or (b) I have not been notified by the IRS that I am subject to backup withholding, or (c) the IRS has notified me that I am no longer subject to backup withholding; and 3. I am a U.S. citizen or other U.S. person; and 4. Any FATCA code entered on this form (if any) indicating that I am exempt from FATCA reporting is correct.",8,528,10.5);
+g.rect(36,104,84,54,"#e9e9e9","#000000");g.text(46,138,"Sign",11,true);g.text(46,124,"Here",11,true);
+cell(120,104,300,54,"Signature of U.S. person (electronic)",sig.name,12);
+cell(420,104,156,54,"Date",sig.date,11);
+g.text(36,86,"Form W-9 (Rev. 3-2024)",8,true);
+g.text(170,86,"Electronic signature consent on file. Signed copy saved in the employee's Healing Hands Pay file.",7.3,false,"#555555");
+return pdfDoc([g.out()],f.signatureImage,[128,116,200,30])}
 if(/Employment verification/i.test(f.formType)){
 g.rect(0,700,612,92,"#073b5c");g.rect(0,692,612,8,"#12b76a");g.rect(0,684,612,8,"#00a99d");
 g.text(42,748,"Healing Hands Healthcare",24,true,"#ffffff");
@@ -706,12 +771,13 @@ g.text(42,712,"healinghandstogether@gmail.com",9,false,"#ffffff");
 g.text(42,646,"Direct Deposit Authorization",19,true,"#073b5c");
 g.line(42,636,570,636,"#00a99d",2);
 g.wrap(42,618,"I authorize Healing Hands Healthcare to deposit my pay directly into the bank account below, and to make correcting debit or credit entries if a deposit is made in error. This authorization remains in effect until I revoke it in writing with enough time for Healing Hands and my bank to act on it.",10,528,14);
-g.rect(42,430,528,118,"#eef8f5","#00a99d");
+g.rect(42,412,528,136,"#eef8f5","#00a99d");
 g.field(58,512,240,"Employee name",d.name);g.field(322,512,232,"Email",d.email);
 g.field(58,478,240,"Bank name",d.bankName);g.field(322,478,232,"Account type",d.accountType==="savings"?"Savings":"Checking");
 g.field(58,444,240,"Routing number (masked)","*****"+(d.routingLast4||"****"));
 g.field(322,444,232,"Account number (masked)","*****"+(d.accountLast4||"****"));
-g.wrap(42,408,"Full routing and account numbers are verified securely by Healing Hands Payroll and are masked on this copy for your protection. Status: "+(d.status||"Pending owner verification")+". Please notify Healing Hands right away if your bank or account changes, and keep your account open until your first direct deposit appears.",9,528,12.5);
+g.text(58,424,"Name on account: "+(d.accountHolder||d.name||"")+"    Deposit: "+(d.amountType==="percent"?(d.amountValue||"")+" of net pay":d.amountType==="fixed"?(d.amountValue||"")+" each pay period":"Full net pay"),9.5,true,"#073b5c");
+g.wrap(42,396,"Full routing and account numbers are verified securely by Healing Hands Payroll and are masked on this copy for your protection. Status: "+(d.status||"Pending owner verification")+". Please notify Healing Hands right away if your bank or account changes, and keep your account open until your first direct deposit appears.",9,528,12.5);
 sigLines(g,42,320,sig);
 g.rect(42,210,528,58,null,"#b9d8d2");g.text(58,250,"For Healing Hands Payroll use",10,true,"#073b5c");
 g.field(58,222,240,"Verified by","");g.field(322,222,232,"First deposit date","");
@@ -773,6 +839,11 @@ Status: <b>${esc(dd.status||"Pending owner verification")}</b>${dd.submitted?" �
 <p class="hint">For your security, this page saves only the last 4 digits of your routing and account numbers — never the full numbers in plain storage. Full direct-deposit numbers must be collected through a secure backend before money can be sent, so your setup stays <b>pending owner verification</b> until Healing Hands confirms it with you securely. Never email or text your full account number.</p>
 <form id="ddForm">
 <div class="grid2">
+<div><label>Employee name</label><input name="employeeName" required value="${esc(dd&&dd.employeeName||u.name||"")}"></div>
+<div><label>Name on bank account (if different)</label><input name="accountHolder" value="${esc(dd&&dd.accountHolder||"")}"></div>
+<div><label>Email</label><input name="email" type="email" value="${esc(dd&&dd.email||u.email||"")}"></div>
+<div><label>Deposit amount</label><select name="amountType"><option value="full"${dd&&dd.amountType==="full"?" selected":""}>Full net pay</option><option value="percent"${dd&&dd.amountType==="percent"?" selected":""}>Percentage of net pay</option><option value="fixed"${dd&&dd.amountType==="fixed"?" selected":""}>Fixed dollar amount</option></select></div>
+<div><label>Percentage / fixed amount (if not full pay)</label><input name="amountValue" inputmode="decimal" value="${esc(dd&&dd.amountValue||"")}" placeholder="e.g. 50% or $500"></div>
 <div><label>Bank name</label><input name="bankName" required autocomplete="off" placeholder="e.g. Chase"></div>
 <div><label>Account type</label><select name="accountType"><option value="checking">Checking</option><option value="savings">Savings</option></select></div>
 <div><label>Routing number (9 digits)</label><input name="routing" required inputmode="numeric" autocomplete="off" maxlength="9" placeholder="9 digits"></div>
@@ -799,6 +870,12 @@ ${shows1099?`
 <option value="trust"${sel(w9.classification,"trust")}>Trust / estate</option>
 <option value="llc"${sel(w9.classification,"llc")}>LLC</option>
 <option value="other"${sel(w9.classification,"other")}>Other</option></select></div>
+<div><label>LLC tax classification code (C, S, or P — LLC only)</label><input name="llcCode" maxlength="1" value="${esc(w9.llcCode||"")}" placeholder="C / S / P"></div>
+<div><label>Other classification (if Other)</label><input name="otherClassification" value="${esc(w9.otherClassification||"")}"></div>
+<div><label>Exempt payee code (line 4, if any)</label><input name="exemptPayeeCode" value="${esc(w9.exemptPayeeCode||"")}"></div>
+<div><label>FATCA reporting code (line 4, if any)</label><input name="fatcaCode" value="${esc(w9.fatcaCode||"")}"></div>
+<div><label>Account number(s) (line 7, optional)</label><input name="accountNumbers" value="${esc(w9.accountNumbers||"")}"></div>
+<div><label>Line 3b: foreign partners/owners/beneficiaries</label><select name="foreignPartners"><option value=""${sel(w9.foreignPartners?"yes":"","")}>No</option><option value="yes"${sel(w9.foreignPartners?"yes":"","yes")}>Yes — check line 3b</option></select></div>
 <div><label>TIN / SSN ${w9.tinLast4?"(on file •••-••-"+esc(w9.tinLast4)+" — re-enter to change)":""}</label>
 <input name="tin" type="password" inputmode="numeric" autocomplete="off" placeholder="9 digits" ${w9.tinLast4?"":"required"}></div>
 <div><label>Address</label><input name="address" required value="${esc(w9.address||u.profile.address||"")}"></div>
@@ -817,12 +894,30 @@ ${payDocList(necDocs,"No 1099 documents yet. Your Form 1099-NEC will appear here
 ${showsW2?`
 <h3 style="margin-top:22px">W-4 — Federal withholding</h3>
 <p class="hint">Tell Healing Hands how much federal income tax to withhold from your pay. You can update this any time.</p>
-<form id="w4Form"><div class="grid2">
-<div><label>Filing status</label><select name="filingStatus">
+<form id="w4Form">
+<h3 style="margin-top:6px">Step 1 — Enter Personal Information</h3>
+<div class="grid2">
+<div><label>(a) First name and middle initial</label><input name="firstName" required value="${esc(w4.firstName||(u.name||"").split(" ").slice(0,-1).join(" ")||u.name||"")}"></div>
+<div><label>Last name</label><input name="lastName" required value="${esc(w4.lastName||(u.name||"").split(" ").slice(-1)[0]||"")}"></div>
+<div><label>(b) Social security number ${u.profile.ssnLast4?"(on file •••-••-"+esc(u.profile.ssnLast4)+" — re-enter to change)":""}</label><input name="ssn" type="password" inputmode="numeric" autocomplete="off" placeholder="9 digits" ${u.profile.ssnLast4?"":"required"}></div>
+<div><label>Address</label><input name="address" required value="${esc(w4.address||u.profile.address||"")}"></div>
+<div><label>City or town</label><input name="city" required value="${esc(w4.city||u.profile.city||"")}"></div>
+<div><label>State</label><select name="homeState" required>${stateOptions(w4.homeState||u.profile.state||"")}</select></div>
+<div><label>ZIP code</label><input name="zip" required value="${esc(w4.zip||u.profile.zip||"")}"></div>
+</div>
+<h3 style="margin-top:18px">Steps 2–4 — only if they apply to you</h3>
+<div class="grid2">
+<div><label>(c) Filing status</label><select name="filingStatus">
 <option value="single"${sel(w4.filingStatus,"single")}>Single or married filing separately</option>
 <option value="married"${sel(w4.filingStatus,"married")}>Married filing jointly</option>
 <option value="head"${sel(w4.filingStatus,"head")}>Head of household</option></select></div>
-<div><label>Dependents amount (W-4 Step 3, $ per year)</label><input name="dependents" type="number" min="0" step="1" inputmode="numeric" value="${esc(w4.dependents||"")}" placeholder="0"></div>
+<div><label>Step 2 — Multiple jobs or spouse works</label><select name="step2Method"><option value=""${sel(w4.step2Method||"","")}>Does not apply — skip Step 2</option><option value="estimator"${sel(w4.step2Method,"estimator")}>(a) I used the IRS estimator at irs.gov/W4App</option><option value="worksheet"${sel(w4.step2Method,"worksheet")}>(b) Multiple Jobs Worksheet — result in Step 4(c)</option><option value="checkbox"${sel(w4.step2Method,"checkbox")}>(c) Only two jobs total — check the box</option></select></div>
+<div><label>Step 2(c): only two jobs total (check on both W-4s)</label><select name="step2c"><option value=""${sel(w4.step2c?"yes":"","")}>No</option><option value="yes"${sel(w4.step2c?"yes":"","yes")}>Yes — check the Step 2(c) box</option></select></div>
+<div><label>Qualifying children under 17 (Step 3, x $2,200)</label><input name="children" type="number" min="0" step="1" inputmode="numeric" value="${esc(w4.children||"")}" placeholder="0"></div>
+<div><label>Other dependents (Step 3, x $500)</label><input name="otherDependents" type="number" min="0" step="1" inputmode="numeric" value="${esc(w4.otherDependents||"")}" placeholder="0"></div>
+<div><label>Other credits (Step 3, $ per year)</label><input name="otherCredits" type="number" min="0" step="1" inputmode="numeric" value="${esc(w4.otherCredits||"")}" placeholder="0"></div>
+<div><label>Dependents / credits total (Step 3, $ per year)</label><input name="dependents" type="number" min="0" step="1" inputmode="numeric" value="${esc(w4.dependents||"")}" placeholder="Auto from above if blank"></div>
+<div><label>Exempt from federal withholding</label><select name="exempt"><option value=""${sel(w4.exempt?"yes":"","")}>No</option><option value="yes"${sel(w4.exempt?"yes":"","yes")}>Yes — I claim exempt</option></select></div>
 <div><label>Other income (W-4 Step 4a, $ per year)</label><input name="otherIncome" type="number" min="0" step="1" inputmode="numeric" value="${esc(w4.otherIncome||"")}" placeholder="0"></div>
 <div><label>Deductions (W-4 Step 4b, $ per year)</label><input name="deductions" type="number" min="0" step="1" inputmode="numeric" value="${esc(w4.deductions||"")}" placeholder="0"></div>
 <div><label>Extra withholding each pay period (W-4 Step 4c, $)</label><input name="extraWithholding" type="number" min="0" step="1" inputmode="numeric" value="${esc(w4.extraWithholding||"")}" placeholder="0"></div>
@@ -832,6 +927,8 @@ ${showsW2?`
 <div><label>State</label><select name="state">${stateOptions(sw.state||u.profile.state||"")}</select></div>
 <div><label>Allowances / exemptions</label><input name="allowances" type="number" min="0" step="1" inputmode="numeric" value="${esc(sw.allowances||"")}" placeholder="0"></div>
 <div><label>Extra state withholding each pay period ($)</label><input name="stateExtra" type="number" min="0" step="1" inputmode="numeric" value="${esc(sw.extraWithholding||"")}" placeholder="0"></div>
+<div><label>State filing status</label><select name="stateFilingStatus"><option value=""${sel(sw.filingStatus||"","")}>Select</option><option${sel(sw.filingStatus,"Single")}>Single</option><option${sel(sw.filingStatus,"Married")}>Married</option><option${sel(sw.filingStatus,"Head of household")}>Head of household</option></select></div>
+<div><label>Exempt from state withholding</label><select name="stateExempt"><option value=""${sel(sw.exempt?"yes":"","")}>No</option><option value="yes"${sel(sw.exempt?"yes":"","yes")}>Yes — I claim exempt</option></select></div>
 </div>
 ${signatureBlockHTML("Form W-4 and state withholding")}
 <div class="row"><button class="btn primary" type="submit">Sign &amp; submit withholding forms</button></div>
@@ -1031,7 +1128,9 @@ if(acct.length<4)return fail("Account number looks too short — check it and tr
 if(acct!==acct2)return fail("Account numbers do not match. Type the same account number twice.");
 const sig=collectSignature(e.target);
 if(!sig)return fail("Sign the authorization: type your full legal name, confirm the date, and check the consent box.");
-pay.directDeposit={bankName:(d.bankName||"").trim(),accountType:d.accountType==="savings"?"savings":"checking",
+pay.directDeposit={employeeName:(d.employeeName||u.name||"").trim(),accountHolder:(d.accountHolder||"").trim(),
+email:(d.email||u.email||"").trim(),amountType:d.amountType||"full",amountValue:(d.amountValue||"").trim(),
+bankName:(d.bankName||"").trim(),accountType:d.accountType==="savings"?"savings":"checking",
 routingLast4:routing.slice(-4),accountLast4:acct.slice(-4),
 status:"Pending owner verification",submitted:new Date().toLocaleDateString(),
 signedBy:sig.name,signedDate:sig.date};
@@ -1047,7 +1146,7 @@ recordSignedForm(pay,"Direct deposit authorization",
 "stays in effect until I revoke it in writing. Full routing and account numbers",
 "are verified securely by Healing Hands and are masked on this copy.","",
 "Electronic signature: "+sig.name,"Date signed: "+sig.date,
-"Consent: I consented to sign this form electronically."],sig,{name:u.name,email:u.email,bankName:pay.directDeposit.bankName,accountType:pay.directDeposit.accountType,routingLast4:pay.directDeposit.routingLast4,accountLast4:pay.directDeposit.accountLast4,status:pay.directDeposit.status});
+"Consent: I consented to sign this form electronically."],sig,{name:pay.directDeposit.employeeName||u.name,email:pay.directDeposit.email||u.email,accountHolder:pay.directDeposit.accountHolder,amountType:pay.directDeposit.amountType,amountValue:pay.directDeposit.amountValue,bankName:pay.directDeposit.bankName,accountType:pay.directDeposit.accountType,routingLast4:pay.directDeposit.routingLast4,accountLast4:pay.directDeposit.accountLast4,status:pay.directDeposit.status});
 queuePayFormsOutbox(u);
 save();render();setEmployeeTab("pay")};
 const w4Form=$("#w4Form");if(w4Form)w4Form.onsubmit=e=>{e.preventDefault();
@@ -1055,10 +1154,19 @@ const d=Object.fromEntries(new FormData(e.target));
 const sig=collectSignature(e.target);const msg=$("#w4Msg");
 if(!sig){msg.className="msg err";msg.textContent="Sign the forms: type your full legal name, confirm the date, and check the consent box.";return}
 if(!d.state){msg.className="msg err";msg.textContent="Pick your state for state withholding.";return}
-pay.w4={filingStatus:d.filingStatus,dependents:d.dependents||"",otherIncome:d.otherIncome||"",
+const ssnDigits=(d.ssn||"").replace(/\D/g,"");
+if(ssnDigits&&ssnDigits.length!==9){msg.className="msg err";msg.textContent="Social security number must be 9 digits.";return}
+if(ssnDigits&&u.profile)u.profile.ssnLast4=ssnDigits.slice(-4);
+const step3Calc=(Number(d.children)||0)*2200+(Number(d.otherDependents)||0)*500+(Number(d.otherCredits)||0);
+pay.w4={firstName:(d.firstName||"").trim(),lastName:(d.lastName||"").trim(),address:(d.address||"").trim(),city:(d.city||"").trim(),
+homeState:(d.homeState||"").trim().toUpperCase(),zip:(d.zip||"").trim(),step2Method:d.step2Method||"",
+filingStatus:d.filingStatus,step2c:d.step2c==="yes"||d.step2Method==="checkbox",children:d.children||"",otherDependents:d.otherDependents||"",
+otherCredits:d.otherCredits||"",dependents:d.dependents||(step3Calc?String(step3Calc):""),exempt:d.exempt==="yes",
+otherIncome:d.otherIncome||"",
 deductions:d.deductions||"",extraWithholding:d.extraWithholding||"",submitted:new Date().toLocaleDateString(),
 signedBy:sig.name,signedDate:sig.date};
 pay.stateWithholding={state:(d.state||"").trim().toUpperCase(),allowances:d.allowances||"",
+filingStatus:d.stateFilingStatus||"",exempt:d.stateExempt==="yes",
 extraWithholding:d.stateExtra||"",submitted:new Date().toLocaleDateString(),
 signedBy:sig.name,signedDate:sig.date};
 const filingLabel={single:"Single or married filing separately",married:"Married filing jointly",head:"Head of household"}[d.filingStatus]||d.filingStatus;
@@ -1073,7 +1181,7 @@ recordSignedForm(pay,"Form W-4 (federal withholding)",
 "Under penalties of perjury, I declare that this certificate, to the best of my",
 "knowledge and belief, is true, correct, and complete.","",
 "Electronic signature: "+sig.name,"Date signed: "+sig.date,
-"Consent: I consented to sign this form electronically."],sig,{name:u.name,email:u.email,ssnLast4:(u.profile&&u.profile.ssnLast4)||"",filingStatus:d.filingStatus,dependents:d.dependents,otherIncome:d.otherIncome,deductions:d.deductions,extraWithholding:d.extraWithholding,hireDate:hireDateOf(u)});
+"Consent: I consented to sign this form electronically."],sig,{name:(pay.w4.firstName+" "+pay.w4.lastName).trim()||u.name,email:u.email,ssnLast4:(u.profile&&u.profile.ssnLast4)||"",address:pay.w4.address,city:pay.w4.city,state:pay.w4.homeState,zip:pay.w4.zip,filingStatus:d.filingStatus,step2Method:pay.w4.step2Method,step2c:pay.w4.step2c,children:d.children,otherDependents:d.otherDependents,otherCredits:d.otherCredits,dependents:pay.w4.dependents,exempt:pay.w4.exempt,otherIncome:d.otherIncome,deductions:d.deductions,extraWithholding:d.extraWithholding,hireDate:hireDateOf(u)});
 recordSignedForm(pay,"State withholding form",
 ["Healing Hands Healthcare — State Withholding Form","",
 "Employee: "+u.name,"Email: "+u.email,
@@ -1082,7 +1190,7 @@ recordSignedForm(pay,"State withholding form",
 "Extra state withholding each pay period ($): "+(d.stateExtra||"0"),"",
 "I certify the withholding information above is correct.","",
 "Electronic signature: "+sig.name,"Date signed: "+sig.date,
-"Consent: I consented to sign this form electronically."],sig,{name:u.name,email:u.email,ssnLast4:(u.profile&&u.profile.ssnLast4)||"",state:pay.stateWithholding.state,allowances:d.allowances,extraWithholding:d.stateExtra});
+"Consent: I consented to sign this form electronically."],sig,{name:(pay.w4.firstName+" "+pay.w4.lastName).trim()||u.name,email:u.email,ssnLast4:(u.profile&&u.profile.ssnLast4)||"",address:pay.w4.address,city:pay.w4.city,zip:pay.w4.zip,state:pay.stateWithholding.state,filingStatus:pay.stateWithholding.filingStatus,exempt:pay.stateWithholding.exempt,allowances:d.allowances,extraWithholding:d.stateExtra});
 queuePayFormsOutbox(u);
 save();render();setEmployeeTab("pay")};
 const w9Form=$("#w9Form");if(w9Form)w9Form.onsubmit=e=>{e.preventDefault();
@@ -1093,7 +1201,9 @@ if(!tin&&!(pay.w9&&pay.w9.tinLast4)){msg.className="msg err";msg.textContent="En
 const sig=collectSignature(e.target);
 if(!sig){msg.className="msg err";msg.textContent="Sign the W-9: type your full legal name, confirm the date, and check the consent box.";return}
 pay.w9={legalName:(d.legalName||"").trim(),businessName:(d.businessName||"").trim(),
-classification:d.classification,address:(d.address||"").trim(),city:(d.city||"").trim(),
+classification:d.classification,llcCode:(d.llcCode||"").trim().toUpperCase(),otherClassification:(d.otherClassification||"").trim(),
+exemptPayeeCode:(d.exemptPayeeCode||"").trim(),fatcaCode:(d.fatcaCode||"").trim(),accountNumbers:(d.accountNumbers||"").trim(),
+foreignPartners:d.foreignPartners==="yes",address:(d.address||"").trim(),city:(d.city||"").trim(),
 state:(d.state||"").trim().toUpperCase(),zip:(d.zip||"").trim(),
 tinLast4:tin?tin.slice(-4):pay.w9.tinLast4,certified:true,submitted:new Date().toLocaleDateString(),
 signedBy:sig.name,signedDate:sig.date};
@@ -1108,7 +1218,7 @@ pay.w9.businessName?"Business name: "+pay.w9.businessName:"",
 "I am not subject to backup withholding (or I am exempt), and I am a U.S.",
 "citizen or other U.S. person.","",
 "Electronic signature: "+sig.name,"Date signed: "+sig.date,
-"Consent: I consented to sign this form electronically."].filter(Boolean),sig,{legalName:pay.w9.legalName,businessName:pay.w9.businessName,classification:pay.w9.classification,address:pay.w9.address,city:pay.w9.city,state:pay.w9.state,zip:pay.w9.zip,tinLast4:pay.w9.tinLast4});
+"Consent: I consented to sign this form electronically."].filter(Boolean),sig,{legalName:pay.w9.legalName,businessName:pay.w9.businessName,classification:pay.w9.classification,llcCode:pay.w9.llcCode,otherClassification:pay.w9.otherClassification,exemptPayeeCode:pay.w9.exemptPayeeCode,fatcaCode:pay.w9.fatcaCode,accountNumbers:pay.w9.accountNumbers,foreignPartners:pay.w9.foreignPartners,address:pay.w9.address,city:pay.w9.city,state:pay.w9.state,zip:pay.w9.zip,tinLast4:pay.w9.tinLast4});
 queuePayFormsOutbox(u);
 save();render();setEmployeeTab("pay")};
 const verifyForm=$("#verifyForm");if(verifyForm)verifyForm.onsubmit=e=>{e.preventDefault();
