@@ -261,6 +261,47 @@ if(!p.identityDocs.passportCard&&!p.identityDocs.passport){
 p.identityDocs.passportCard={name:"Passport card on file",uploaded:"on record",expiry:"2035-05-21"};
 p.idPath="passport";changed=true}
 if(changed)save()}
+
+function idDocRow(p,k,mode){const f=(p.identityDocs||{})[k];const ok=idDocValid(f);
+const detail=f?esc(f.name)+"<br>Uploaded "+esc(f.uploaded)+(f.expiry?"<br>Expires "+esc(f.expiry):""):"";
+if(ok)return `<p class="hint"><b>${esc(ID_DOCS[k].label)}</b><br>${detail}</p>
+<span class="pill">On file ✓</span>
+<div class="row"><button class="btn ghost small" onclick="uploadIdDoc('${k}')">Replace ${esc(ID_DOCS[k].label)}</button></div>`;
+if(mode==="notNeeded")return `<p class="hint"><b>${esc(ID_DOCS[k].label)}</b><br>Not needed${f?" — a copy is on file but it is not required":""}.</p>
+<span class="pill">Not needed</span>
+<div class="row"><button class="btn ghost small" onclick="uploadIdDoc('${k}')">Upload ${esc(ID_DOCS[k].label)} (optional)</button></div>`;
+return `<p class="hint"><b>${esc(ID_DOCS[k].label)}</b><br>${f?detail:"Not on file"}</p>
+<span class="pill warn">${f?"Expired — replace":"Missing — still needed"}</span>
+<div class="row"><button class="btn primary small" onclick="uploadIdDoc('${k}')">${f?"Replace":"Upload"} ${esc(ID_DOCS[k].label)}</button></div>`}
+function idSectionHTML(u){const p=u.profile||blankProfile();const ids=idStatus(u);const d=p.identityDocs||{};
+const winning=ids.passportDone?"passport":ids.licenseDone?"license":null;
+const active=winning||(p.idPath==="license_ssn"?"license":"passport");
+let bodyA="";
+if(ids.passportDone){bodyA=["passport","passportCard"].filter(k=>idDocValid(d[k])).map(k=>idDocRow(p,k,"onFile")).join("");
+["passport","passportCard"].filter(k=>!idDocValid(d[k])).forEach(k=>{
+bodyA+=`<p class="hint"><b>${esc(ID_DOCS[k].label)}</b> — not needed. Your ${esc(ids.path.toLowerCase())} already completes Path A; only one is required.</p><span class="pill">Not needed</span>`})}
+else if(active==="passport"){
+["passport","passportCard"].filter(k=>d[k]&&!idDocValid(d[k])).forEach(k=>{bodyA+=idDocRow(p,k,"needed")});
+bodyA+=`<p class="hint"><b>Passport or passport card</b> — upload either one. Only one is needed.</p>
+<span class="pill warn">Missing — still needed: passport or passport card</span>
+<div class="row"><button class="btn primary small" onclick="uploadIdDoc('passport')">Upload Passport</button>
+<button class="btn primary small" onclick="uploadIdDoc('passportCard')">Upload Passport card</button></div>`}
+else bodyA=`<p class="hint">Optional alternative — not needed if you complete Path B.</p>`+["passport","passportCard"].map(k=>idDocRow(p,k,"notNeeded")).join("");
+let bodyB="";
+if(ids.licenseDone)bodyB=["driversLicense","ssnCard"].map(k=>idDocRow(p,k,"onFile")).join("");
+else if(active==="license")bodyB=["driversLicense","ssnCard"].map(k=>idDocRow(p,k,"needed")).join("");
+else bodyB=`<p class="hint">${ids.complete?"Not needed — your identity documents are already complete via "+esc(ids.path)+".":"Optional alternative — not needed if you complete Path A."}</p>`+["driversLicense","ssnCard"].map(k=>idDocRow(p,k,"notNeeded")).join("");
+const pathAActive=active==="passport",pathBActive=active==="license";
+const radioA=`<label class="check"><input type="radio" name="idPath" value="passport" ${pathAActive?"checked":""} onchange="setIdPath('passport')"> I will use a passport or passport card (only one needed)</label>`;
+const radioB=`<label class="check"><input type="radio" name="idPath" value="license_ssn" ${pathBActive?"checked":""} onchange="setIdPath('license_ssn')"> I will use a driver's license / state ID plus my Social Security card (both needed)</label>`;
+const wrapA=pathAActive?`<div class="item"><h3>Path A — Passport alone${ids.passportDone?" — complete ✓":""}</h3>${radioA}${bodyA}</div>`
+:`<details class="item"><summary><b>Path A — Passport alone</b> — not needed${ids.complete?" (optional)":" (optional alternative)"}</summary>${ids.complete?"":radioA}${bodyA}</details>`;
+const wrapB=pathBActive?`<div class="item"><h3>Path B — License + Social Security card${ids.licenseDone?" — complete ✓":""}</h3>${radioB}${bodyB}</div>`
+:`<details class="item"><summary><b>Path B — License + Social Security card</b> — not needed${ids.complete?" (optional)":" (optional alternative)"}</summary>${ids.complete?"":radioB}${bodyB}</details>`;
+return `<section class="card"><h2>Identity documents (I-9)</h2>
+<p class="hint">Upload a copy of your identity documents. Choose <b>ONE</b> path: <b>A)</b> a passport <b>or</b> passport card alone, <b>or B)</b> a driver's license / state ID <b>plus</b> your Social Security card. Once one path is complete, the other path is not needed and nothing in it shows as missing. Documents must be unexpired where they have an expiration date. Your full Social Security number is never displayed.</p>
+<p><span class="pill ${ids.complete?"":"warn"}">${ids.complete?"Identity documents complete ✓ — "+esc(ids.path):"Identity documents incomplete — still needed: "+esc(ids.missing.join(", "))}</span></p>
+<div class="grid">${wrapA}${wrapB}</div></section>`}
 function renderEmployee(u){seedDerrick(u);u.profile=u.profile||blankProfile();const p=u.profile,pct=profilePct(u);
 const passed=MODULES.filter((m,i)=>p.training[i]&&p.training[i].passed).length;
 const docsOn=REQUIRED_DOCS.filter(d=>p.docs[d]).length;
@@ -319,23 +360,7 @@ ${(()=>{const extras=[...OPTIONAL_DOCS.filter(d=>p.docs[d]).map(d=>({title:d,f:p
 return extras.length?`<div class="grid" style="margin-top:14px">${extras.map(({title,f})=>`<div class="item"><h3>${esc(title)}</h3><p class="hint">${esc(f.name)}<br>Uploaded ${esc(f.uploaded)}${f.expiry?"<br>Expires "+esc(f.expiry):""}</p><span class="pill">On file ✓</span></div>`).join("")}</div>`:""})()}
 </section>
 
-
-<section class="card"><h2>Identity documents (I-9)</h2>
-<p class="hint">Upload a copy of your identity documents. Choose <b>ONE</b> path: <b>A)</b> a passport <b>or</b> passport card alone, <b>or B)</b> a driver's license / state ID <b>plus</b> your Social Security card. Documents must be unexpired where they have an expiration date. Your full Social Security number is never displayed.</p>
-<p><span class="pill ${idStatus(u).complete?"":"warn"}">${idStatus(u).complete?"Identity documents complete ✓ — "+esc(idStatus(u).path):"Identity documents incomplete — still needed: "+esc(idStatus(u).missing.join(", "))}</span></p>
-<div class="grid">
-<div class="item"><h3>Path A — Passport alone</h3>
-<label class="check"><input type="radio" name="idPath" value="passport" ${p.idPath!=="license_ssn"?"checked":""} onchange="setIdPath('passport')"> I will use a passport or passport card (only one needed)</label>
-${["passport","passportCard"].map(k=>{const f=(p.identityDocs||{})[k];const ok=idDocValid(f);return `<p class="hint"><b>${esc(ID_DOCS[k].label)}</b><br>${f?esc(f.name)+"<br>Uploaded "+esc(f.uploaded)+(f.expiry?"<br>Expires "+esc(f.expiry):""):"Not on file"}</p>
-<span class="pill ${ok?"":"warn"}">${ok?"On file ✓":f?"Expired — replace":"Missing"}</span>
-<div class="row"><button class="btn ${f?"ghost":"primary"} small" onclick="uploadIdDoc('${k}')">${f?"Replace":"Upload"} ${esc(ID_DOCS[k].label)}</button></div>`}).join("")}
-</div>
-<div class="item"><h3>Path B — License + Social Security card</h3>
-<label class="check"><input type="radio" name="idPath" value="license_ssn" ${p.idPath==="license_ssn"?"checked":""} onchange="setIdPath('license_ssn')"> I will use a driver's license / state ID plus my Social Security card (both needed)</label>
-${["driversLicense","ssnCard"].map(k=>{const f=(p.identityDocs||{})[k];const ok=idDocValid(f);return `<p class="hint"><b>${esc(ID_DOCS[k].label)}</b><br>${f?esc(f.name)+"<br>Uploaded "+esc(f.uploaded)+(f.expiry?"<br>Expires "+esc(f.expiry):""):"Not on file"}</p>
-<span class="pill ${ok?"":"warn"}">${ok?"On file ✓":f?"Expired — replace":"Missing"}</span>
-<div class="row"><button class="btn ${f?"ghost":"primary"} small" onclick="uploadIdDoc('${k}')">${f?"Replace":"Upload"} ${esc(ID_DOCS[k].label)}</button></div>`}).join("")}
-</div></div></section>
+${idSectionHTML(u)}
 
 <section class="card"><h2>Required e-learning</h2>
 <p class="hint">Learn the whole module, then take the test. Pass mark 80% on every test · 3 attempts before lockout · certificate issued for each completion (name, credential, module, date, score, contact hours/CEU). All 9 must be complete before picking up shifts.</p>
