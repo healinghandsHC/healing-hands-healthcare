@@ -34,7 +34,7 @@ input:focus,select:focus,textarea:focus{outline:3px solid #bdeee4;border-color:v
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:18px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 16px}
-.msg{margin-top:14px;font-weight:700}.msg.err{color:var(--red)}.msg.ok{color:#087a4b}
+.msg{margin-top:14px;font-weight:700}.msg.err{color:var(--red)}.msg.ok{color:#087a4b}.req{color:var(--red);font-weight:800}input.field-error,select.field-error,textarea.field-error{border-color:var(--red)!important;outline:3px solid rgba(200,30,30,.35);background:#fff5f5}label.check:has(>input.field-error){outline:3px solid rgba(200,30,30,.35);border-radius:10px;padding:6px}
 .hint{color:var(--muted);font-size:14px;line-height:1.55}
 .pill{display:inline-block;background:#e2f7ef;color:#087a4b;font-weight:800;font-size:12.5px;border-radius:999px;padding:5px 12px;white-space:nowrap}
 .pill.warn{background:#fff3d6;color:#8a5a00}.pill.bad{background:#fde8e5;color:var(--red)}
@@ -544,14 +544,14 @@ const PAY_FORMS_OUTBOX_KEY="hh_pay_forms_outbox";
 function signatureBlockHTML(label){return `<div class="item" style="margin-top:18px"><h3>Electronic signature — ${esc(label)}</h3>
 <p class="hint">Fill this form out online and sign it here — no printing or uploading needed. Type your full legal name as your electronic signature, confirm today's date, check the consent box, and draw your signature in the box if you can.</p>
 <div class="grid2">
-<div><label>Type your full legal name (electronic signature)</label><input name="signName" required autocomplete="name" placeholder="Your full legal name"></div>
-<div><label>Date signed</label><input name="signDate" type="date" required value="${todayISO()}"></div>
+<div><label>Type your full legal name (electronic signature)<span class="req" aria-hidden="true"> *</span></label><input name="signName" required autocomplete="name" placeholder="Your full legal name"></div>
+<div><label>Date signed<span class="req" aria-hidden="true"> *</span></label><input name="signDate" type="date" required value="${todayISO()}"></div>
 </div>
 <label>Draw your signature (optional)</label>
 <canvas class="sigPad" width="600" height="160" style="width:100%;height:120px;border:1px solid #b9d8d2;border-radius:10px;background:#fff;touch-action:none;display:block"></canvas>
 <div class="row"><button class="btn ghost small" type="button" onclick="clearSig(this)">Clear signature</button></div>
 <label class="check" style="margin-top:10px"><input type="checkbox" name="signConsent" required>
-<span>I consent to sign this form electronically. I understand my typed name, drawn signature, and date are my electronic signature, with the same effect as signing on paper, and that a signed PDF copy will be saved in my Pay file and sent to Healing Hands Payroll.</span></label></div>`}
+<span><span class="req" aria-hidden="true">* </span>I consent to sign this form electronically. I understand my typed name, drawn signature, and date are my electronic signature, with the same effect as signing on paper, and that a signed PDF copy will be saved in my Pay file and sent to Healing Hands Payroll.</span></label></div>`}
 window.clearSig=function(btn){const c=btn.closest("form").querySelector(".sigPad");if(c){c.getContext("2d").clearRect(0,0,c.width,c.height);delete c.dataset.dirty}};
 function initSigPads(){document.querySelectorAll(".sigPad").forEach(c=>{if(c.dataset.wired)return;c.dataset.wired="1";
 const ctx=c.getContext("2d");ctx.lineWidth=2.5;ctx.lineCap="round";ctx.strokeStyle="#0b2a3a";let drawing=false,last=null;
@@ -565,6 +565,27 @@ if(!name||!date||!d.signConsent)return null;
 const c=form.querySelector(".sigPad");
 let image="";try{if(c&&c.dataset.dirty)image=c.toDataURL("image/jpeg",0.85)}catch(e){}
 return{name,date,consent:true,image}}
+
+function validatePayForm(form,msg,checks){
+ const d=Object.fromEntries(new FormData(form));
+ if(!form.dataset.valWired){form.dataset.valWired="1";
+  form.addEventListener("input",e=>{e.target.classList&&e.target.classList.remove("field-error");e.target.removeAttribute&&e.target.removeAttribute("aria-invalid")});
+  form.addEventListener("change",e=>{e.target.classList&&e.target.classList.remove("field-error");e.target.removeAttribute&&e.target.removeAttribute("aria-invalid")})}
+ form.querySelectorAll(".field-error").forEach(el=>{el.classList.remove("field-error");el.removeAttribute("aria-invalid")});
+ const missing=[];
+ checks.forEach(c=>{
+  const el=form.elements[c.name];if(!el)return;
+  const val=el.type==="checkbox"?el.checked:String(d[c.name]||"").trim();
+  const ok=c.test?c.test(val,d,el):(el.type==="checkbox"?!!val:val!=="");
+  if(!ok){missing.push(c.label);el.classList.add("field-error");el.setAttribute("aria-invalid","true")}});
+ if(!missing.length)return true;
+ if(msg){msg.className="msg err";msg.setAttribute("role","alert");
+  msg.textContent="Can't submit yet — missing or incomplete: "+missing.join(", ")+". Fill in the highlighted field"+(missing.length>1?"s":"")+" and submit again."}
+ const first=form.querySelector(".field-error");
+ if(first){try{first.focus({preventScroll:true})}catch(e){first.focus()}
+  first.scrollIntoView({behavior:"smooth",block:"center"})}
+ return false}
+const SIGN_CHECKS=[{name:"signName",label:"Electronic signature (type your full legal name)"},{name:"signDate",label:"Date signed"},{name:"signConsent",label:"Electronic signature consent box"}];
 function pdfEscape(t){return String(t).replace(/[^\x20-\x7E]/g,"-").replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)")}
 function pdfDoc(pages,sigImage,sigBox){
 let imgBin="";if(sigImage&&sigImage.indexOf("base64,")>0){try{imgBin=atob(sigImage.split("base64,")[1])}catch(e){imgBin=""}}
@@ -837,18 +858,18 @@ Routing ending in ••••${esc(dd.routingLast4||"")}<br>
 Status: <b>${esc(dd.status||"Pending owner verification")}</b>${dd.submitted?" · Submitted "+esc(dd.submitted):""}</p></div>
 <p class="hint">To change banks, submit the form again below.</p>`:""}
 <p class="hint">For your security, this page saves only the last 4 digits of your routing and account numbers — never the full numbers in plain storage. Full direct-deposit numbers must be collected through a secure backend before money can be sent, so your setup stays <b>pending owner verification</b> until Healing Hands confirms it with you securely. Never email or text your full account number.</p>
-<form id="ddForm">
+<form id="ddForm" novalidate><p class="hint"><span class="req">*</span> Required</p>
 <div class="grid2">
-<div><label>Employee name</label><input name="employeeName" required value="${esc(dd&&dd.employeeName||u.name||"")}"></div>
+<div><label>Employee name<span class="req" aria-hidden="true"> *</span></label><input name="employeeName" required value="${esc(dd&&dd.employeeName||u.name||"")}"></div>
 <div><label>Name on bank account (if different)</label><input name="accountHolder" value="${esc(dd&&dd.accountHolder||"")}"></div>
-<div><label>Email</label><input name="email" type="email" value="${esc(dd&&dd.email||u.email||"")}"></div>
-<div><label>Deposit amount</label><select name="amountType"><option value="full"${dd&&dd.amountType==="full"?" selected":""}>Full net pay</option><option value="percent"${dd&&dd.amountType==="percent"?" selected":""}>Percentage of net pay</option><option value="fixed"${dd&&dd.amountType==="fixed"?" selected":""}>Fixed dollar amount</option></select></div>
-<div><label>Percentage / fixed amount (if not full pay)</label><input name="amountValue" inputmode="decimal" value="${esc(dd&&dd.amountValue||"")}" placeholder="e.g. 50% or $500"></div>
-<div><label>Bank name</label><input name="bankName" required autocomplete="off" placeholder="e.g. Chase"></div>
-<div><label>Account type</label><select name="accountType"><option value="checking">Checking</option><option value="savings">Savings</option></select></div>
-<div><label>Routing number (9 digits)</label><input name="routing" required inputmode="numeric" autocomplete="off" maxlength="9" placeholder="9 digits"></div>
-<div><label>Account number</label><input name="account" required inputmode="numeric" autocomplete="off" placeholder="Account number"></div>
-<div><label>Confirm account number</label><input name="account2" required inputmode="numeric" autocomplete="off" placeholder="Type it again"></div>
+<div><label>Email<span class="req" aria-hidden="true"> *</span></label><input name="email" type="email" required value="${esc(dd&&dd.email||u.email||"")}"></div>
+<div><label>Deposit amount<span class="req" aria-hidden="true"> *</span></label><select name="amountType"><option value="full"${dd&&dd.amountType==="full"?" selected":""}>Full net pay</option><option value="percent"${dd&&dd.amountType==="percent"?" selected":""}>Percentage of net pay</option><option value="fixed"${dd&&dd.amountType==="fixed"?" selected":""}>Fixed dollar amount</option></select></div>
+<div><label>Percentage / fixed amount (if not full pay)<span class="req" aria-hidden="true"> *</span></label><input name="amountValue" inputmode="decimal" value="${esc(dd&&dd.amountValue||"")}" placeholder="e.g. 50% or $500"></div>
+<div><label>Bank name<span class="req" aria-hidden="true"> *</span></label><input name="bankName" required autocomplete="off" placeholder="e.g. Chase"></div>
+<div><label>Account type<span class="req" aria-hidden="true"> *</span></label><select name="accountType"><option value="checking">Checking</option><option value="savings">Savings</option></select></div>
+<div><label>Routing number (9 digits)<span class="req" aria-hidden="true"> *</span></label><input name="routing" required inputmode="numeric" autocomplete="off" maxlength="9" placeholder="9 digits"></div>
+<div><label>Account number<span class="req" aria-hidden="true"> *</span></label><input name="account" required inputmode="numeric" autocomplete="off" placeholder="Account number"></div>
+<div><label>Confirm account number<span class="req" aria-hidden="true"> *</span></label><input name="account2" required inputmode="numeric" autocomplete="off" placeholder="Type it again"></div>
 </div>
 ${signatureBlockHTML("Direct deposit authorization")}
 <div class="row"><button class="btn primary" type="submit">Sign &amp; submit direct deposit authorization</button></div>
@@ -859,10 +880,10 @@ ${signatureBlockHTML("Direct deposit authorization")}
 ${shows1099?`
 <h3 style="margin-top:22px">W-9 — Request for Taxpayer Identification Number</h3>
 <p class="hint">For 1099 contractors. Only the last 4 digits of your TIN/SSN are saved here, masked — the full number is collected securely by Healing Hands, never stored in plain text on this page.</p>
-<form id="w9Form"><div class="grid2">
-<div><label>Legal name (as on tax return)</label><input name="legalName" required value="${esc(w9.legalName||u.name||"")}"></div>
+<form id="w9Form" novalidate><p class="hint"><span class="req">*</span> Required</p><div class="grid2">
+<div><label>Legal name (as on tax return)<span class="req" aria-hidden="true"> *</span></label><input name="legalName" required value="${esc(w9.legalName||u.name||"")}"></div>
 <div><label>Business name (if different)</label><input name="businessName" value="${esc(w9.businessName||"")}"></div>
-<div><label>Federal tax classification</label><select name="classification">
+<div><label>Federal tax classification<span class="req" aria-hidden="true"> *</span></label><select name="classification" required>
 <option value="individual"${sel(w9.classification,"individual")}>Individual / sole proprietor</option>
 <option value="c-corp"${sel(w9.classification,"c-corp")}>C corporation</option>
 <option value="s-corp"${sel(w9.classification,"s-corp")}>S corporation</option>
@@ -870,21 +891,21 @@ ${shows1099?`
 <option value="trust"${sel(w9.classification,"trust")}>Trust / estate</option>
 <option value="llc"${sel(w9.classification,"llc")}>LLC</option>
 <option value="other"${sel(w9.classification,"other")}>Other</option></select></div>
-<div><label>LLC tax classification code (C, S, or P — LLC only)</label><input name="llcCode" maxlength="1" value="${esc(w9.llcCode||"")}" placeholder="C / S / P"></div>
-<div><label>Other classification (if Other)</label><input name="otherClassification" value="${esc(w9.otherClassification||"")}"></div>
+<div><label>LLC tax classification code (C, S, or P — LLC only)<span class="req" aria-hidden="true"> *</span></label><input name="llcCode" maxlength="1" value="${esc(w9.llcCode||"")}" placeholder="C / S / P"></div>
+<div><label>Other classification (if Other)<span class="req" aria-hidden="true"> *</span></label><input name="otherClassification" value="${esc(w9.otherClassification||"")}"></div>
 <div><label>Exempt payee code (line 4, if any)</label><input name="exemptPayeeCode" value="${esc(w9.exemptPayeeCode||"")}"></div>
 <div><label>FATCA reporting code (line 4, if any)</label><input name="fatcaCode" value="${esc(w9.fatcaCode||"")}"></div>
 <div><label>Account number(s) (line 7, optional)</label><input name="accountNumbers" value="${esc(w9.accountNumbers||"")}"></div>
 <div><label>Line 3b: foreign partners/owners/beneficiaries</label><select name="foreignPartners"><option value=""${sel(w9.foreignPartners?"yes":"","")}>No</option><option value="yes"${sel(w9.foreignPartners?"yes":"","yes")}>Yes — check line 3b</option></select></div>
-<div><label>TIN / SSN ${w9.tinLast4?"(on file •••-••-"+esc(w9.tinLast4)+" — re-enter to change)":""}</label>
+<div><label>TIN / SSN<span class="req" aria-hidden="true"> *</span> ${w9.tinLast4?"(on file •••-••-"+esc(w9.tinLast4)+" — re-enter to change)":""}</label>
 <input name="tin" type="password" inputmode="numeric" autocomplete="off" placeholder="9 digits" ${w9.tinLast4?"":"required"}></div>
-<div><label>Address</label><input name="address" required value="${esc(w9.address||u.profile.address||"")}"></div>
-<div><label>City</label><input name="city" required value="${esc(w9.city||u.profile.city||"")}"></div>
-<div><label>State</label><select name="state" required>${stateOptions(w9.state||u.profile.state||"")}</select></div>
-<div><label>ZIP</label><input name="zip" required value="${esc(w9.zip||u.profile.zip||"")}"></div>
+<div><label>Address<span class="req" aria-hidden="true"> *</span></label><input name="address" required value="${esc(w9.address||u.profile.address||"")}"></div>
+<div><label>City<span class="req" aria-hidden="true"> *</span></label><input name="city" required value="${esc(w9.city||u.profile.city||"")}"></div>
+<div><label>State<span class="req" aria-hidden="true"> *</span></label><select name="state" required>${stateOptions(w9.state||u.profile.state||"")}</select></div>
+<div><label>ZIP<span class="req" aria-hidden="true"> *</span></label><input name="zip" required value="${esc(w9.zip||u.profile.zip||"")}"></div>
 </div>
 <label class="check" style="margin-top:16px"><input type="checkbox" name="certify" required ${w9.certified?"checked":""}>
-<span>Under penalties of perjury, I certify that the TIN I am furnishing is correct, I am not subject to backup withholding (or I am exempt), and I am a U.S. citizen or other U.S. person.</span></label>
+<span><span class="req" aria-hidden="true">* </span>Under penalties of perjury, I certify that the TIN I am furnishing is correct, I am not subject to backup withholding (or I am exempt), and I am a U.S. citizen or other U.S. person.</span></label>
 ${signatureBlockHTML("Form W-9")}
 <div class="row"><button class="btn primary" type="submit">Sign &amp; submit W-9</button></div>
 <p class="msg" id="w9Msg"></p></form>
@@ -894,20 +915,20 @@ ${payDocList(necDocs,"No 1099 documents yet. Your Form 1099-NEC will appear here
 ${showsW2?`
 <h3 style="margin-top:22px">W-4 — Federal withholding</h3>
 <p class="hint">Tell Healing Hands how much federal income tax to withhold from your pay. You can update this any time.</p>
-<form id="w4Form">
+<form id="w4Form" novalidate><p class="hint"><span class="req">*</span> Required</p>
 <h3 style="margin-top:6px">Step 1 — Enter Personal Information</h3>
 <div class="grid2">
-<div><label>(a) First name and middle initial</label><input name="firstName" required value="${esc(w4.firstName||(u.name||"").split(" ").slice(0,-1).join(" ")||u.name||"")}"></div>
-<div><label>Last name</label><input name="lastName" required value="${esc(w4.lastName||(u.name||"").split(" ").slice(-1)[0]||"")}"></div>
-<div><label>(b) Social security number ${u.profile.ssnLast4?"(on file •••-••-"+esc(u.profile.ssnLast4)+" — re-enter to change)":""}</label><input name="ssn" type="password" inputmode="numeric" autocomplete="off" placeholder="9 digits" ${u.profile.ssnLast4?"":"required"}></div>
-<div><label>Address</label><input name="address" required value="${esc(w4.address||u.profile.address||"")}"></div>
-<div><label>City or town</label><input name="city" required value="${esc(w4.city||u.profile.city||"")}"></div>
-<div><label>State</label><select name="homeState" required>${stateOptions(w4.homeState||u.profile.state||"")}</select></div>
-<div><label>ZIP code</label><input name="zip" required value="${esc(w4.zip||u.profile.zip||"")}"></div>
+<div><label>(a) First name and middle initial<span class="req" aria-hidden="true"> *</span></label><input name="firstName" required value="${esc(w4.firstName||(u.name||"").split(" ").slice(0,-1).join(" ")||u.name||"")}"></div>
+<div><label>Last name<span class="req" aria-hidden="true"> *</span></label><input name="lastName" required value="${esc(w4.lastName||(u.name||"").split(" ").slice(-1)[0]||"")}"></div>
+<div><label>(b) Social security number<span class="req" aria-hidden="true"> *</span> ${u.profile.ssnLast4?"(on file •••-••-"+esc(u.profile.ssnLast4)+" — re-enter to change)":""}</label><input name="ssn" type="password" inputmode="numeric" autocomplete="off" placeholder="9 digits" ${u.profile.ssnLast4?"":"required"}></div>
+<div><label>Address<span class="req" aria-hidden="true"> *</span></label><input name="address" required value="${esc(w4.address||u.profile.address||"")}"></div>
+<div><label>City or town<span class="req" aria-hidden="true"> *</span></label><input name="city" required value="${esc(w4.city||u.profile.city||"")}"></div>
+<div><label>State<span class="req" aria-hidden="true"> *</span></label><select name="homeState" required>${stateOptions(w4.homeState||u.profile.state||"")}</select></div>
+<div><label>ZIP code<span class="req" aria-hidden="true"> *</span></label><input name="zip" required value="${esc(w4.zip||u.profile.zip||"")}"></div>
 </div>
 <h3 style="margin-top:18px">Steps 2–4 — only if they apply to you</h3>
 <div class="grid2">
-<div><label>(c) Filing status</label><select name="filingStatus">
+<div><label>(c) Filing status<span class="req" aria-hidden="true"> *</span></label><select name="filingStatus">
 <option value="single"${sel(w4.filingStatus,"single")}>Single or married filing separately</option>
 <option value="married"${sel(w4.filingStatus,"married")}>Married filing jointly</option>
 <option value="head"${sel(w4.filingStatus,"head")}>Head of household</option></select></div>
@@ -924,10 +945,10 @@ ${showsW2?`
 </div>
 <h3 style="margin-top:22px">State withholding</h3>
 <div class="grid2">
-<div><label>State</label><select name="state">${stateOptions(sw.state||u.profile.state||"")}</select></div>
+<div><label>State<span class="req" aria-hidden="true"> *</span></label><select name="state" required>${stateOptions(sw.state||u.profile.state||"")}</select></div>
 <div><label>Allowances / exemptions</label><input name="allowances" type="number" min="0" step="1" inputmode="numeric" value="${esc(sw.allowances||"")}" placeholder="0"></div>
 <div><label>Extra state withholding each pay period ($)</label><input name="stateExtra" type="number" min="0" step="1" inputmode="numeric" value="${esc(sw.extraWithholding||"")}" placeholder="0"></div>
-<div><label>State filing status</label><select name="stateFilingStatus"><option value=""${sel(sw.filingStatus||"","")}>Select</option><option${sel(sw.filingStatus,"Single")}>Single</option><option${sel(sw.filingStatus,"Married")}>Married</option><option${sel(sw.filingStatus,"Head of household")}>Head of household</option></select></div>
+<div><label>State filing status<span class="req" aria-hidden="true"> *</span></label><select name="stateFilingStatus" required><option value=""${sel(sw.filingStatus||"","")}>Select</option><option${sel(sw.filingStatus,"Single")}>Single</option><option${sel(sw.filingStatus,"Married")}>Married</option><option${sel(sw.filingStatus,"Head of household")}>Head of household</option></select></div>
 <div><label>Exempt from state withholding</label><select name="stateExempt"><option value=""${sel(sw.exempt?"yes":"","")}>No</option><option value="yes"${sel(sw.exempt?"yes":"","yes")}>Yes — I claim exempt</option></select></div>
 </div>
 ${signatureBlockHTML("Form W-4 and state withholding")}
@@ -945,11 +966,11 @@ ${pay.signedForms.length?`<div class="grid" style="margin-top:14px">${pay.signed
 <h3 style="margin-top:22px">Request employment verification</h3>
 <p class="hint">Your date hired on file: <b>${hireDateOf(u)?esc(fmtHireDate(hireDateOf(u))):"not entered yet"}</b>${u.title?" · "+esc(u.title):""}. The verification letter uses this date; the owner can edit it in Owner tools if it is wrong.</p>
 <p class="hint">Need a letter proving you work for Healing Hands — for housing, a loan, or another employer? Tell us who it goes to. The owner approves it, the letter is saved here in your Pay file as a PDF, and a copy is emailed to the recipient.</p>
-<form id="verifyForm"><div class="grid2">
-<div><label>Purpose</label><select name="purpose"><option>Housing / rental application</option><option>Loan / mortgage</option><option>New employer</option><option>Government / benefits</option><option>Other</option></select></div>
-<div><label>Recipient name</label><input name="recipientName" required autocomplete="off" placeholder="Who should the letter be addressed to?"></div>
+<form id="verifyForm" novalidate><p class="hint"><span class="req">*</span> Required</p><div class="grid2">
+<div><label>Purpose<span class="req" aria-hidden="true"> *</span></label><select name="purpose" required><option>Housing / rental application</option><option>Loan / mortgage</option><option>New employer</option><option>Government / benefits</option><option>Other</option></select></div>
+<div><label>Recipient name<span class="req" aria-hidden="true"> *</span></label><input name="recipientName" required autocomplete="off" placeholder="Who should the letter be addressed to?"></div>
 <div><label>Recipient company</label><input name="recipientCompany" autocomplete="off" placeholder="Company / landlord / lender"></div>
-<div><label>Recipient email</label><input name="recipientEmail" type="email" required autocomplete="off" placeholder="Where we email the letter"></div>
+<div><label>Recipient email<span class="req" aria-hidden="true"> *</span></label><input name="recipientEmail" type="email" required autocomplete="off" placeholder="Where we email the letter"></div>
 </div>
 <label class="check"><input type="checkbox" name="includePay"><span>Include my pay information in the letter (owner fills in the amount when approving)</span></label>
 <div class="row"><button class="btn primary" type="submit">Submit verification request</button></div>
@@ -1123,6 +1144,17 @@ const ddForm=$("#ddForm");if(ddForm)ddForm.onsubmit=e=>{e.preventDefault();
 const d=Object.fromEntries(new FormData(e.target));
 const routing=(d.routing||"").replace(/\D/g,""),acct=(d.account||"").replace(/\D/g,""),acct2=(d.account2||"").replace(/\D/g,"");
 const msg=$("#ddMsg");const fail=t=>{msg.className="msg err";msg.textContent=t};
+if(!validatePayForm(e.target,msg,[
+ {name:"employeeName",label:"Employee name"},
+ {name:"email",label:"Email",test:v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)},
+ {name:"amountType",label:"Deposit amount"},
+ {name:"amountValue",label:"Percentage / fixed amount",test:(v,d)=>d.amountType==="full"||v!==""},
+ {name:"bankName",label:"Bank name"},
+ {name:"accountType",label:"Account type"},
+ {name:"routing",label:"Routing number (9 digits)",test:()=>routing.length===9},
+ {name:"account",label:"Account number",test:()=>acct.length>=4},
+ {name:"account2",label:"Confirm account number (must match)",test:()=>acct2!==""&&acct===acct2},
+ ...SIGN_CHECKS]))return;
 if(routing.length!==9)return fail("Routing number must be exactly 9 digits.");
 if(acct.length<4)return fail("Account number looks too short — check it and try again.");
 if(acct!==acct2)return fail("Account numbers do not match. Type the same account number twice.");
@@ -1151,7 +1183,20 @@ queuePayFormsOutbox(u);
 save();render();setEmployeeTab("pay")};
 const w4Form=$("#w4Form");if(w4Form)w4Form.onsubmit=e=>{e.preventDefault();
 const d=Object.fromEntries(new FormData(e.target));
-const sig=collectSignature(e.target);const msg=$("#w4Msg");
+const msg=$("#w4Msg");
+if(!validatePayForm(e.target,msg,[
+ {name:"firstName",label:"W-4 Step 1(a) first name and middle initial"},
+ {name:"lastName",label:"W-4 last name"},
+ {name:"ssn",label:"W-4 Step 1(b) social security number (9 digits)",test:v=>{const n=v.replace(/\D/g,"");return n?n.length===9:!!(u.profile&&u.profile.ssnLast4)}},
+ {name:"address",label:"W-4 address"},
+ {name:"city",label:"W-4 city or town"},
+ {name:"homeState",label:"W-4 state"},
+ {name:"zip",label:"W-4 ZIP code"},
+ {name:"filingStatus",label:"W-4 Step 1(c) filing status"},
+ {name:"state",label:"State withholding — state"},
+ {name:"stateFilingStatus",label:"State withholding — filing status"},
+ ...SIGN_CHECKS]))return;
+const sig=collectSignature(e.target);
 if(!sig){msg.className="msg err";msg.textContent="Sign the forms: type your full legal name, confirm the date, and check the consent box.";return}
 if(!d.state){msg.className="msg err";msg.textContent="Pick your state for state withholding.";return}
 const ssnDigits=(d.ssn||"").replace(/\D/g,"");
@@ -1196,6 +1241,18 @@ save();render();setEmployeeTab("pay")};
 const w9Form=$("#w9Form");if(w9Form)w9Form.onsubmit=e=>{e.preventDefault();
 const d=Object.fromEntries(new FormData(e.target));const msg=$("#w9Msg");
 const tin=(d.tin||"").replace(/\D/g,"");
+if(!validatePayForm(e.target,msg,[
+ {name:"legalName",label:"W-9 legal name (line 1)"},
+ {name:"classification",label:"W-9 federal tax classification (line 3a)"},
+ {name:"llcCode",label:"W-9 LLC tax classification code (C, S, or P)",test:(v,d)=>d.classification!=="llc"||/^[CSP]$/i.test(v)},
+ {name:"otherClassification",label:"W-9 other classification",test:(v,d)=>d.classification!=="other"||v!==""},
+ {name:"tin",label:"W-9 TIN / SSN (9 digits)",test:()=>tin?tin.length===9:!!(pay.w9&&pay.w9.tinLast4)},
+ {name:"address",label:"W-9 address (line 5)"},
+ {name:"city",label:"W-9 city (line 6)"},
+ {name:"state",label:"W-9 state (line 6)"},
+ {name:"zip",label:"W-9 ZIP (line 6)"},
+ {name:"certify",label:"W-9 certification box (Part II)"},
+ ...SIGN_CHECKS]))return;
 if(tin&&tin.length!==9){msg.className="msg err";msg.textContent="TIN / SSN must be 9 digits.";return}
 if(!tin&&!(pay.w9&&pay.w9.tinLast4)){msg.className="msg err";msg.textContent="Enter your 9-digit TIN / SSN.";return}
 const sig=collectSignature(e.target);
@@ -1222,6 +1279,10 @@ pay.w9.businessName?"Business name: "+pay.w9.businessName:"",
 queuePayFormsOutbox(u);
 save();render();setEmployeeTab("pay")};
 const verifyForm=$("#verifyForm");if(verifyForm)verifyForm.onsubmit=e=>{e.preventDefault();
+if(!validatePayForm(e.target,$("#verifyMsg"),[
+ {name:"purpose",label:"Purpose"},
+ {name:"recipientName",label:"Recipient name"},
+ {name:"recipientEmail",label:"Recipient email",test:v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)}]))return;
 const d=Object.fromEntries(new FormData(e.target));
 pay.verificationRequests.unshift({id:uid(),purpose:d.purpose,recipientName:(d.recipientName||"").trim(),
 recipientCompany:(d.recipientCompany||"").trim(),recipientEmail:(d.recipientEmail||"").trim(),
