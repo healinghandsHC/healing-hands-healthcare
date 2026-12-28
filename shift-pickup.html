@@ -167,7 +167,7 @@ const MODULES=[
 ["Patient Rights / Abuse & Neglect Reporting","14 min","Patients have rights to dignity, privacy, informed consent, and freedom from abuse, neglect, and exploitation. You are a mandated reporter: report suspected abuse or neglect immediately per policy and state law; do not investigate on your own.",["Patients have rights to dignity and privacy","Informed consent is required","Freedom from abuse, neglect, exploitation","You are a mandated reporter","Report immediately; do not investigate alone"]],
 ["OSHA Safety in Healthcare","13 min","Use safe patient handling and lift equipment, guard against slips/trips/falls, follow lockout/tagout, report hazards and injuries promptly, and complete required safety training on time.",["Use safe patient handling equipment","Prevent slips, trips, and falls","Follow lockout/tagout","Report hazards and injuries promptly","Complete safety training on time"]],
 ["Cultural Competency in Patient Care","11 min","Provide respectful, person-centered care across cultures, languages, faiths, and identities. Use qualified interpreters, ask about preferences and beliefs, and never let bias affect assessment or treatment.",["Respectful, person-centered care","Use qualified interpreters","Ask about preferences and beliefs","Care across cultures, faiths, identities","Never let bias affect treatment"]]];
-const DOCS=["BLS","ACLS","PALS","CPI","TB test","Physical exam","Immunization records","Influenza (flu)","Tdap","Hepatitis B","MMR","Varicella (chickenpox)","COVID-19","Other certification"];
+const DOCS=["BLS","ACLS","PALS","CPI","TB test","Physical exam","Immunization records","Influenza (flu)","Tdap","Hepatitis A","Hepatitis B","HPV","MMR","Varicella (chickenpox)","COVID-19","Vaccinia (monkeypox)","Other certification"];
 const ID_DOCS={passport:{label:"Passport",expiry:true},passportCard:{label:"Passport card",expiry:true},driversLicense:{label:"Driver's license / state ID",expiry:true},ssnCard:{label:"Social Security card",expiry:false}};
 function idDocValid(d){if(!d)return false;if(!d.expiry)return true;return d.expiry>=new Date().toISOString().slice(0,10)}
 function idStatus(u){const p=(u&&u.profile)||{};const d=p.identityDocs||{};
@@ -231,9 +231,16 @@ p.licenses.push({state,type,number:"On file",expiry});changed=true}});
 .forEach(([doc,expiry])=>{if(!p.docs[doc]){
 p.docs[doc]={name:"On file",uploaded:"on record",expiry};changed=true}});
 [["Tdap","On file — vaccinated 2025-01-28, Piedmont Medical Center"],
-["Influenza (flu)","On file — vaccinated 2026-10-12, flu season 2026-2027, Deaconess"]]
+["Influenza (flu)","On file — vaccinated 2026-10-12, flu season 2026-2027, Deaconess"],
+["COVID-19","On file — complete, 4 doses, last 2022-09-15"],
+["Hepatitis A","On file — dose 1, 2021-12-01"],
+["HPV","On file — 2 doses, last 2022-09-15"],
+["Vaccinia (monkeypox)","On file — complete, 2 doses, last 2022-09-15"]]
 .forEach(([doc,name])=>{if(!p.docs[doc]||p.docs[doc].name==="On file"){
 p.docs[doc]={name,uploaded:"on record",expiry:""};changed=true}});
+if(!p.identityDocs.passportCard&&!p.identityDocs.passport){
+p.identityDocs.passportCard={name:"Passport card on file",uploaded:"on record",expiry:"2035-05-21"};
+p.idPath="passport";changed=true}
 if(changed)save()}
 function renderEmployee(u){seedDerrick(u);u.profile=u.profile||blankProfile();const p=u.profile,pct=profilePct(u);
 const passed=MODULES.filter((m,i)=>p.training[i]&&p.training[i].passed).length;
