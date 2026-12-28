@@ -72,6 +72,7 @@ footer{color:var(--muted);font-size:13.5px;padding:26px 0}
 <button class="btn ghost" type="button" id="showRegister">Register with invite</button></div>
 <p class="hint" style="margin-top:14px">Login says no employee account matched? Your account may have been created in another copy or browser, so it is not saved on this device yet.</p>
 <div class="row"><button class="btn primary" type="button" id="showSetup">Set up my employee account on this device</button></div>
+<div class="row"><button class="btn ghost" type="button" id="showReset">Forgot password? Reset it</button></div>
 <p class="msg" id="loginMsg" role="status"></p></form>
 <form id="setupForm" hidden><h2>Set up my employee account on this device</h2>
 <p class="hint">Owner setup: this creates or resets your employee account in this browser and logs you in, with your licenses and documents on file. Everyone else still registers with an invite code from the owner.</p>
@@ -84,6 +85,17 @@ footer{color:var(--muted);font-size:13.5px;padding:26px 0}
 <div class="row"><button class="btn primary" type="submit">Create / reset and log in</button>
 <button class="btn ghost" type="button" id="setupBack">Back to log in</button></div>
 <p class="msg" id="setupMsg" role="status"></p></form>
+<form id="resetForm" hidden><h2>Forgot password? Reset it</h2>
+<p class="hint">Reset your password on this device. An email reset link needs a shared backend, which is not connected yet — for now this resets the account saved in this browser, then logs you in.</p>
+<label for="rsEmail">Email</label><input id="rsEmail" type="email" required autocomplete="email">
+<label for="rsRole">Account type</label>
+<select id="rsRole"><option value="employee">Employee</option><option value="facility">Facility</option><option value="owner">Owner</option></select>
+<label for="rsPass">New password</label><input id="rsPass" type="password" required autocomplete="new-password">
+<p class="hint" id="rsPwHint">Password: 12+ characters with uppercase, lowercase, a number, and a special character.</p>
+<label for="rsConfirm">Confirm new password</label><input id="rsConfirm" type="password" required autocomplete="new-password">
+<div class="row"><button class="btn primary" type="submit">Reset password and log in</button>
+<button class="btn ghost" type="button" id="resetBack">Back to log in</button></div>
+<p class="msg" id="resetMsg" role="status"></p></form>
 <form id="registerForm" hidden><h2 id="regTitle">Register with invite</h2>
 <p class="hint" id="regHint">Enter the one-time invite code the owner sent you. Password: 12+ characters with uppercase, lowercase, a number, and a special character.</p>
 <div id="inviteField"><label for="rgInvite">Invite code</label><input id="rgInvite" autocomplete="off" placeholder="HH-XXXXXX"></div>
@@ -437,11 +449,24 @@ $("#inviteField").hidden=r==="owner";$("#titleField").hidden=r!=="employee";
 $("#regHint").textContent=r==="owner"?"First visit only: create the one owner account for Healing Hands. Password: 12+ characters with uppercase, lowercase, a number, and a special character."
 :"Enter the one-time invite code the owner sent you. Password: 12+ characters with uppercase, lowercase, a number, and a special character."}
 $$(".tab").forEach(t=>t.onclick=()=>setRole(t.dataset.role));
-$("#showRegister").onclick=()=>{$("#loginForm").hidden=true;$("#setupForm").hidden=true;$("#registerForm").hidden=false};
-$("#showLogin").onclick=()=>{$("#registerForm").hidden=true;$("#setupForm").hidden=true;$("#loginForm").hidden=false};
-$("#showSetup").onclick=()=>{$("#loginForm").hidden=true;$("#registerForm").hidden=true;$("#setupForm").hidden=false;
+$("#showRegister").onclick=()=>{$("#loginForm").hidden=true;$("#setupForm").hidden=true;$("#resetForm").hidden=true;$("#registerForm").hidden=false};
+$("#showLogin").onclick=()=>{$("#registerForm").hidden=true;$("#setupForm").hidden=true;$("#resetForm").hidden=true;$("#loginForm").hidden=false};
+$("#showSetup").onclick=()=>{$("#loginForm").hidden=true;$("#registerForm").hidden=true;$("#resetForm").hidden=true;$("#setupForm").hidden=false;
 const em=$("#liEmail").value.trim();if(em)$("#suEmail").value=em;$("#suName").focus()};
 $("#setupBack").onclick=()=>{$("#setupForm").hidden=true;$("#loginForm").hidden=false};
+$("#showReset").onclick=()=>{$("#loginForm").hidden=true;$("#registerForm").hidden=true;$("#setupForm").hidden=true;$("#resetForm").hidden=false;
+const em=$("#liEmail").value.trim();if(em)$("#rsEmail").value=em;$("#rsRole").value=role;$("#rsEmail").focus()};
+$("#resetBack").onclick=()=>{$("#resetForm").hidden=true;$("#loginForm").hidden=false};
+$("#rsPass").oninput=e=>{const p=e.target.value;
+$("#rsPwHint").textContent=p?(pwOk(p)?"Password meets the rule \u2713":"Needs 12+ characters, uppercase, lowercase, a number, and a special character."):"Password: 12+ characters with uppercase, lowercase, a number, and a special character."};
+$("#resetForm").onsubmit=async e=>{e.preventDefault();const msg=$("#resetMsg");
+const email=$("#rsEmail").value.trim().toLowerCase(),r=$("#rsRole").value,pw=$("#rsPass").value;
+if(!email){msg.className="msg err";msg.textContent="Enter your email address.";return}
+if(!pwOk(pw)){msg.className="msg err";msg.textContent="Password needs 12+ characters, uppercase, lowercase, a number, and a special character.";return}
+if(pw!==$("#rsConfirm").value){msg.className="msg err";msg.textContent="The two passwords do not match. Try again.";return}
+const u=db.users.find(x=>(x.email||"").toLowerCase()===email&&x.role===r);
+if(!u){msg.className="msg err";msg.textContent="That account is not on this device. Use Set up my employee account on this device, or register with an invite from the owner.";return}
+u.salt=uid();u.passHash=await hash(pw,u.salt);db.session=u.id;save();render()};
 $("#suPass").oninput=e=>{const p=e.target.value;
 $("#suPwHint").textContent=p?(pwOk(p)?"Password meets the rule \u2713":"Needs 12+ characters, uppercase, lowercase, a number, and a special character."):"Password: 12+ characters with uppercase, lowercase, a number, and a special character."};
 $("#setupForm").onsubmit=async e=>{e.preventDefault();const msg=$("#setupMsg");
@@ -475,7 +500,7 @@ db.users.push(u);if(invite)invite.used=true;db.session=u.id;save();render()};
 $("#logoutBtn").onclick=()=>{db.session=null;save();render()};
 function render(){const u=me();
 $("#authCard").hidden=!!u;$("#app").hidden=!u;
-if(!u){$("#loginForm").hidden=false;$("#registerForm").hidden=true;$("#setupForm").hidden=true;return}
+if(!u){$("#loginForm").hidden=false;$("#registerForm").hidden=true;$("#setupForm").hidden=true;$("#resetForm").hidden=true;return}
 $("#whoPill").textContent=u.role[0].toUpperCase()+u.role.slice(1)+" · "+u.name;
 $("#employeeApp").hidden=u.role!=="employee";
 $("#facilityApp").hidden=u.role!=="facility";
