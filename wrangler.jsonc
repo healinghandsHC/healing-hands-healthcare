@@ -1,0 +1,6 @@
+{
+  "name": "healing-hands-api",
+  "main": "worker-min.js",
+  "compatibility_date": "2026-12-28",
+  "workers_dev": true
+}
