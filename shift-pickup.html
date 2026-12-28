@@ -504,18 +504,33 @@ const males=english.filter(isMale);
 /* Male voice only whenever any male English voice exists — never a female voice then. */
 const pool=males.length?males:english;
 return pool.map(v=>({v,s:score(v)})).filter(x=>x.s>-1000).sort((a,b)=>b.s-a.s)[0]?.v||null}
-function stopReadAloud(){if(!window.speechSynthesis)return;try{if(speechSynthesis.paused)speechSynthesis.resume()}catch(e){}speechSynthesis.cancel()}
+let lessonAudio=null;
+function stopReadAloud(){if(lessonAudio){try{lessonAudio.pause()}catch(e){}}if(!window.speechSynthesis)return;try{if(speechSynthesis.paused)speechSynthesis.resume()}catch(e){}speechSynthesis.cancel()}
 window.stopReadAloud=stopReadAloud;
-window.readLessonAloud=function(){if(!lessonState)return;
+function readLessonAloudFallback(){if(!lessonState)return;
 if(!window.speechSynthesis){const el=document.getElementById("lessonMsg");if(el)el.textContent="Read aloud is not available in this browser.";return}
-stopReadAloud();const page=lessonState.pages[lessonState.page];
+const page=lessonState.pages[lessonState.page];
 const u=new SpeechSynthesisUtterance(page.title+". "+page.body);
 const voice=pickReadAloudVoice();
 if(voice){u.voice=voice;u.lang=voice.lang||"en-US"}else u.lang="en-US";
 u.rate=0.95;u.pitch=0.9;u.volume=1;
 const el=document.getElementById("lessonMsg");if(el)el.textContent=voice?("Reading aloud — voice: "+voice.name+"."):"Reading aloud.";
 u.onend=u.onerror=function(){const m=document.getElementById("lessonMsg");if(m&&m.textContent.startsWith("Reading aloud"))m.textContent=""};
-speechSynthesis.speak(u)};
+speechSynthesis.speak(u)}
+window.readLessonAloud=function(){if(!lessonState)return;
+stopReadAloud();
+const src="audio/module-"+(lessonState.i+1)+".mp3";
+const el=document.getElementById("lessonMsg");
+try{
+lessonAudio=new Audio(src);
+let fellBack=false;
+const fallback=function(){if(fellBack)return;fellBack=true;lessonAudio=null;readLessonAloudFallback()};
+lessonAudio.onerror=fallback;
+lessonAudio.onended=function(){const m=document.getElementById("lessonMsg");if(m&&m.textContent.startsWith("Reading aloud"))m.textContent=""};
+if(el)el.textContent="Reading aloud — smooth recorded voice.";
+const pr=lessonAudio.play();
+if(pr&&pr.catch)pr.catch(fallback);
+}catch(e){readLessonAloudFallback()}};
 function renderLesson(){if(!lessonState)return;
 const i=lessonState.i,m=MODULES[i],page=lessonState.pages[lessonState.page];
 const total=lessonState.pages.length,current=lessonState.page+1,last=lessonState.page===total-1;
