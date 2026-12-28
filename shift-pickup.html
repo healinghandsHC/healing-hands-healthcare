@@ -515,10 +515,14 @@ return `<section class="card"><h2>Identity documents (I-9)</h2>
 <p><span class="pill ${ids.complete?"":"warn"}">${ids.complete?"Identity documents complete ✓ — "+esc(ids.path):"Identity documents incomplete — still needed: "+esc(ids.missing.join(", "))}</span></p>
 <div class="grid">${wrapA}${wrapB}</div></section>`}
 
+function normWorkerType(t){return t==="1099"?"1099":t==="both"?"both":"w2"}
+function workerTypeLabel(t){return t==="1099"?"1099 contractor":t==="both"?"W-2 + 1099 (both)":"W-2 employee"}
+function workerTypeOptions(cur){const c=normWorkerType(cur);
+return `<option value="w2"${c==="w2"?" selected":""}>W-2 employee</option><option value="1099"${c==="1099"?" selected":""}>1099 contractor</option><option value="both"${c==="both"?" selected":""}>Both (W-2 + 1099)</option>`}
 function payOf(u){u.profile=u.profile||blankProfile();const p=u.profile;
 if(!p.pay||typeof p.pay!=="object")p.pay={};
 const pay=p.pay;
-if(!pay.workerType)pay.workerType="w2";
+pay.workerType=normWorkerType(pay.workerType);
 if(!pay.w4)pay.w4={};if(!pay.stateWithholding)pay.stateWithholding={};if(!pay.w9)pay.w9={};
 if(!Array.isArray(pay.payStubs))pay.payStubs=[];
 if(!Array.isArray(pay.taxDocs))pay.taxDocs=[];
@@ -532,14 +536,93 @@ ${d.boxes&&Object.keys(d.boxes).length?`<p class="hint">${Object.keys(d.boxes).m
 ${d.hours!=null?`<p class="hint">${esc(d.hours)} hours${d.rate!=null?" · "+money(d.rate)+"/hr":""}${d.workerType==="1099"?" · 1099 contractor — no taxes withheld":d.fed!=null?"<br>Federal -"+money(d.fed)+" · Social Security -"+money(d.ss||0)+" · Medicare -"+money(d.med||0)+" · State -"+money(d.stateTax||0):""}${d.ytdGross!=null?"<br>Year-to-date gross: "+money(d.ytdGross):""}${d.ytdNet!=null?" · Year-to-date net: "+money(d.ytdNet):""}</p>`:""}
 ${d.url?`<div class="row"><a class="btn ghost small" href="${esc(d.url)}" target="_blank" rel="noopener">View / download</a></div>`:d.id?`<div class="row"><button class="btn ghost small" type="button" onclick="${d.kind==="tax"?"downloadTaxDoc":"downloadPayStub"}('${esc(d.id)}')">${d.kind==="tax"?"Download "+esc(d.type||"document"):"Download stub"}</button></div>`:`<p class="hint">Issued by Healing Hands — download will appear here when the file is attached.</p>`}
 </div>`).join("")}</div>`}
+
+const PAY_FORMS_OUTBOX_KEY="hh_pay_forms_outbox";
+function signatureBlockHTML(label){return `<div class="item" style="margin-top:18px"><h3>Electronic signature — ${esc(label)}</h3>
+<p class="hint">Fill this form out online and sign it here — no printing or uploading needed. Type your full legal name as your electronic signature, confirm today's date, check the consent box, and draw your signature in the box if you can.</p>
+<div class="grid2">
+<div><label>Type your full legal name (electronic signature)</label><input name="signName" required autocomplete="name" placeholder="Your full legal name"></div>
+<div><label>Date signed</label><input name="signDate" type="date" required value="${todayISO()}"></div>
+</div>
+<label>Draw your signature (optional)</label>
+<canvas class="sigPad" width="600" height="160" style="width:100%;height:120px;border:1px solid #b9d8d2;border-radius:10px;background:#fff;touch-action:none;display:block"></canvas>
+<div class="row"><button class="btn ghost small" type="button" onclick="clearSig(this)">Clear signature</button></div>
+<label class="check" style="margin-top:10px"><input type="checkbox" name="signConsent" required>
+<span>I consent to sign this form electronically. I understand my typed name, drawn signature, and date are my electronic signature, with the same effect as signing on paper, and that a signed PDF copy will be saved in my Pay file and sent to Healing Hands Payroll.</span></label></div>`}
+window.clearSig=function(btn){const c=btn.closest("form").querySelector(".sigPad");if(c){c.getContext("2d").clearRect(0,0,c.width,c.height);delete c.dataset.dirty}};
+function initSigPads(){document.querySelectorAll(".sigPad").forEach(c=>{if(c.dataset.wired)return;c.dataset.wired="1";
+const ctx=c.getContext("2d");ctx.lineWidth=2.5;ctx.lineCap="round";ctx.strokeStyle="#0b2a3a";let drawing=false,last=null;
+const pos=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};
+c.addEventListener("pointerdown",e=>{drawing=true;last=pos(e);c.setPointerCapture(e.pointerId);e.preventDefault()});
+c.addEventListener("pointermove",e=>{if(!drawing)return;const p=pos(e);ctx.beginPath();ctx.moveTo(last[0],last[1]);ctx.lineTo(p[0],p[1]);ctx.stroke();last=p;c.dataset.dirty="1"});
+["pointerup","pointercancel","pointerleave"].forEach(t=>c.addEventListener(t,()=>drawing=false))})}
+function collectSignature(form){const d=Object.fromEntries(new FormData(form));
+const name=(d.signName||"").trim(),date=d.signDate||"";
+if(!name||!date||!d.signConsent)return null;
+const c=form.querySelector(".sigPad");
+let image="";try{if(c&&c.dataset.dirty)image=c.toDataURL("image/jpeg",0.85)}catch(e){}
+return{name,date,consent:true,image}}
+function pdfEscape(t){return String(t).replace(/[^\x20-\x7E]/g,"-").replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)")}
+function makePdfBlob(lines,sigImage){
+const wrapped=[];lines.forEach(l=>{let t=String(l);if(!t){wrapped.push("");return}
+while(t.length>92){let cut=t.lastIndexOf(" ",92);if(cut<40)cut=92;wrapped.push(t.slice(0,cut));t=t.slice(cut).trim()}wrapped.push(t)});
+const perPage=42,pages=[];for(let i=0;i<wrapped.length;i+=perPage)pages.push(wrapped.slice(i,i+perPage));
+if(!pages.length)pages.push([""]);
+let imgBin="";if(sigImage&&sigImage.indexOf("base64,")>0){try{imgBin=atob(sigImage.split("base64,")[1])}catch(e){imgBin=""}}
+const objs=[];const add=o=>{objs.push(o);return objs.length};
+const fontId=3,imgId=imgBin?4:0;let nextId=imgBin?5:4;
+const pageIds=pages.map(()=>nextId++),contentIds=pages.map(()=>nextId++);
+objs[1]="<< /Type /Catalog /Pages 2 0 R >>";
+objs[2]="<< /Type /Pages /Kids ["+pageIds.map(id=>id+" 0 R").join(" ")+"] /Count "+pages.length+" >>";
+objs[fontId]="<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>";
+if(imgBin)objs[imgId]={dict:"<< /Type /XObject /Subtype /Image /Width 600 /Height 160 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+imgBin.length+" >>",stream:imgBin};
+pages.forEach((pg,i)=>{let content="BT /F1 11 Tf 50 750 Td 15 TL "+pg.map(l=>"("+pdfEscape(l)+") Tj T*").join(" ")+" ET";
+if(imgBin&&i===pages.length-1){const y=Math.max(50,750-15*pg.length-95);content+=" q 300 0 0 80 50 "+y+" cm /Im1 Do Q"}
+objs[contentIds[i]]={dict:"<< /Length "+content.length+" >>",stream:content};
+objs[pageIds[i]]="<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents "+contentIds[i]+" 0 R /Resources << /Font << /F1 "+fontId+" 0 R >>"+(imgBin?" /XObject << /Im1 "+imgId+" 0 R >>":"")+" >> >>"});
+let pdf="%PDF-1.4\n";const offsets=[0];
+for(let id=1;id<nextId;id++){offsets[id]=pdf.length;const o=objs[id];
+pdf+=id+" 0 obj\n"+(typeof o==="string"?o:o.dict+"\nstream\n"+o.stream+"\nendstream")+"\nendobj\n"}
+const xref=pdf.length;
+pdf+="xref\n0 "+nextId+"\n0000000000 65535 f \n";
+for(let id=1;id<nextId;id++)pdf+=String(offsets[id]).padStart(10,"0")+" 00000 n \n";
+pdf+="trailer\n<< /Size "+nextId+" /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF";
+const bytes=new Uint8Array(pdf.length);for(let i=0;i<pdf.length;i++)bytes[i]=pdf.charCodeAt(i)&0xff;
+return new Blob([bytes],{type:"application/pdf"})}
+function recordSignedForm(pay,formType,lines,sig){
+const slug=formType.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+const entry={id:uid(),formType,fileName:slug+"-"+sig.date+".pdf",
+uploaded:new Date(sig.date+"T12:00:00").toLocaleDateString(),
+signedBy:sig.name,signedDate:sig.date,consent:true,lines:lines,signatureImage:sig.image||""};
+pay.signedForms.unshift(entry);return entry}
+function queuePayFormsOutbox(u){try{
+const mine=payFormsExportData().employees.filter(e=>(e.email||"").toLowerCase()===(u.email||"").toLowerCase());
+if(!mine.length)return;
+let box=null;try{box=JSON.parse(localStorage.getItem(PAY_FORMS_OUTBOX_KEY))}catch(e){}
+if(!box||box.format!=="healing-hands-pay-forms"||!Array.isArray(box.employees))
+box={format:"healing-hands-pay-forms",version:1,employees:[]};
+mine.forEach(m=>{const i=box.employees.findIndex(e=>(e.email||"").toLowerCase()===(m.email||"").toLowerCase());
+if(i>=0)box.employees[i]=m;else box.employees.push(m)});
+box.exportedAt=new Date().toISOString();
+box.source="Healing Hands Shift Pickup — employee Pay tab (auto-transfer)";
+localStorage.setItem(PAY_FORMS_OUTBOX_KEY,JSON.stringify(box))}catch(e){}}
+window.downloadSignedForm=function(id,view){const u=me();if(!u)return;
+const f=payOf(u).signedForms.find(x=>x.id===id);if(!f||!f.lines)return;
+const blob=makePdfBlob(f.lines,f.signatureImage);const url=URL.createObjectURL(blob);
+if(view){window.open(url,"_blank")}else{const a=document.createElement("a");a.href=url;
+a.download=f.fileName||"signed-form.pdf";document.body.appendChild(a);a.click();a.remove()}
+setTimeout(()=>URL.revokeObjectURL(url),60000)};
 function payPanelHTML(u){const pay=payOf(u),dd=pay.directDeposit,w4=pay.w4,sw=pay.stateWithholding,w9=pay.w9;
+const wt=normWorkerType(pay.workerType),showsW2=wt!=="1099",shows1099=wt!=="w2";
 const w2Docs=pay.taxDocs.filter(d=>/w-?2/i.test(d.type||d.title||""));
 const necDocs=pay.taxDocs.filter(d=>/1099/i.test(d.type||d.title||""));
 const sel=(v,o)=>v===o?" selected":"";
+const US_STATES=[["AL","Alabama"],["AK","Alaska"],["AZ","Arizona"],["AR","Arkansas"],["CA","California"],["CO","Colorado"],["CT","Connecticut"],["DE","Delaware"],["DC","District of Columbia"],["FL","Florida"],["GA","Georgia"],["HI","Hawaii"],["ID","Idaho"],["IL","Illinois"],["IN","Indiana"],["IA","Iowa"],["KS","Kansas"],["KY","Kentucky"],["LA","Louisiana"],["ME","Maine"],["MD","Maryland"],["MA","Massachusetts"],["MI","Michigan"],["MN","Minnesota"],["MS","Mississippi"],["MO","Missouri"],["MT","Montana"],["NE","Nebraska"],["NV","Nevada"],["NH","New Hampshire"],["NJ","New Jersey"],["NM","New Mexico"],["NY","New York"],["NC","North Carolina"],["ND","North Dakota"],["OH","Ohio"],["OK","Oklahoma"],["OR","Oregon"],["PA","Pennsylvania"],["RI","Rhode Island"],["SC","South Carolina"],["SD","South Dakota"],["TN","Tennessee"],["TX","Texas"],["UT","Utah"],["VT","Vermont"],["VA","Virginia"],["WA","Washington"],["WV","West Virginia"],["WI","Wisconsin"],["WY","Wyoming"]];
+const stateOptions=v=>{const cur=String(v||"").trim().toLowerCase();return `<option value="">Select state</option>`+US_STATES.map(([c,n])=>`<option value="${c}"${cur===c.toLowerCase()||cur===n.toLowerCase()?" selected":""}>${n} (${c})</option>`).join("")};
 return `<div data-emp-panel="pay" id="empPanelPay" role="tabpanel" aria-label="Pay" ${employeeTab==="pay"?"":"hidden"}>
 <section class="card"><p class="eyebrow">Pay</p><h2>Pay stubs, direct deposit &amp; tax forms</h2>
 <p class="hint">Your pay stubs and year-end tax documents from Healing Hands will show here. Set up direct deposit and submit your withholding / W-9 information below.</p>
-<p><span class="pill">${pay.workerType==="1099"?"1099 contractor":"W-2 employee"}</span>
+<p><span class="pill">${workerTypeLabel(wt)}</span>
 <span class="pill ${dd?"":"warn"}">Direct deposit: ${dd?esc(dd.status||"Pending owner verification"):"Not set up"}</span></p></section>
 
 <section class="card"><h2>Pay stubs</h2>
@@ -561,16 +644,13 @@ Status: <b>${esc(dd.status||"Pending owner verification")}</b>${dd.submitted?" �
 <div><label>Account number</label><input name="account" required inputmode="numeric" autocomplete="off" placeholder="Account number"></div>
 <div><label>Confirm account number</label><input name="account2" required inputmode="numeric" autocomplete="off" placeholder="Type it again"></div>
 </div>
-<div class="row"><button class="btn primary" type="submit">Save direct deposit</button></div>
+${signatureBlockHTML("Direct deposit authorization")}
+<div class="row"><button class="btn primary" type="submit">Sign &amp; submit direct deposit authorization</button></div>
 <p class="msg" id="ddMsg"></p></form></section>
 
 <section class="card"><h2>Tax forms</h2>
-<label>How are you paid by Healing Hands?</label>
-<div class="row" role="group" aria-label="Worker type">
-<button class="btn ${pay.workerType==="w2"?"primary":"ghost"}" type="button" onclick="setWorkerType('w2')">W-2 employee</button>
-<button class="btn ${pay.workerType==="1099"?"primary":"ghost"}" type="button" onclick="setWorkerType('1099')">1099 contractor</button>
-</div>
-${pay.workerType==="1099"?`
+<p class="hint">You are set up with Healing Hands as: <b>${workerTypeLabel(wt)}</b>. Your worker type is set by the owner at hire — if it looks wrong, contact Healing Hands and the owner can change it. ${wt==="both"?"Complete both the W-9 and the W-4 / state withholding forms below.":shows1099?"Complete the W-9 below.":"Complete the W-4 and state withholding forms below."}</p>
+${shows1099?`
 <h3 style="margin-top:22px">W-9 — Request for Taxpayer Identification Number</h3>
 <p class="hint">For 1099 contractors. Only the last 4 digits of your TIN/SSN are saved here, masked — the full number is collected securely by Healing Hands, never stored in plain text on this page.</p>
 <form id="w9Form"><div class="grid2">
@@ -588,16 +668,18 @@ ${pay.workerType==="1099"?`
 <input name="tin" type="password" inputmode="numeric" autocomplete="off" placeholder="9 digits" ${w9.tinLast4?"":"required"}></div>
 <div><label>Address</label><input name="address" required value="${esc(w9.address||u.profile.address||"")}"></div>
 <div><label>City</label><input name="city" required value="${esc(w9.city||u.profile.city||"")}"></div>
-<div><label>State</label><input name="state" required maxlength="2" value="${esc(w9.state||u.profile.state||"")}"></div>
+<div><label>State</label><select name="state" required>${stateOptions(w9.state||u.profile.state||"")}</select></div>
 <div><label>ZIP</label><input name="zip" required value="${esc(w9.zip||u.profile.zip||"")}"></div>
 </div>
 <label class="check" style="margin-top:16px"><input type="checkbox" name="certify" required ${w9.certified?"checked":""}>
 <span>Under penalties of perjury, I certify that the TIN I am furnishing is correct, I am not subject to backup withholding (or I am exempt), and I am a U.S. citizen or other U.S. person.</span></label>
-<div class="row"><button class="btn primary" type="submit">Submit W-9 information</button></div>
+${signatureBlockHTML("Form W-9")}
+<div class="row"><button class="btn primary" type="submit">Sign &amp; submit W-9</button></div>
 <p class="msg" id="w9Msg"></p></form>
 <h3 style="margin-top:22px">Your 1099 documents</h3>
 ${payDocList(necDocs,"No 1099 documents yet. Your Form 1099-NEC will appear here after year-end when Healing Hands issues it.")}
-`:`
+`:""}
+${showsW2?`
 <h3 style="margin-top:22px">W-4 — Federal withholding</h3>
 <p class="hint">Tell Healing Hands how much federal income tax to withhold from your pay. You can update this any time.</p>
 <form id="w4Form"><div class="grid2">
@@ -612,32 +694,38 @@ ${payDocList(necDocs,"No 1099 documents yet. Your Form 1099-NEC will appear here
 </div>
 <h3 style="margin-top:22px">State withholding</h3>
 <div class="grid2">
-<div><label>State</label><input name="state" maxlength="2" placeholder="e.g. MD" value="${esc(sw.state||u.profile.state||"")}"></div>
+<div><label>State</label><select name="state">${stateOptions(sw.state||u.profile.state||"")}</select></div>
 <div><label>Allowances / exemptions</label><input name="allowances" type="number" min="0" step="1" inputmode="numeric" value="${esc(sw.allowances||"")}" placeholder="0"></div>
 <div><label>Extra state withholding each pay period ($)</label><input name="stateExtra" type="number" min="0" step="1" inputmode="numeric" value="${esc(sw.extraWithholding||"")}" placeholder="0"></div>
 </div>
-<div class="row"><button class="btn primary" type="submit">Submit withholding</button></div>
+${signatureBlockHTML("Form W-4 and state withholding")}
+<div class="row"><button class="btn primary" type="submit">Sign &amp; submit withholding forms</button></div>
 <p class="msg" id="w4Msg"></p></form>
 ${w4.submitted?`<p class="hint">Withholding on file — submitted ${esc(w4.submitted)}.</p>`:""}
 <h3 style="margin-top:22px">Your W-2 documents</h3>
 ${payDocList(w2Docs,"No W-2 yet. Your Form W-2 will appear here after year-end when Healing Hands issues it, ready to view and download.")}
-`}
+`:""}
 </section>
 
-<section class="card"><h2>Upload a signed form</h2>
-<p class="hint">Already filled out and signed a paper W-4, state withholding form, W-9, or direct-deposit form? Upload it here. For now the file name and date are recorded on this device; Healing Hands will confirm receipt.</p>
+<section class="card"><h2>Your pay file — signed forms</h2>
+<p class="hint">Forms you fill out and e-sign above are saved here as signed PDF copies you can view, print, or download any time. Submitting a form also sends it to Healing Hands Payroll automatically (same site) — no printing, uploading, or emailing needed.</p>
+${pay.signedForms.length?`<div class="grid" style="margin-top:14px">${pay.signedForms.map(f=>`<div class="item"><h3>${esc(f.formType)}</h3><p class="hint">${esc(f.fileName)}<br>${f.signedBy?"E-signed by "+esc(f.signedBy)+" · "+esc(f.signedDate||f.uploaded):"Uploaded "+esc(f.uploaded)} · On file ✓</p>${f.lines?`<div class="row"><button class="btn ghost small" type="button" onclick="downloadSignedForm('${esc(f.id)}')">Download PDF</button><button class="btn ghost small" type="button" onclick="downloadSignedForm('${esc(f.id)}',true)">View / print</button></div>`:""}</div>`).join("")}</div>`:`<p class="hint">No signed forms on file yet. Fill out and e-sign a form above and its PDF copy will appear here.</p>`}
+<h3 style="margin-top:22px">Optional backup: upload a paper form</h3>
+<p class="hint">Only if you already filled out and signed a paper form: upload it here as a backup. The online e-signed forms above are the main way — you do not need to upload anything. For now the file name and date are recorded on this device; Healing Hands will confirm receipt.</p>
 <form id="signedForm"><div class="grid2">
 <div><label>Form type</label><select name="formType">
-<option>W-4 (federal withholding)</option><option>State withholding form</option>
-<option>W-9</option><option>Direct deposit form</option><option>Other pay form</option></select></div>
+${showsW2?`<option>W-4 (federal withholding)</option><option>State withholding form</option>`:""}
+${shows1099?`<option>W-9</option>`:""}
+<option>Direct deposit form</option><option>Other pay form</option></select></div>
 <div><label>Signed form file (PDF or photo)</label><input type="file" id="signedFile" accept=".pdf,image/*" required></div>
 </div>
 <div class="row"><button class="btn primary" type="submit">Upload signed form</button></div>
 <p class="msg" id="signedMsg"></p></form>
-${pay.signedForms.length?`<div class="grid" style="margin-top:14px">${pay.signedForms.map(f=>`<div class="item"><h3>${esc(f.formType)}</h3><p class="hint">${esc(f.fileName)}<br>Uploaded ${esc(f.uploaded)} · On file ✓</p></div>`).join("")}</div>`:`<p class="hint">No signed forms uploaded yet.</p>`}
 </section>
 </div>`}
-window.setWorkerType=function(t){const u=me();if(!u)return;payOf(u).workerType=t==="1099"?"1099":"w2";save();render();setEmployeeTab("pay")};
+window.ownerSetWorkerType=function(id,t){const o=me();if(!o||o.role!=="owner")return;
+const e=db.users.find(x=>x.id===id&&x.role==="employee");if(!e)return;
+payOf(e).workerType=normWorkerType(t);save();queuePayFormsOutbox(e);render()};
 function renderEmployee(u){seedDerrick(u);u.profile=u.profile||blankProfile();const p=u.profile,pct=profilePct(u);
 const passed=moduleIdxFor(u).filter(i=>p.training[i]&&p.training[i].passed).length;
 const docsOn=REQUIRED_DOCS.filter(d=>docValid(d,p.docs[d])).length;
@@ -761,32 +849,95 @@ const msg=$("#ddMsg");const fail=t=>{msg.className="msg err";msg.textContent=t};
 if(routing.length!==9)return fail("Routing number must be exactly 9 digits.");
 if(acct.length<4)return fail("Account number looks too short — check it and try again.");
 if(acct!==acct2)return fail("Account numbers do not match. Type the same account number twice.");
+const sig=collectSignature(e.target);
+if(!sig)return fail("Sign the authorization: type your full legal name, confirm the date, and check the consent box.");
 pay.directDeposit={bankName:(d.bankName||"").trim(),accountType:d.accountType==="savings"?"savings":"checking",
 routingLast4:routing.slice(-4),accountLast4:acct.slice(-4),
-status:"Pending owner verification",submitted:new Date().toLocaleDateString()};
+status:"Pending owner verification",submitted:new Date().toLocaleDateString(),
+signedBy:sig.name,signedDate:sig.date};
+recordSignedForm(pay,"Direct deposit authorization",
+["Healing Hands Healthcare — Direct Deposit Authorization","",
+"Employee: "+u.name,"Email: "+u.email,
+"Bank: "+pay.directDeposit.bankName,
+"Account type: "+pay.directDeposit.accountType,
+"Routing number ending in: "+pay.directDeposit.routingLast4,
+"Account number ending in: "+pay.directDeposit.accountLast4,"",
+"I authorize Healing Hands Healthcare to deposit my pay into the account above",
+"and to make correcting entries if a deposit is made in error. This authorization",
+"stays in effect until I revoke it in writing. Full routing and account numbers",
+"are verified securely by Healing Hands and are masked on this copy.","",
+"Electronic signature: "+sig.name,"Date signed: "+sig.date,
+"Consent: I consented to sign this form electronically."],sig);
+queuePayFormsOutbox(u);
 save();render();setEmployeeTab("pay")};
 const w4Form=$("#w4Form");if(w4Form)w4Form.onsubmit=e=>{e.preventDefault();
 const d=Object.fromEntries(new FormData(e.target));
+const sig=collectSignature(e.target);const msg=$("#w4Msg");
+if(!sig){msg.className="msg err";msg.textContent="Sign the forms: type your full legal name, confirm the date, and check the consent box.";return}
+if(!d.state){msg.className="msg err";msg.textContent="Pick your state for state withholding.";return}
 pay.w4={filingStatus:d.filingStatus,dependents:d.dependents||"",otherIncome:d.otherIncome||"",
-deductions:d.deductions||"",extraWithholding:d.extraWithholding||"",submitted:new Date().toLocaleDateString()};
+deductions:d.deductions||"",extraWithholding:d.extraWithholding||"",submitted:new Date().toLocaleDateString(),
+signedBy:sig.name,signedDate:sig.date};
 pay.stateWithholding={state:(d.state||"").trim().toUpperCase(),allowances:d.allowances||"",
-extraWithholding:d.stateExtra||"",submitted:new Date().toLocaleDateString()};
+extraWithholding:d.stateExtra||"",submitted:new Date().toLocaleDateString(),
+signedBy:sig.name,signedDate:sig.date};
+const filingLabel={single:"Single or married filing separately",married:"Married filing jointly",head:"Head of household"}[d.filingStatus]||d.filingStatus;
+recordSignedForm(pay,"Form W-4 (federal withholding)",
+["Healing Hands Healthcare — Form W-4, Employee's Withholding Certificate","",
+"Employee: "+u.name,"Email: "+u.email,
+"Step 1(c) Filing status: "+filingLabel,
+"Step 3 Dependents amount ($ per year): "+(d.dependents||"0"),
+"Step 4(a) Other income ($ per year): "+(d.otherIncome||"0"),
+"Step 4(b) Deductions ($ per year): "+(d.deductions||"0"),
+"Step 4(c) Extra withholding each pay period ($): "+(d.extraWithholding||"0"),"",
+"Under penalties of perjury, I declare that this certificate, to the best of my",
+"knowledge and belief, is true, correct, and complete.","",
+"Electronic signature: "+sig.name,"Date signed: "+sig.date,
+"Consent: I consented to sign this form electronically."],sig);
+recordSignedForm(pay,"State withholding form",
+["Healing Hands Healthcare — State Withholding Form","",
+"Employee: "+u.name,"Email: "+u.email,
+"State: "+pay.stateWithholding.state,
+"Allowances / exemptions: "+(d.allowances||"0"),
+"Extra state withholding each pay period ($): "+(d.stateExtra||"0"),"",
+"I certify the withholding information above is correct.","",
+"Electronic signature: "+sig.name,"Date signed: "+sig.date,
+"Consent: I consented to sign this form electronically."],sig);
+queuePayFormsOutbox(u);
 save();render();setEmployeeTab("pay")};
 const w9Form=$("#w9Form");if(w9Form)w9Form.onsubmit=e=>{e.preventDefault();
 const d=Object.fromEntries(new FormData(e.target));const msg=$("#w9Msg");
 const tin=(d.tin||"").replace(/\D/g,"");
 if(tin&&tin.length!==9){msg.className="msg err";msg.textContent="TIN / SSN must be 9 digits.";return}
 if(!tin&&!(pay.w9&&pay.w9.tinLast4)){msg.className="msg err";msg.textContent="Enter your 9-digit TIN / SSN.";return}
+const sig=collectSignature(e.target);
+if(!sig){msg.className="msg err";msg.textContent="Sign the W-9: type your full legal name, confirm the date, and check the consent box.";return}
 pay.w9={legalName:(d.legalName||"").trim(),businessName:(d.businessName||"").trim(),
 classification:d.classification,address:(d.address||"").trim(),city:(d.city||"").trim(),
 state:(d.state||"").trim().toUpperCase(),zip:(d.zip||"").trim(),
-tinLast4:tin?tin.slice(-4):pay.w9.tinLast4,certified:true,submitted:new Date().toLocaleDateString()};
+tinLast4:tin?tin.slice(-4):pay.w9.tinLast4,certified:true,submitted:new Date().toLocaleDateString(),
+signedBy:sig.name,signedDate:sig.date};
+recordSignedForm(pay,"Form W-9",
+["Healing Hands Healthcare — Form W-9, Request for Taxpayer Identification Number","",
+"Legal name: "+pay.w9.legalName,
+pay.w9.businessName?"Business name: "+pay.w9.businessName:"",
+"Federal tax classification: "+pay.w9.classification,
+"Address: "+pay.w9.address+", "+pay.w9.city+", "+pay.w9.state+" "+pay.w9.zip,
+"TIN / SSN ending in: "+pay.w9.tinLast4+" (full number masked on this copy)","",
+"Under penalties of perjury, I certify that the TIN I am furnishing is correct,",
+"I am not subject to backup withholding (or I am exempt), and I am a U.S.",
+"citizen or other U.S. person.","",
+"Electronic signature: "+sig.name,"Date signed: "+sig.date,
+"Consent: I consented to sign this form electronically."].filter(Boolean),sig);
+queuePayFormsOutbox(u);
 save();render();setEmployeeTab("pay")};
 const signedForm=$("#signedForm");if(signedForm)signedForm.onsubmit=e=>{e.preventDefault();
 const f=$("#signedFile").files&&$("#signedFile").files[0];if(!f)return;
 const d=Object.fromEntries(new FormData(e.target));
-pay.signedForms.push({formType:d.formType,fileName:f.name,uploaded:new Date().toLocaleDateString()});
+pay.signedForms.unshift({id:uid(),formType:d.formType,fileName:f.name,uploaded:new Date().toLocaleDateString()});
+queuePayFormsOutbox(u);
 save();render();setEmployeeTab("pay")};
+initSigPads();
 
 }
 window.delLicense=i=>{me().profile.licenses.splice(i,1);save();render()};
@@ -1052,7 +1203,7 @@ $("#ownerApp").innerHTML=`
 <button class="btn ghost" type="button" onclick="clearMailerSettings()">Clear</button></div>
 <p class="msg" id="mailerMsg" role="status">${mailerConfigured()?"Background sending is set up ✓ Invites send from healinghandstogether@gmail.com.":"Background sending is not set up yet."}</p></div>
 <div class="item inviteBox" style="margin-top:18px"><h3>Pay forms transfer to Payroll</h3>
-<p class="hint">Employees submit direct deposit, W-4 / state withholding, and W-9 information in their <b>Pay</b> tab. Tap <b>Export pay forms</b> to download those forms as a JSON file, then open Payroll &rarr; Employees &amp; 1099s &rarr; <b>Import pay forms</b> and choose the file. The export carries <b>masked</b> bank/TIN details only (last 4 digits) — full account and TIN numbers are never in it.</p>
+<p class="hint">Employees fill out and e-sign direct deposit, W-4 / state withholding, and W-9 forms online in their <b>Pay</b> tab; submitting sends the forms to Payroll automatically (same site, same browser) and saves a signed PDF copy in their Pay file. As a backup, tap <b>Export pay forms</b> to download those forms as a JSON file, then open Payroll &rarr; Employees &amp; 1099s &rarr; <b>Import pay forms</b> and choose the file. The export carries <b>masked</b> bank/TIN details only (last 4 digits) — full account and TIN numbers are never in it.</p>
 <p class="hint"><b>Please note:</b> Shift Pickup currently saves accounts and forms in this browser on this device only (localStorage) — there is no shared backend yet. This export only includes employees saved in <b>this</b> browser. A form an employee submits on their own phone will not appear here until a shared backend connects the devices.</p>
 <div class="row"><button class="btn primary" type="button" onclick="exportPayForms()">Export pay forms</button>
 <label class="btn ghost" style="display:inline-flex;align-items:center;margin:0">Import pay stubs
@@ -1066,6 +1217,8 @@ $("#ownerApp").innerHTML=`
 <p class="hint">Type the employee's name and email address, then tap Generate &amp; send. A one-time code is created automatically and sent by email.</p>
 <label for="iiEmpName">Employee name</label><input id="iiEmpName" required autocomplete="off">
 <label for="iiEmpEmail">Email address</label><input id="iiEmpEmail" type="email" required autocomplete="off">
+<label for="iiEmpWorkerType">Worker type (set by owner)</label><select id="iiEmpWorkerType">${workerTypeOptions("w2")}</select>
+<p class="hint">This decides which tax forms they see in their Pay tab: W-2 sees W-4 / state withholding, 1099 sees W-9, Both sees all of them. You can change it later per employee below.</p>
 <div class="row"><button class="btn primary" type="submit">Generate &amp; send</button></div>
 <p class="msg" id="iiEmpMsg" role="status"></p><div id="iiEmpResult"></div></form>
 <form id="inlineInviteFacility" class="item inviteBox"><h3>Invite facility</h3>
@@ -1077,7 +1230,7 @@ $("#ownerApp").innerHTML=`
 </div>
 <h3 style="margin-top:20px">Invites</h3><div class="grid">
 ${db.invites.length?db.invites.map(v=>`<div class="item"><h3>${esc(v.name||v.role)}</h3>
-<p class="hint">${esc(v.role)} invite · ${esc(v.contact)}<br>Code <code>${esc(v.code)}</code></p>
+<p class="hint">${esc(v.role)} invite · ${esc(v.contact)}${v.role==="employee"?"<br>Worker type: "+workerTypeLabel(normWorkerType(v.workerType)):""}<br>Code <code>${esc(v.code)}</code></p>
 <span class="pill ${v.used?"warn":""}">${v.used?"Used":"Not used yet"}</span></div>`).join(""):'<p class="hint">No invites yet.</p>'}</div></section>
 <section class="card"><h2>Employees (${emps.length})</h2><div class="grid">
 ${emps.length?emps.map(e=>{e.profile=e.profile||blankProfile();const locked=MODULES.map((m,i)=>e.profile.training[i]&&e.profile.training[i].locked?i:-1).filter(i=>i>=0);
@@ -1085,6 +1238,8 @@ const ids=idStatus(e);
 const expiredYearly=Object.keys(YEARLY_DOCS).filter(d=>docExpired(d,e.profile.docs[d]));
 return `<div class="item"><h3>${esc(e.name)}</h3><p class="hint">${esc(e.title)} · ${esc(e.email)}<br>Profile ${profilePct(e)}% · ${e.profile.licenses.length} license(s)${expiredYearly.length?"<br>Expired — update yearly: "+esc(expiredYearly.join(", ")):""}<br>Identity documents (I-9): ${ids.complete?"Complete ✓ — "+esc(ids.path):"Incomplete — still needed: "+esc(ids.missing.join(", "))}</p>
 <span class="pill ${ids.complete?"":"warn"}">ID documents ${ids.complete?"complete ✓":"incomplete"}</span>
+<label style="margin-top:12px">Worker type (owner-set) — decides their Pay tax forms</label>
+<select onchange="ownerSetWorkerType('${e.id}',this.value)">${workerTypeOptions(payOf(e).workerType)}</select>
 ${locked.map(i=>`<div class="row"><span class="pill bad">${esc(MODULES[i][0])} locked</span><button class="btn ghost small" onclick="ownerUnlock('${e.id}',${i})">Unlock</button></div>`).join("")}</div>`}).join(""):'<p class="hint">No employees registered yet.</p>'}</div>
 <h3 style="margin-top:20px">Facilities (${facs.length})</h3><div class="grid">
 ${facs.length?facs.map(f=>`<div class="item"><h3>${esc(f.name)}</h3><p class="hint">${esc(f.email)}</p></div>`).join(""):'<p class="hint">No facilities registered yet.</p>'}</div></section>
@@ -1098,10 +1253,10 @@ return{format:"healing-hands-pay-forms",version:1,exportedAt:new Date().toISOStr
 source:"Healing Hands Shift Pickup — Owner tools",
 note:"Masked pay forms only: direct-deposit routing/account and TIN/SSN are last-4 only, never full numbers. Exported from the owner browser/device where Shift Pickup data is saved (localStorage); forms submitted on an employee's own device are not included until a shared backend exists.",
 employees:emps.map(e=>{const pay=payOf(e),p=e.profile||{},dd=pay.directDeposit,w9=pay.w9||{};
-return{name:e.name||"",email:e.email||"",title:e.title||"",workerType:pay.workerType==="1099"?"1099":"w2",
+return{name:e.name||"",email:e.email||"",title:e.title||"",workerType:normWorkerType(pay.workerType),
 phone:p.phone||"",address:p.address||"",city:p.city||"",state:p.state||"",zip:p.zip||"",
 ssnLast4:maskedLast4(p.ssnLast4),
-pay:{workerType:pay.workerType==="1099"?"1099":"w2",
+pay:{workerType:normWorkerType(pay.workerType),
 directDeposit:dd?{bankName:dd.bankName||"",accountType:dd.accountType==="savings"?"savings":"checking",
 routingLast4:maskedLast4(dd.routingLast4),accountLast4:maskedLast4(dd.accountLast4),
 status:dd.status||"Pending owner verification",submitted:dd.submitted||""}:null,
@@ -1109,7 +1264,7 @@ w4:pay.w4||{},stateWithholding:pay.stateWithholding||{},
 w9:{legalName:w9.legalName||"",businessName:w9.businessName||"",classification:w9.classification||"",
 address:w9.address||"",city:w9.city||"",state:w9.state||"",zip:w9.zip||"",
 tinLast4:maskedLast4(w9.tinLast4),certified:!!w9.certified,submitted:w9.submitted||""},
-signedForms:Array.isArray(pay.signedForms)?pay.signedForms.map(f=>({formType:f.formType||"",fileName:f.fileName||"",uploaded:f.uploaded||""})):[],
+signedForms:Array.isArray(pay.signedForms)?pay.signedForms.map(f=>({formType:f.formType||"",fileName:f.fileName||"",uploaded:f.uploaded||"",signedBy:f.signedBy||"",signedDate:f.signedDate||""})):[],
 payStubs:Array.isArray(pay.payStubs)?pay.payStubs:[],taxDocs:Array.isArray(pay.taxDocs)?pay.taxDocs:[]}}})}}
 window.exportPayForms=function(){const data=payFormsExportData();
 const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
@@ -1119,10 +1274,11 @@ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjec
 const msg=$("#exportPayMsg");if(msg){msg.className="msg ok";
 msg.textContent="Exported pay forms for "+data.employees.length+" employee(s) saved in this browser. Now open Payroll \u2192 Employees & 1099s \u2192 Import pay forms and choose the downloaded file."}};
 window.ownerUnlock=function(id,i){const e=db.users.find(x=>x.id===id);if(e&&e.profile.training[i]){e.profile.training[i].locked=false;e.profile.training[i].attempts=0;save();render()}};
-function createInvite(kind,name,email){
-const c=mkCode();db.invites.unshift({id:uid(),role:kind,name,contact:email,code:c,used:false});save();
+function createInvite(kind,name,email,workerType){
+const c=mkCode();const wt=kind==="employee"?normWorkerType(workerType):"";
+db.invites.unshift({id:uid(),role:kind,name,contact:email,code:c,used:false,workerType:wt});save();
 const link=location.origin+location.pathname;
-const body=`Hello ${name}, you are invited to Healing Hands Healthcare Shift Pickup. Go to ${link}, tap ${kind==="employee"?"Employee":"Facility"}, choose Register with invite, and enter your one-time code: ${c}`;
+const body=`Hello ${name}, you are invited to Healing Hands Healthcare Shift Pickup.${kind==="employee"?" You are set up as: "+workerTypeLabel(wt)+".":""} Go to ${link}, tap ${kind==="employee"?"Employee":"Facility"}, choose Register with invite, and enter your one-time code: ${c}`;
 return{code:c,body}}
 const DEFAULT_MAILER_URL_PARTS=["aHR0cHM6Ly9zY3JpcHQuZ29v","Z2xlLmNvbS9tYWNyb3Mvcy9B","S2Z5Y2J6cHkyYzdadmFlZ3VB","OHdNWFZvTzU0SFh1THBJSDdp","MXZvSHVKNXY1MXh6QTE4T0xZ","R3NMWGs1VVcxa3FLWEk4Vjkv","ZXhlYw=="];
 const DEFAULT_MAILER_TOKEN_PARTS=["aGhfN2YzYTljMWU4YjRkNmEy","ZjkwYzVlMWI4ZDNhNmY0Yzky","ZTdiMWQ1YThmMGMzZTZiOWQy","YTVmOGMxZTRiN2QwYTM="];
@@ -1165,13 +1321,15 @@ openModal(`<h2>Invite ${kind}</h2>
 <p class="hint">Enter ${isEmp?"the employee":"the facility/contact"} details \u2014 a one-time code is generated automatically and sent by email.</p>
 <form id="invForm"><label>${isEmp?"Employee":"Facility / contact"} name</label><input id="invName" required>
 <label>Email address</label><input id="invEmail" type="email" required>
+${isEmp?`<label>Worker type (set by owner)</label><select id="invWorkerType">${workerTypeOptions("w2")}</select>
+<p class="hint">Decides which tax forms they see in their Pay tab: W-2 sees W-4 / state withholding, 1099 sees W-9, Both sees all of them.</p>`:""}
 <div class="row"><button class="btn primary" type="submit">Generate code &amp; send invite</button>
 <button class="btn ghost" type="button" onclick="closeModal()">Cancel</button></div>
 <p class="msg" id="invMsg"></p></form>`);
 $("#invForm").onsubmit=async e=>{e.preventDefault();
 const name=$("#invName").value.trim(),email=$("#invEmail").value.trim();
 if(!email){$("#invMsg").className="msg err";$("#invMsg").textContent="Enter an email address.";return}
-const inv=createInvite(kind,name,email);
+const inv=createInvite(kind,name,email,isEmp?$("#invWorkerType").value:"");
 await deliverInvite(kind,name,email,inv,(status,errText)=>openModal(inviteResultHTML(kind,name,email,inv,"closeModal();render()",status,errText)))};};
 function wireInlineInvites(){
 const emp=$("#inlineInviteEmployee"),fac=$("#inlineInviteFacility");
@@ -1180,7 +1338,7 @@ const name=$("#iiEmpName").value.trim(),email=$("#iiEmpEmail").value.trim();
 const msg=$("#iiEmpMsg");
 if(!name){msg.className="msg err";msg.textContent="Enter the employee name.";return}
 if(!email){msg.className="msg err";msg.textContent="Enter an email address.";return}
-const inv=createInvite("employee",name,email);
+const inv=createInvite("employee",name,email,$("#iiEmpWorkerType").value);
 await deliverInvite("employee",name,email,inv,(status,errText)=>{
 msg.className=status==="failed"?"msg err":"msg ok";
 msg.textContent=status==="sending"?"Sending invite to "+email+" in the background…":status==="sent"?"Invite sent ✓ to "+email+" from healinghandstogether@gmail.com.":status==="failed"?"Background sending failed. Use the Gmail button below.":"Invite created for "+name+". Tap Send below.";
@@ -1274,6 +1432,7 @@ else{const c=$("#rgInvite").value.trim().toUpperCase();
 invite=db.invites.find(v=>v.code===c&&v.role===role&&!v.used);
 if(!invite){msg.className="msg err";msg.textContent="That invite code is not valid for "+role+" registration.";return}}
 const salt=uid();const u={id:uid(),role,name,email,title:role==="employee"?$("#rgTitle2").value:"",salt,passHash:await hash(pw,salt),profile:blankProfile()};
+if(role==="employee"&&invite&&invite.workerType)u.profile.pay.workerType=normWorkerType(invite.workerType);
 db.users.push(u);if(invite)invite.used=true;db.session=u.id;save();render()};
 $("#logoutBtn").onclick=()=>{db.session=null;save();render()};
 function render(){mergePayStubsOutbox();mergeTaxDocsOutbox();const u=me();
