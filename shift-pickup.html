@@ -156,7 +156,7 @@ function mkCode(){return "HH-"+Array.from({length:6},()=>"ABCDEFGHJKMNPQRSTUVWXY
 async function hash(pw,salt){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(salt+":"+pw));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 function pwOk(p){return p.length>=12&&/[A-Z]/.test(p)&&/[a-z]/.test(p)&&/\d/.test(p)&&/[^A-Za-z0-9]/.test(p)}
 function me(){return db.users.find(u=>u.id===db.session)||null}
-function blankProfile(){return{dob:"",ssnLast4:"",phone:"",address:"",city:"",state:"",zip:"",licenses:[],docs:{},training:{},skills:{},accepted:[]}}
+function blankProfile(){return{dob:"",ssnLast4:"",phone:"",address:"",city:"",state:"",zip:"",licenses:[],docs:{},training:{},skills:{},accepted:[],idPath:"",identityDocs:{}}}
 const MODULES=[
 ["Bloodborne Pathogens (OSHA)","13 min","Treat all blood and body fluids as infectious. Use gloves and other PPE, never recap needles by hand, dispose of sharps in puncture-resistant containers, and wash hands after glove removal. Report every exposure immediately for evaluation and follow-up.",["Use PPE and treat all blood/body fluids as infectious","Never recap needles by hand","Sharps go in puncture-resistant containers","Wash hands after glove removal","Report every exposure immediately"]],
 ["Infection Control & Hand Hygiene","12 min","Hand hygiene is the single most effective infection-prevention step: before and after patient contact, after body-fluid exposure, and after touching surroundings. Use standard precautions with every patient and transmission-based precautions (contact, droplet, airborne) as ordered.",["Hand hygiene before and after patient contact","Standard precautions with every patient","Contact/droplet/airborne precautions as ordered","Hand hygiene after body-fluid exposure","Hand hygiene after touching surroundings"]],
@@ -167,7 +167,21 @@ const MODULES=[
 ["Patient Rights / Abuse & Neglect Reporting","14 min","Patients have rights to dignity, privacy, informed consent, and freedom from abuse, neglect, and exploitation. You are a mandated reporter: report suspected abuse or neglect immediately per policy and state law; do not investigate on your own.",["Patients have rights to dignity and privacy","Informed consent is required","Freedom from abuse, neglect, exploitation","You are a mandated reporter","Report immediately; do not investigate alone"]],
 ["OSHA Safety in Healthcare","13 min","Use safe patient handling and lift equipment, guard against slips/trips/falls, follow lockout/tagout, report hazards and injuries promptly, and complete required safety training on time.",["Use safe patient handling equipment","Prevent slips, trips, and falls","Follow lockout/tagout","Report hazards and injuries promptly","Complete safety training on time"]],
 ["Cultural Competency in Patient Care","11 min","Provide respectful, person-centered care across cultures, languages, faiths, and identities. Use qualified interpreters, ask about preferences and beliefs, and never let bias affect assessment or treatment.",["Respectful, person-centered care","Use qualified interpreters","Ask about preferences and beliefs","Care across cultures, faiths, identities","Never let bias affect treatment"]]];
-const DOCS=["BLS","ACLS","PALS","CPI","TB test","Physical exam","Immunization records","Influenza (flu)","Hepatitis B","MMR","Varicella (chickenpox)","COVID-19","Other certification"];
+const DOCS=["BLS","ACLS","PALS","CPI","TB test","Physical exam","Immunization records","Influenza (flu)","Tdap","Hepatitis B","MMR","Varicella (chickenpox)","COVID-19","Other certification"];
+const ID_DOCS={passport:{label:"Passport",expiry:true},passportCard:{label:"Passport card",expiry:true},driversLicense:{label:"Driver's license / state ID",expiry:true},ssnCard:{label:"Social Security card",expiry:false}};
+function idDocValid(d){if(!d)return false;if(!d.expiry)return true;return d.expiry>=new Date().toISOString().slice(0,10)}
+function idStatus(u){const p=(u&&u.profile)||{};const d=p.identityDocs||{};
+const passportDone=idDocValid(d.passport)||idDocValid(d.passportCard);
+const licenseDone=idDocValid(d.driversLicense)&&idDocValid(d.ssnCard);
+const complete=passportDone||licenseDone;
+let path="",missing=[];
+if(passportDone)path=idDocValid(d.passport)?"Passport":"Passport card";
+else if(licenseDone)path="Driver's license / state ID + Social Security card";
+else if(p.idPath==="license_ssn"){path="Driver's license / state ID + Social Security card";
+if(!idDocValid(d.driversLicense))missing.push(d.driversLicense?"unexpired driver's license / state ID":"driver's license / state ID");
+if(!idDocValid(d.ssnCard))missing.push("Social Security card")}
+else{path="Passport or passport card";missing.push("passport or passport card")}
+return{complete,path,missing,passportDone,licenseDone,docs:d}}
 const SKILLS={"Registered Nurse (RN)":["Medication administration","IV therapy","Patient assessment","Wound care","Behavioral health / de-escalation","Telemetry / EKG","Documentation (EHR)","Infection control"],"Certified Nursing Assistant (CNA)":["ADL assistance","Vital signs","Safe transfers / lifts","Behavioral health support","Infection control","Documentation","Fall prevention","Nutrition / feeding assistance"],"Respiratory Therapist":["Ventilator management","Oxygen therapy","ABG interpretation","Airway suctioning","Nebulizer treatments","CPR / airway assist","Pulmonary assessment","Documentation (EHR)"],"Physical Therapist":["Gait training","Therapeutic exercise","Manual therapy","Patient assessment","Fall prevention","Modalities","Documentation (EHR)","Discharge planning"]};
 const STATES=["AL","AK","AZ","AR","CA","CO","CT","DE","DC","FL","GA","HI","ID","IL","IN","IA","KS","KY","LA","ME","MD","MA","MI","MN","MS","MO","MT","NE","NV","NH","NJ","NM","NY","NC","ND","OH","OK","OR","PA","RI","SC","SD","TN","TX","UT","VT","VA","WA","WV","WI","WY"];
 function openModal(html){$("#modalBody").innerHTML=html;$("#modal").hidden=false}
@@ -179,6 +193,7 @@ function profilePct(u){const p=u.profile||blankProfile();let done=0,total=0;
 ["dob","ssnLast4","phone","address","city","state","zip"].forEach(k=>{total++;if(p[k])done++});
 total++;if(p.licenses.length)done++;
 DOCS.forEach(d=>{total++;if(p.docs[d])done++});
+total++;if(idStatus(u).complete)done++;
 MODULES.forEach((m,i)=>{total++;if(p.training[i]&&p.training[i].passed)done++});
 (SKILLS[u.title]||[]).forEach(s=>{total++;if(p.skills[s])done++});
 return Math.round(done/total*100)}
@@ -205,7 +220,7 @@ const m=document.getElementById(prefix+"PostMsg");if(m){m.className="msg ok";m.t
 <script>
 function seedDerrick(u){if(!/derrick/i.test((u.name||"")+" "+(u.email||"")))return;
 u.profile=u.profile||blankProfile();const p=u.profile;let changed=false;
-p.licenses=p.licenses||[];p.docs=p.docs||{};p.training=p.training||{};p.skills=p.skills||{};
+p.licenses=p.licenses||[];p.docs=p.docs||{};p.training=p.training||{};p.skills=p.skills||{};p.identityDocs=p.identityDocs||{};
 const fill=(k,v)=>{if(!p[k]){p[k]=v;changed=true}};
 fill("phone","(415) 816-5041");fill("city","Silver Spring");fill("state","MD");fill("zip","20902");
 [["MD","RN — compact","2028-06-28"],["NY","RN","2028-04-30"],["DC","RN","2028-06-30"],
@@ -215,6 +230,10 @@ p.licenses.push({state,type,number:"On file",expiry});changed=true}});
 [["BLS","2028-12-31"],["ACLS","2028-12-31"],["PALS","2028-12-31"],["CPI","2028-10-01"]]
 .forEach(([doc,expiry])=>{if(!p.docs[doc]){
 p.docs[doc]={name:"On file",uploaded:"on record",expiry};changed=true}});
+[["Tdap","On file — vaccinated 2025-01-28, Piedmont Medical Center"],
+["Influenza (flu)","On file — vaccinated 2026-10-12, flu season 2026-2027, Deaconess"]]
+.forEach(([doc,name])=>{if(!p.docs[doc]||p.docs[doc].name==="On file"){
+p.docs[doc]={name,uploaded:"on record",expiry:""};changed=true}});
 if(changed)save()}
 function renderEmployee(u){seedDerrick(u);u.profile=u.profile||blankProfile();const p=u.profile,pct=profilePct(u);
 const passed=MODULES.filter((m,i)=>p.training[i]&&p.training[i].passed).length;
@@ -226,14 +245,15 @@ $("#employeeApp").innerHTML=`
 <p><span class="pill ${pct===100?"":"warn"}">Profile ${pct}%${pct===100?" — complete ✓":""}</span>
 <span class="pill">${passed} of 9 e-learning modules complete</span>
 <span class="pill">${docsOn} of ${DOCS.length} documents on file</span>
-<span class="pill">${p.licenses.length} license(s) on file</span></p>
+<span class="pill">${p.licenses.length} license(s) on file</span>
+<span class="pill ${idStatus(u).complete?"":"warn"}">Identity documents (I-9): ${idStatus(u).complete?"Complete ✓":"Incomplete"}</span></p>
 <div class="kv">
 <div><b>Name</b>${esc(u.name)}</div><div><b>Email</b>${esc(u.email)}</div>
 <div><b>Date of birth</b>${esc(p.dob||"Not entered")}</div>
 <div><b>Social Security</b>${p.ssnLast4?"•••-••-"+esc(p.ssnLast4):"Not entered"}</div>
 <div><b>Phone</b>${esc(p.phone||"Not entered")}</div>
 <div><b>Address</b>${esc([p.address,p.city,p.state,p.zip].filter(Boolean).join(", ")||"Not entered")}</div></div>
-<p class="hint">Complete e-learning, documents, licenses, skills, and personal details to reach 100%. Shifts unlock for pickup when your profile is complete and reviewed.</p></section>
+<p class="hint">Complete e-learning, documents, identity documents (I-9), licenses, skills, and personal details to reach 100%. Shifts unlock for pickup when your profile is complete and reviewed.</p></section>
 
 <section class="card"><h2>Personal details</h2>
 <p class="hint">From your application/onboarding — edit address or phone any time. Social Security shows last 4 only; the full number is kept on record by Healing Hands and never displayed.</p>
@@ -266,6 +286,24 @@ $("#employeeApp").innerHTML=`
 ${f?`<p class="hint">${esc(f.name)}<br>Uploaded ${esc(f.uploaded)}${f.expiry?"<br>Expires "+esc(f.expiry):""}</p><span class="pill">On file ✓</span>`
 :'<p class="hint">Not on file</p><span class="pill warn">Missing</span>'}
 <div class="row"><button class="btn ${f?"ghost":"primary"} small" onclick="uploadDoc('${esc(d)}')">${f?"Replace":"Upload"} ${esc(d)}</button></div></div>`}).join("")}</div></section>
+
+
+<section class="card"><h2>Identity documents (I-9)</h2>
+<p class="hint">Upload a copy of your identity documents. Choose <b>ONE</b> path: <b>A)</b> a passport <b>or</b> passport card alone, <b>or B)</b> a driver's license / state ID <b>plus</b> your Social Security card. Documents must be unexpired where they have an expiration date. Your full Social Security number is never displayed.</p>
+<p><span class="pill ${idStatus(u).complete?"":"warn"}">${idStatus(u).complete?"Identity documents complete ✓ — "+esc(idStatus(u).path):"Identity documents incomplete — still needed: "+esc(idStatus(u).missing.join(", "))}</span></p>
+<div class="grid">
+<div class="item"><h3>Path A — Passport alone</h3>
+<label class="check"><input type="radio" name="idPath" value="passport" ${p.idPath!=="license_ssn"?"checked":""} onchange="setIdPath('passport')"> I will use a passport or passport card (only one needed)</label>
+${["passport","passportCard"].map(k=>{const f=(p.identityDocs||{})[k];const ok=idDocValid(f);return `<p class="hint"><b>${esc(ID_DOCS[k].label)}</b><br>${f?esc(f.name)+"<br>Uploaded "+esc(f.uploaded)+(f.expiry?"<br>Expires "+esc(f.expiry):""):"Not on file"}</p>
+<span class="pill ${ok?"":"warn"}">${ok?"On file ✓":f?"Expired — replace":"Missing"}</span>
+<div class="row"><button class="btn ${f?"ghost":"primary"} small" onclick="uploadIdDoc('${k}')">${f?"Replace":"Upload"} ${esc(ID_DOCS[k].label)}</button></div>`}).join("")}
+</div>
+<div class="item"><h3>Path B — License + Social Security card</h3>
+<label class="check"><input type="radio" name="idPath" value="license_ssn" ${p.idPath==="license_ssn"?"checked":""} onchange="setIdPath('license_ssn')"> I will use a driver's license / state ID plus my Social Security card (both needed)</label>
+${["driversLicense","ssnCard"].map(k=>{const f=(p.identityDocs||{})[k];const ok=idDocValid(f);return `<p class="hint"><b>${esc(ID_DOCS[k].label)}</b><br>${f?esc(f.name)+"<br>Uploaded "+esc(f.uploaded)+(f.expiry?"<br>Expires "+esc(f.expiry):""):"Not on file"}</p>
+<span class="pill ${ok?"":"warn"}">${ok?"On file ✓":f?"Expired — replace":"Missing"}</span>
+<div class="row"><button class="btn ${f?"ghost":"primary"} small" onclick="uploadIdDoc('${k}')">${f?"Replace":"Upload"} ${esc(ID_DOCS[k].label)}</button></div>`}).join("")}
+</div></div></section>
 
 <section class="card"><h2>Required e-learning</h2>
 <p class="hint">Learn the whole module, then take the test. Pass mark 80% on every test · 3 attempts before lockout · certificate issued for each completion (name, credential, module, date, score, contact hours/CEU). All 9 must be complete before picking up shifts.</p>
@@ -306,6 +344,25 @@ window.uploadDoc=function(doc){openModal(`<h2>Upload ${esc(doc)}</h2>
 <p class="msg" id="upMsg"></p></form>`);
 $("#upForm").onsubmit=e=>{e.preventDefault();const f=$("#upFile").files[0];if(!f)return;
 me().profile.docs[doc]={name:f.name,uploaded:new Date().toLocaleDateString(),expiry:$("#upExp").value};
+save();closeModal();render()}};
+window.setIdPath=function(path){const u=me();u.profile=u.profile||blankProfile();
+u.profile.idPath=path;u.profile.identityDocs=u.profile.identityDocs||{};save();render()};
+window.uploadIdDoc=function(key){const meta=ID_DOCS[key];if(!meta)return;
+openModal(`<h2>Upload ${esc(meta.label)}</h2>
+<p class="hint">PDF or photo of your ${esc(meta.label)} for your identity documents (I-9) file.${meta.expiry?" It must be unexpired — enter its expiration date.":" Social Security cards have no expiration date."} Your full Social Security number is never displayed.</p>
+<form id="upIdForm"><label>${esc(meta.label)} file</label><input type="file" id="upIdFile" accept=".pdf,image/*" required>
+${meta.expiry?`<label>${esc(meta.label)} expiration date</label><input type="date" id="upIdExp" required>`:""}
+<div class="row"><button class="btn primary" type="submit">Upload ${esc(meta.label)}</button>
+<button class="btn ghost" type="button" onclick="closeModal()">Cancel</button></div>
+<p class="msg" id="upIdMsg"></p></form>`);
+$("#upIdForm").onsubmit=e=>{e.preventDefault();const f=$("#upIdFile").files[0];if(!f)return;
+const expiry=meta.expiry?$("#upIdExp").value:"";
+if(meta.expiry&&expiry<new Date().toISOString().slice(0,10)){$("#upIdMsg").className="msg err";
+$("#upIdMsg").textContent=meta.label+" must be unexpired. Check the expiration date.";return}
+const u=me();u.profile=u.profile||blankProfile();u.profile.identityDocs=u.profile.identityDocs||{};
+u.profile.identityDocs[key]={name:f.name,uploaded:new Date().toLocaleDateString(),expiry};
+if(key==="passport"||key==="passportCard")u.profile.idPath="passport";
+if(key==="driversLicense"||key==="ssnCard")u.profile.idPath="license_ssn";
 save();closeModal();render()}};
 function lessonPages(i){const m=MODULES[i];
 const pages=[{title:m[0],body:m[2]}];
@@ -376,7 +433,7 @@ window.unlockRequest=function(i){const u=me();u.profile.training[i].unlockReques
 openModal(`<h2>Unlock requested</h2><p>The owner has been notified to unlock ${esc(MODULES[i][0])} and give you another attempt.</p>
 <div class="row"><button class="btn primary" onclick="closeModal();render()">Done</button></div>`)};
 window.acceptShift=function(id){const s=db.shifts.find(x=>x.id===id),u=me();
-if(profilePct(u)<100){openModal(`<h2>Profile not complete yet</h2><p>Your profile is ${profilePct(u)}%. Complete personal details, licenses, documents, all 9 e-learning modules, and your skills checklist to reach 100% before picking up shifts.</p><div class="row"><button class="btn primary" onclick="closeModal()">OK</button></div>`);return}
+if(profilePct(u)<100){openModal(`<h2>Profile not complete yet</h2><p>Your profile is ${profilePct(u)}%. Complete personal details, licenses, documents, identity documents (I-9), all 9 e-learning modules, and your skills checklist to reach 100% before picking up shifts.</p><div class="row"><button class="btn primary" onclick="closeModal()">OK</button></div>`);return}
 openModal(`<h2>I accept the shift</h2>
 <p style="line-height:1.65"><b>${esc(s.facility)}${s.unit?" — "+esc(s.unit):""}</b><br>${esc(s.role)} · ${esc(s.date)} · ${esc(s.start)}–${esc(s.end)} · ${esc(s.city)}, ${esc(s.state)}</p>
 <p class="hint">Terms: a 30-minute unpaid meal break is deducted. Cancel at least 2 hours before start or cancellation terms apply (4 hours pay under 2 hours, 6 hours under 1 hour; half may come from your check). Three late call-outs or one no-call/no-show ends your assignment eligibility. 30-minute grace cancel applies only when you accepted at least 2 hours before start.</p>
@@ -423,7 +480,9 @@ ${db.invites.length?db.invites.map(v=>`<div class="item"><h3>${esc(v.name||v.rol
 <span class="pill ${v.used?"warn":""}">${v.used?"Used":"Not used yet"}</span></div>`).join(""):'<p class="hint">No invites yet.</p>'}</div></section>
 <section class="card"><h2>Employees (${emps.length})</h2><div class="grid">
 ${emps.length?emps.map(e=>{e.profile=e.profile||blankProfile();const locked=MODULES.map((m,i)=>e.profile.training[i]&&e.profile.training[i].locked?i:-1).filter(i=>i>=0);
-return `<div class="item"><h3>${esc(e.name)}</h3><p class="hint">${esc(e.title)} · ${esc(e.email)}<br>Profile ${profilePct(e)}% · ${e.profile.licenses.length} license(s)</p>
+const ids=idStatus(e);
+return `<div class="item"><h3>${esc(e.name)}</h3><p class="hint">${esc(e.title)} · ${esc(e.email)}<br>Profile ${profilePct(e)}% · ${e.profile.licenses.length} license(s)<br>Identity documents (I-9): ${ids.complete?"Complete ✓ — "+esc(ids.path):"Incomplete — still needed: "+esc(ids.missing.join(", "))}</p>
+<span class="pill ${ids.complete?"":"warn"}">ID documents ${ids.complete?"complete ✓":"incomplete"}</span>
 ${locked.map(i=>`<div class="row"><span class="pill bad">${esc(MODULES[i][0])} locked</span><button class="btn ghost small" onclick="ownerUnlock('${e.id}',${i})">Unlock</button></div>`).join("")}</div>`}).join(""):'<p class="hint">No employees registered yet.</p>'}</div>
 <h3 style="margin-top:20px">Facilities (${facs.length})</h3><div class="grid">
 ${facs.length?facs.map(f=>`<div class="item"><h3>${esc(f.name)}</h3><p class="hint">${esc(f.email)}</p></div>`).join(""):'<p class="hint">No facilities registered yet.</p>'}</div></section>
