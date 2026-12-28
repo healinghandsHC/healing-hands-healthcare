@@ -471,7 +471,10 @@ body:not(.locked) .auth-screen{display:none}
         </label>
       </div>
       <div id="reportOut"></div>
-      <div class="actions"><button type="button" class="btn" id="dlReport">Download report (CSV)</button></div>
+      <div class="actions"><button type="button" class="btn" id="dlReport">Download report (CSV)</button>
+<button type="button" class="btn" id="genTaxDocs">Generate W-2 / 1099-NEC documents</button>
+<button type="button" class="btn quiet" id="exportTaxDocs">Export tax documents (JSON)</button></div>
+<p class="hint"><b>Year-end documents to Shift Pickup:</b> Generate builds each W-2 employee's W-2 and each 1099 contractor's 1099-NEC for the selected year from saved runs, sends a copy to that person's <b>Pay</b> tab in Shift Pickup (same site, same browser), and emails them that their new W-2 / 1099-NEC is ready — no amounts or SSN/TIN in the email. <b>Export tax documents</b> downloads the same documents as a JSON file to import in Shift Pickup Owner tools &rarr; <b>Import tax documents</b> if their account lives in a different browser/device, since browser storage does not sync across devices. These are employee summary copies with SSN/TIN masked to last 4; file the official forms with the IRS/SSA as usual.</p>
     </section>
   </section>
 
@@ -1178,11 +1181,13 @@ $("finalize").addEventListener("click",function(){
   S.runs.unshift(run);
   S.schedule.checkStart=run.checkStart+lines.length;
   var paid=money(run.totals.net),tax=money(run.totals.fedDeposit+run.totals.stateRemit);
-  var stubCount=writePayStubsOutbox(payStubsData([run]).stubs);
+  var newStubs=payStubsData([run]).stubs;
+  var stubCount=writePayStubsOutbox(newStubs);
+  newStubs.forEach(function(st){notifyDocReady(st.id,st.email,"pay stub")});
   advanceSchedule();save();renderHistory();updateRun();
   toast("runToast","Saved. Paid out "+paid+(run.totals.fedDeposit+run.totals.stateRemit>0?
     " · set aside "+tax+" for taxes":" · no tax withholding to set aside (1099)")+". "+
-    "Pay stubs sent to each employee's Pay tab in Shift Pickup (same site/browser). In History & reports you can download the ACH file, email stubs, or Export pay stubs as a file. Dates rolled to the next period.");
+    "Pay stubs sent to each employee's Pay tab in Shift Pickup (same site/browser), with an email notification to each person that their new pay stub is ready. In History & reports you can download the ACH file, email stubs, or Export pay stubs as a file. Dates rolled to the next period.");
 });
 
 /* ---------- pay stubs back to Shift Pickup ---------- */
@@ -1224,6 +1229,125 @@ function writePayStubsOutbox(stubs){
        updatedAt:new Date().toISOString(),stubs:all}));
     return all.length;
   }catch(e){return 0}}
+
+/* ---------- background email notifications (same mailer as Shift Pickup) ---------- */
+var DEFAULT_MAILER_URL_PARTS=["aHR0cHM6Ly9zY3JpcHQuZ29v","Z2xlLmNvbS9tYWNyb3Mvcy9B","S2Z5Y2J6cHkyYzdadmFlZ3VB","OHdNWFZvTzU0SFh1THBJSDdp","MXZvSHVKNXY1MXh6QTE4T0xZ","R3NMWGs1VVcxa3FLWEk4Vjkv","ZXhlYw=="];
+var DEFAULT_MAILER_TOKEN_PARTS=["aGhfN2YzYTljMWU4YjRkNmEy","ZjkwYzVlMWI4ZDNhNmY0Yzky","ZTdiMWQ1YThmMGMzZTZiOWQy","YTVmOGMxZTRiN2QwYTM="];
+function decodeMailerDefault(parts){try{return atob(parts.join(""))}catch(e){return ""}}
+function mailerSettings(){return{
+  url:((localStorage.getItem("hh_invite_mailer_url")||"").trim()||decodeMailerDefault(DEFAULT_MAILER_URL_PARTS)),
+  token:((localStorage.getItem("hh_invite_mailer_token")||"").trim()||decodeMailerDefault(DEFAULT_MAILER_TOKEN_PARTS))}}
+function mailerPost(payload){var m=mailerSettings();
+  return fetch(m.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
+    body:JSON.stringify(Object.assign({token:m.token},payload))}).then(function(res){
+    return res.json().catch(function(){return null}).then(function(data){
+      if(!res.ok||!data||data.ok!==true)
+        throw new Error((data&&data.error)||("Mailer returned HTTP "+res.status));
+      return data})})}
+/* Email "your new pay stub / W-2 is ready" — no amounts, no SSN/TIN.
+   Deduped per document id so re-saving/exporting does not re-email. */
+function notifyDocReady(docId,email,kind){
+  email=String(email||"").trim().toLowerCase();
+  if(!email||email.indexOf("@")<0)return;
+  var key="hh_notified_docs",done={};
+  try{done=JSON.parse(localStorage.getItem(key))||{}}catch(e){}
+  if(docId&&done[docId])return;
+  var link;
+  try{link=new URL("shift-pickup.html",window.location.href).href+"#pay"}
+  catch(e){link="shift-pickup.html#pay"}
+  var label=kind==="pay stub"?"pay stub":kind;
+  mailerPost({to:email,
+    subject:"Your new "+label+" is ready",
+    body:"Hello,\n\nYour new "+label+" from Healing Hands Healthcare is ready.\n\n"+
+      "Log in to Shift Pickup and open your Pay tab to view and download it:\n"+link+"\n\n"+
+      "For your security, amounts and tax ID numbers are never sent by email — "+
+      "they are only inside your account.\n\nHealing Hands Healthcare"
+  }).then(function(){
+    if(docId){try{var d2=JSON.parse(localStorage.getItem(key))||{};
+      d2[docId]=new Date().toISOString();
+      localStorage.setItem(key,JSON.stringify(d2))}catch(e){}}
+  }).catch(function(){/* notification is best-effort; document is already in Pay tab/outbox */});
+}
+
+/* ---------- year-end W-2 / 1099-NEC documents to Shift Pickup ---------- */
+var TAX_DOCS_OUTBOX_KEY="hh_tax_docs_outbox";
+function taxDocsData(year){
+  year=String(year||$("repYear").value||new Date().getFullYear());
+  var byKey={};
+  S.runs.forEach(function(r){
+    if(String(r.payDate).slice(0,4)!==year)return;
+    (r.lines||[]).forEach(function(l){
+      var emp=empById(l.empId);
+      var email=String(l.email||(emp&&emp.email)||"").trim().toLowerCase();
+      var type=is1099(l)?"1099-NEC":"W-2";
+      var k=type+":"+(l.empId||email||l.name);
+      if(!byKey[k])byKey[k]={type:type,empId:l.empId||"",email:email,
+        name:(emp&&emp.name)||l.name||"",lines:[]};
+      byKey[k].lines.push(l)})});
+  function sum(ls,key){return r2(ls.reduce(function(s,l){return s+(l[key]||0)},0))}
+  var docs=Object.keys(byKey).map(function(k){
+    var g=byKey[k],ls=g.lines,emp=empById(g.empId);
+    var tin=digits(emp&&emp.ssn);
+    var doc={id:"taxdoc:"+year+":"+g.type+":"+(g.empId||g.email||g.name),
+      type:g.type,kind:"tax",title:year+" Form "+g.type,year:year,
+      name:g.name,email:g.email,workerType:g.type==="1099-NEC"?"1099":"w2",
+      employer:(S.company&&S.company.name)||"Healing Hands Healthcare",
+      employerAddress:(S.company&&S.company.address)||"",
+      address:mailingAddress(emp),
+      tinLast4:tin.length===9?tin.slice(5):"",
+      payments:ls.length,issuedAt:new Date().toISOString(),
+      source:"Healing Hands Payroll"};
+    if(g.type==="W-2"){
+      var state=(ls[0]&&ls[0].state)||"";
+      doc.state=state;
+      doc.boxes={"Box 1 — Wages, tips, other compensation":sum(ls,"incomeWages"),
+        "Box 2 — Federal income tax withheld":sum(ls,"fed"),
+        "Box 3 — Social Security wages":sum(ls,"ssWages"),
+        "Box 4 — Social Security tax withheld":sum(ls,"ss"),
+        "Box 5 — Medicare wages and tips":sum(ls,"ficaWages"),
+        "Box 6 — Medicare tax withheld":r2(sum(ls,"med")+sum(ls,"addlMed")),
+        "Box 16 — State wages":sum(ls,"incomeWages"),
+        "Box 17 — State income tax":sum(ls,"stateTax")};
+      doc.gross=sum(ls,"gross");doc.net=sum(ls,"net");
+    }else{
+      doc.businessName=(emp&&emp.businessName)||"";
+      doc.taxClass=(emp&&emp.taxClass)||"";
+      doc.boxes={"Box 1 — Nonemployee compensation":
+        r2(ls.reduce(function(t,l){return t+(l.necAmount!=null?l.necAmount:l.gross)},0))};
+      doc.reimb=sum(ls,"reimb");doc.net=sum(ls,"net");doc.gross=sum(ls,"gross");
+    }
+    return doc});
+  docs.sort(function(a,b){return a.type<b.type?-1:a.type>b.type?1:
+    String(a.name).localeCompare(String(b.name))});
+  return{format:"healing-hands-tax-docs",version:1,year:year,
+    exportedAt:new Date().toISOString(),source:"Healing Hands Payroll",
+    note:"W-2 / 1099-NEC employee summary copies matched to Shift Pickup employees by email. SSN/TIN masked to last 4 only; no bank numbers.",
+    docs:docs}}
+function writeTaxDocsOutbox(docs){
+  /* Same site / same origin: Shift Pickup reads hh_tax_docs_outbox on
+     load and merges each document into that employee's Pay tab by email. */
+  try{
+    var cur=null;try{cur=JSON.parse(localStorage.getItem(TAX_DOCS_OUTBOX_KEY))}catch(e){}
+    var existing=cur&&Array.isArray(cur.docs)?cur.docs:[];
+    var byId={};existing.forEach(function(d){if(d&&d.id)byId[d.id]=d});
+    (docs||[]).forEach(function(d){if(d&&d.id)byId[d.id]=d});
+    var all=Object.keys(byId).map(function(k){return byId[k]});
+    localStorage.setItem(TAX_DOCS_OUTBOX_KEY,JSON.stringify(
+      {format:"healing-hands-tax-docs",version:1,
+       updatedAt:new Date().toISOString(),docs:all}));
+    return all.length;
+  }catch(e){return 0}}
+function generateTaxDocs(){
+  var data=taxDocsData();
+  if(!data.docs.length){
+    toast("histToast","No saved runs in "+data.year+" yet — save payroll runs first, then generate year-end documents.",true);
+    return null}
+  writeTaxDocsOutbox(data.docs);
+  data.docs.forEach(function(d){
+    /* re-notify if amounts changed since last generation */
+    var sig=d.id+":"+JSON.stringify(d.boxes||{});
+    notifyDocReady(sig,d.email,d.type)});
+  return data}
 /* ---------- downloads ---------- */
 function download(name,content,type){var blob=new Blob([content],{type:type});
   var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
@@ -1910,6 +2034,19 @@ $("exportPayStubs").addEventListener("click",function(){
   download("healing-hands-pay-stubs-"+iso(new Date())+".json",
     JSON.stringify(data,null,2),"application/json");
   toast("histToast","Exported "+data.stubs.length+" pay stub(s). They were also sent to Shift Pickup in this browser; or import the file in Shift Pickup Owner tools → Import pay stubs (matched by email).")});
+$("genTaxDocs").addEventListener("click",function(){
+  var data=generateTaxDocs();if(!data)return;
+  var w2=data.docs.filter(function(d){return d.type==="W-2"}).length;
+  var nec=data.docs.length-w2;
+  toast("histToast","Generated "+data.year+" year-end documents: "+w2+" W-2(s) and "+nec+
+    " 1099-NEC(s). Copies sent to each person's Pay tab in Shift Pickup (same site/browser), "+
+    "with an email notification that their new W-2 / 1099-NEC is ready.")});
+$("exportTaxDocs").addEventListener("click",function(){
+  var data=generateTaxDocs();if(!data)return;
+  download("healing-hands-tax-docs-"+data.year+".json",
+    JSON.stringify(data,null,2),"application/json");
+  toast("histToast","Exported "+data.docs.length+" tax document(s) for "+data.year+
+    ". They were also sent to Shift Pickup in this browser; or import the file in Shift Pickup Owner tools → Import tax documents (matched by email).")});
 $("exportBackup").addEventListener("click",function(){
   var copy=JSON.parse(JSON.stringify(S));
   copy.employees.forEach(function(e){delete e.ssn;delete e.dob;delete e.routing;delete e.account});
