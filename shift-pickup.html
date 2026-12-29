@@ -78,7 +78,7 @@ footer{color:var(--muted);font-size:13.5px;padding:26px 0}
 <section class="card" id="authCard">
 <div class="tabs" role="tablist" aria-label="Login type">
 <button class="tab" role="tab" data-role="employee" aria-selected="true">Employee</button>
-<button class="tab" role="tab" data-role="facility" aria-selected="false">Facility</button>
+<button class="tab" role="tab" data-role="manager" aria-selected="false">Manager</button><button class="tab" role="tab" data-role="facility" aria-selected="false">Facility</button>
 <button class="tab" role="tab" data-role="owner" aria-selected="false">Owner</button></div>
 <form id="loginForm"><h2 id="loginTitle">Employee login</h2>
 <label for="liEmail">Email</label><input id="liEmail" type="email" required autocomplete="username">
@@ -1683,8 +1683,8 @@ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjec
 const msg=$("#exportPayMsg");if(msg){msg.className="msg ok";
 msg.textContent="Exported pay forms for "+data.employees.length+" employee(s) saved in this browser. Now open Payroll \u2192 Employees & 1099s \u2192 Import pay forms and choose the downloaded file."}};
 window.ownerUnlock=function(id,i){const o=me();if(!o||o.role!=="owner")return;const e=db.users.find(x=>x.id===id);if(e&&e.profile.training[i]){e.profile.training[i].locked=false;e.profile.training[i].attempts=0;save();render()}};
-function createInvite(kind,name,email,workerType){
-const c=mkCode();const wt=kind==="employee"?normWorkerType(workerType):"";
+async function createInvite(kind,name,email,workerType){let backendCode="";try{const br=await hhApi("/invites",{method:"POST",body:JSON.stringify({email:email,role:kind,name:name,workerType:kind==="employee"?normWorkerType(workerType):""})});backendCode=(br&&(br.inviteCode||br.code))||""}catch(e){const u0=me();if(u0&&u0.role==="manager")throw e}
+const c=backendCode||mkCode();const wt=kind==="employee"?normWorkerType(workerType):"";
 db.invites.unshift({id:uid(),role:kind,name,contact:email,code:c,used:false,workerType:wt,createdAt:new Date().toISOString(),expiresAt:new Date(Date.now()+7*24*60*60*1000).toISOString()});audit("invite_created",kind);save();
 const link=location.origin+location.pathname;
 const body=`Hello ${name}, you are invited to Healing Hands Healthcare Shift Pickup.${kind==="employee"?" You are set up as: "+workerTypeLabel(wt)+".":""} Go to ${link}, tap ${kind==="employee"?"Employee":"Facility"}, choose Register with invite, and enter your one-time code: ${c}`;
@@ -1700,7 +1700,7 @@ window.clearEmployerSettings=function(){const o=me();if(!o||o.role!=="owner")ret
 const e=employerSettings();$("#employerName").value=e.name;$("#employerAddress").value=e.address;$("#employerEin").value=e.ein;const msg=$("#employerMsg");msg.className="msg ok";msg.textContent="Reset to the EIN-notice defaults \u2713"};
 const STATE_NAMES={AL:"Alabama",AK:"Alaska",AZ:"Arizona",AR:"Arkansas",CA:"California",CO:"Colorado",CT:"Connecticut",DE:"Delaware",DC:"District of Columbia",FL:"Florida",GA:"Georgia",HI:"Hawaii",ID:"Idaho",IL:"Illinois",IN:"Indiana",IA:"Iowa",KS:"Kansas",KY:"Kentucky",LA:"Louisiana",ME:"Maine",MD:"Maryland",MA:"Massachusetts",MI:"Michigan",MN:"Minnesota",MS:"Mississippi",MO:"Missouri",MT:"Montana",NE:"Nebraska",NV:"Nevada",NH:"New Hampshire",NJ:"New Jersey",NM:"New Mexico",NY:"New York",NC:"North Carolina",ND:"North Dakota",OH:"Ohio",OK:"Oklahoma",OR:"Oregon",PA:"Pennsylvania",RI:"Rhode Island",SC:"South Carolina",SD:"South Dakota",TN:"Tennessee",TX:"Texas",UT:"Utah",VT:"Vermont",VA:"Virginia",WA:"Washington",WV:"West Virginia",WI:"Wisconsin",WY:"Wyoming"};
 function stateNameOf(code){const c=String(code||"").trim().toUpperCase();return STATE_NAMES[c]||String(code||"")}
-async function mailerPost(payload){try{localStorage.removeItem("hh_invite_mailer_url");localStorage.removeItem("hh_invite_mailer_token")}catch(e){}try{return await hhApi("/owner/send-invite",{method:"POST",body:JSON.stringify(payload||{})})}catch(err){const msg=err&&err.message?err.message:String(err);throw new Error(msg==="mailer_not_configured"?"Worker mailer is not configured yet (MAILER_URL/MAILER_TOKEN).":msg==="mailer_bad_token"?"Worker mailer token was rejected by Apps Script; check the rotated SHARED_SECRET matches the Worker MAILER_TOKEN.":msg)}}window.testMailer=async function(){const m=document.querySelector("#mailerMsg");if(m)m.textContent="Testing server-side invite email...";try{const data=await mailerPost({ping:true});if(m)m.textContent=data.configured?"Test email sent to healinghandstogether@gmail.com via Apps Script. Background invites will send server-side; no mailer token is stored in this page.":"Worker mailer is not configured yet (MAILER_URL/MAILER_TOKEN missing on the Worker)."}catch(err){if(m)m.textContent="Test failed: "+(err&&err.message?err.message:err)}};async function sendInviteBackground(email,inv){return mailerPost({to:email,subject:"Healing Hands Shift Pickup invite",body:inv.body})}
+async function mailerPost(payload){if(!payload.purpose)payload.purpose=payload.attachment?"verification":"invite";try{localStorage.removeItem("hh_invite_mailer_url");localStorage.removeItem("hh_invite_mailer_token")}catch(e){}try{return await hhApi("/owner/send-invite",{method:"POST",body:JSON.stringify(payload||{})})}catch(err){const msg=err&&err.message?err.message:String(err);throw new Error(msg==="mailer_not_configured"?"Worker mailer is not configured yet (MAILER_URL/MAILER_TOKEN).":msg==="mailer_bad_token"?"Worker mailer token was rejected by Apps Script; check the rotated SHARED_SECRET matches the Worker MAILER_TOKEN.":msg)}}window.testMailer=async function(){const m=document.querySelector("#mailerMsg");if(m)m.textContent="Testing server-side invite email...";try{const data=await mailerPost({ping:true});if(m)m.textContent=data.configured?"Test email sent to healinghandstogether@gmail.com via Apps Script. Background invites will send server-side; no mailer token is stored in this page.":"Worker mailer is not configured yet (MAILER_URL/MAILER_TOKEN missing on the Worker)."}catch(err){if(m)m.textContent="Test failed: "+(err&&err.message?err.message:err)}};async function sendInviteBackground(email,inv){return mailerPost({to:email,subject:"Healing Hands Shift Pickup invite",body:inv.body})}
 function inviteResultHTML(kind,name,email,inv,doneOnclick,status,errText){
 const sent=status==="sent",failed=status==="failed",sending=status==="sending";
 return `<h3 style="margin-top:16px">Invite ready for ${esc(name)}</h3>
@@ -1715,7 +1715,7 @@ if(email&&mailerConfigured()){show("sending","");
 try{await sendInviteBackground(email,inv);show("sent","")}
 catch(err){show("failed",err.message)}}
 else show("","")}
-window.invitePop=function(kind){const o=me();if(!o||o.role!=="owner")return;const isEmp=kind==="employee";
+window.invitePop=function(kind){const o=me();if(!o||(o.role!=="owner"&&!(o.role==="manager"&&kind==="employee")))return;const isEmp=kind==="employee";
 openModal(`<h2>Invite ${kind}</h2>
 <p class="hint">Enter ${isEmp?"the employee":"the facility/contact"} details \u2014 a one-time code is generated automatically and sent by email.</p>
 <form id="invForm"><label>${isEmp?"Employee":"Facility / contact"} name</label><input id="invName" required>
@@ -1728,7 +1728,7 @@ ${isEmp?`<label>Worker type (set by owner)</label><select id="invWorkerType">${w
 $("#invForm").onsubmit=async e=>{e.preventDefault();
 const name=$("#invName").value.trim(),email=$("#invEmail").value.trim();
 if(!email){$("#invMsg").className="msg err";$("#invMsg").textContent="Enter an email address.";return}
-const inv=createInvite(kind,name,email,isEmp?$("#invWorkerType").value:"");
+let inv;try{inv=await createInvite(kind,name,email,isEmp?$("#invWorkerType").value:"")}catch(err){$("#invMsg").className="msg err";$("#invMsg").textContent="Invite failed: "+err.message;return}
 await deliverInvite(kind,name,email,inv,(status,errText)=>openModal(inviteResultHTML(kind,name,email,inv,"closeModal();render()",status,errText)))};};
 function wireInlineInvites(){
 const emp=$("#inlineInviteEmployee"),fac=$("#inlineInviteFacility");
@@ -1737,7 +1737,7 @@ const name=$("#iiEmpName").value.trim(),email=$("#iiEmpEmail").value.trim();
 const msg=$("#iiEmpMsg");
 if(!name){msg.className="msg err";msg.textContent="Enter the employee name.";return}
 if(!email){msg.className="msg err";msg.textContent="Enter an email address.";return}
-const inv=createInvite("employee",name,email,$("#iiEmpWorkerType").value);
+const inv=await createInvite("employee",name,email,$("#iiEmpWorkerType").value);
 await deliverInvite("employee",name,email,inv,(status,errText)=>{
 msg.className=status==="failed"?"msg err":"msg ok";
 msg.textContent=status==="sending"?"Sending invite to "+email+" in the background…":status==="sent"?"Invite sent ✓ to "+email+" from healinghandstogether@gmail.com.":status==="failed"?"Background sending failed. Use the Gmail button below.":"Invite created for "+name+". Tap Send below.";
@@ -1747,7 +1747,7 @@ const name=$("#iiFacName").value.trim(),email=$("#iiFacEmail").value.trim();
 const msg=$("#iiFacMsg");
 if(!name){msg.className="msg err";msg.textContent="Enter the facility/contact name.";return}
 if(!email){msg.className="msg err";msg.textContent="Enter an email address.";return}
-const inv=createInvite("facility",name,email);
+const inv=await createInvite("facility",name,email);
 await deliverInvite("facility",name,email,inv,(status,errText)=>{
 msg.className=status==="failed"?"msg err":"msg ok";
 msg.textContent=status==="sending"?"Sending invite to "+email+" in the background…":status==="sent"?"Invite sent ✓ to "+email+" from healinghandstogether@gmail.com.":status==="failed"?"Background sending failed. Use the Gmail button below.":"Invite created for "+name+". Tap Send below.";
@@ -1866,7 +1866,7 @@ $("#whoPill").textContent=u.role[0].toUpperCase()+u.role.slice(1)+" · "+u.name+
 $("#employeeApp").hidden=u.role!=="employee";
 $("#facilityApp").hidden=u.role!=="facility";
 $("#ownerApp").hidden=u.role!=="owner";
-if(u.role==="employee")renderEmployee(u);
+if(u.role==="employee"||u.role==="manager")renderEmployee(u);
 if(u.role==="facility")renderFacility(u);
 if(u.role==="owner")renderOwner(u);
 window.scrollTo({top:0,behavior:"smooth"})}
