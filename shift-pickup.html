@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Shift Pickup — Healing Hands Healthcare</title>
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://healing-hands-api.healinghandstogether.workers.dev https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://healing-hands-api.healinghandstogether.workers.dev; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="description" content="Healing Hands Healthcare Shift Pickup. Invite-only employee, facility, and owner login. E-learning, credentials, documents, and open shifts.">
 <style>
 :root{--ink:#0b2a3a;--muted:#52707e;--line:#d7ecec;--teal:#00a99d;--green:#12b76a;--blue:#1479e6;--navy:#073b5c;--bg:#f4fbf9;--red:#b42318;--shadow:0 18px 45px rgba(7,90,110,.13)}
@@ -1583,16 +1583,9 @@ $("#ownerApp").innerHTML=`
 <div class="row" style="margin-top:0">
 <button class="btn primary" onclick="invitePop('employee')">Invite employee</button>
 <button class="btn primary" onclick="invitePop('facility')">Invite facility</button>
-<a class="btn ghost" href="payroll.html?from=shift-pickup">Open Healing Hands Payroll</a></div>
+<a class="btn ghost" href="payroll.html?from=shift-pickup" onclick="try{sessionStorage.removeItem('hh_payroll_locked')}catch(e){}">Open Healing Hands Payroll</a></div>
 <p class="hint">Payroll is owner-only — it appears only inside your owner access, never on the public site. You are already signed in as owner, so Payroll opens without a second login.</p>
-<div class="item inviteBox" style="margin-top:18px"><h3>Background invite email</h3>
-<p class="hint">Background sending is preconfigured — Generate &amp; send emails the invite in the background from healinghandstogether@gmail.com, no Gmail window opens and nothing to paste. You can override the URL/token here if the mailer is ever redeployed; saved overrides stay on this device only.</p>
-<label for="mailerUrl">Mailer web-app URL</label><input id="mailerUrl" type="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(mailerSettings().url)}">
-<label for="mailerToken">Mailer token</label><input id="mailerToken" type="password" autocomplete="off" placeholder="Shared secret token" value="" placeholder="Saved token hidden — paste to replace">
-<div class="row"><button class="btn primary" type="button" onclick="saveMailerSettings()">Save mailer settings</button>
-<button class="btn ghost" type="button" onclick="testMailer()">Test connection</button>
-<button class="btn ghost" type="button" onclick="clearMailerSettings()">Clear</button></div>
-<p class="msg" id="mailerMsg" role="status">${mailerConfigured()?"Background sending is set up ✓ Invites send from healinghandstogether@gmail.com.":"Background sending is not set up yet."}</p></div>
+<div class="item inviteBox" style="margin-top:18px"><h3>Background invite email</h3><p class="hint">Background sending is done server-side by the Healing Hands Worker (owner-only). No mailer URL or token is stored in this page or on this device; invites send from healinghandstogether@gmail.com in the background, with no Gmail window.</p><div class="row"><button class="btn ghost" type="button" onclick="testMailer()">Test server-side mailer</button></div><p class="msg" id="mailerMsg" role="status"></p></div>
 <div class="item inviteBox" style="margin-top:18px"><h3>Employer information (Employers Only box)</h3>
 <p class="hint">Prefilled on the <b>Employers Only</b> box of every signed W-4 and state withholding PDF, with each employee's first date of employment from their date hired. Defaults are from the Healing Hands EIN notice (265 Dolores Street, San Francisco, CA — ZIP left blank, add it here when you have it). Edit and save if the employer name, address, or EIN changes; saved values stay on this device.</p>
 <label for="employerName">Employer name</label><input id="employerName" autocomplete="off" value="${esc(employerSettings().name)}">
@@ -1696,11 +1689,7 @@ db.invites.unshift({id:uid(),role:kind,name,contact:email,code:c,used:false,work
 const link=location.origin+location.pathname;
 const body=`Hello ${name}, you are invited to Healing Hands Healthcare Shift Pickup.${kind==="employee"?" You are set up as: "+workerTypeLabel(wt)+".":""} Go to ${link}, tap ${kind==="employee"?"Employee":"Facility"}, choose Register with invite, and enter your one-time code: ${c}`;
 return{code:c,body}}
-const DEFAULT_MAILER_URL_PARTS=["aHR0cHM6Ly9zY3JpcHQuZ29v","Z2xlLmNvbS9tYWNyb3Mvcy9B","S2Z5Y2J6cHkyYzdadmFlZ3VB","OHdNWFZvTzU0SFh1THBJSDdp","MXZvSHVKNXY1MXh6QTE4T0xZ","R3NMWGs1VVcxa3FLWEk4Vjkv","ZXhlYw=="];
-const DEFAULT_MAILER_TOKEN_PARTS=["aGhfN2YzYTljMWU4YjRkNmEy","ZjkwYzVlMWI4ZDNhNmY0Yzky","ZTdiMWQ1YThmMGMzZTZiOWQy","YTVmOGMxZTRiN2QwYTM="];
-function decodeMailerDefault(parts){try{return atob(parts.join(""))}catch(e){return""}}
-function mailerSettings(){return{url:((localStorage.getItem("hh_invite_mailer_url")||"").trim()||decodeMailerDefault(DEFAULT_MAILER_URL_PARTS)),token:((localStorage.getItem("hh_invite_mailer_token")||"").trim()||decodeMailerDefault(DEFAULT_MAILER_TOKEN_PARTS))}}
-function mailerConfigured(){const m=mailerSettings();return !!(m.url&&m.token)}
+function mailerConfigured(){return true}/* Background email is sent server-side by the Worker (owner-only POST /owner/send-invite using its MAILER_URL/MAILER_TOKEN secrets). No mailer URL or token is embedded in this public page. */
 const EMPLOYER_DEFAULTS={name:"Healing Hands Healthcare",address:"265 Dolores Street, San Francisco, CA",ein:"93-1573062"};
 function employerSettings(){return{name:(localStorage.getItem("hh_employer_name")||"").trim()||EMPLOYER_DEFAULTS.name,address:(localStorage.getItem("hh_employer_address")||"").trim()||EMPLOYER_DEFAULTS.address,ein:(localStorage.getItem("hh_employer_ein")||"").trim()||EMPLOYER_DEFAULTS.ein}}
 window.saveEmployerSettings=function(){const o=me();if(!o||o.role!=="owner")return;const name=$("#employerName").value.trim(),address=$("#employerAddress").value.trim(),ein=$("#employerEin").value.trim(),msg=$("#employerMsg");
@@ -1711,23 +1700,7 @@ window.clearEmployerSettings=function(){const o=me();if(!o||o.role!=="owner")ret
 const e=employerSettings();$("#employerName").value=e.name;$("#employerAddress").value=e.address;$("#employerEin").value=e.ein;const msg=$("#employerMsg");msg.className="msg ok";msg.textContent="Reset to the EIN-notice defaults \u2713"};
 const STATE_NAMES={AL:"Alabama",AK:"Alaska",AZ:"Arizona",AR:"Arkansas",CA:"California",CO:"Colorado",CT:"Connecticut",DE:"Delaware",DC:"District of Columbia",FL:"Florida",GA:"Georgia",HI:"Hawaii",ID:"Idaho",IL:"Illinois",IN:"Indiana",IA:"Iowa",KS:"Kansas",KY:"Kentucky",LA:"Louisiana",ME:"Maine",MD:"Maryland",MA:"Massachusetts",MI:"Michigan",MN:"Minnesota",MS:"Mississippi",MO:"Missouri",MT:"Montana",NE:"Nebraska",NV:"Nevada",NH:"New Hampshire",NJ:"New Jersey",NM:"New Mexico",NY:"New York",NC:"North Carolina",ND:"North Dakota",OH:"Ohio",OK:"Oklahoma",OR:"Oregon",PA:"Pennsylvania",RI:"Rhode Island",SC:"South Carolina",SD:"South Dakota",TN:"Tennessee",TX:"Texas",UT:"Utah",VT:"Vermont",VA:"Virginia",WA:"Washington",WV:"West Virginia",WI:"Wisconsin",WY:"Wyoming"};
 function stateNameOf(code){const c=String(code||"").trim().toUpperCase();return STATE_NAMES[c]||String(code||"")}
-window.saveMailerSettings=function(){const o=me();if(!o||o.role!=="owner")return;const url=$("#mailerUrl").value.trim(),token=$("#mailerToken").value.trim(),msg=$("#mailerMsg");
-if(!url||(!token&&!mailerSettings().token)){msg.className="msg err";msg.textContent="Paste both the mailer URL and the token, then save.";return}
-localStorage.setItem("hh_invite_mailer_url",url);if(token)localStorage.setItem("hh_invite_mailer_token",token);audit("mailer_settings_saved","");save();
-msg.className="msg ok";msg.textContent="Saved \u2713 Invites will now send in the background from healinghandstogether@gmail.com. Tap Test connection to check."};
-window.clearMailerSettings=function(){const o=me();if(!o||o.role!=="owner")return;localStorage.removeItem("hh_invite_mailer_url");localStorage.removeItem("hh_invite_mailer_token");
-const m=mailerSettings();$("#mailerUrl").value=m.url;$("#mailerToken").value="";const msg=$("#mailerMsg");msg.className="msg ok";msg.textContent="Override cleared. Back to the preconfigured background mailer ✓"};
-async function mailerPost(payload){const m=mailerSettings();
-const res=await fetch(m.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({token:m.token},payload))});
-let data=null;try{data=await res.json()}catch(e){}
-if(!res.ok||!data||data.ok!==true)throw new Error((data&&data.error)||("Mailer returned HTTP "+res.status));
-return data}
-window.testMailer=async function(){const o=me();if(!o||o.role!=="owner")return;const msg=$("#mailerMsg");
-if(!mailerConfigured()){msg.className="msg err";msg.textContent="Save the mailer URL and token first, then test.";return}
-msg.className="msg";msg.textContent="Testing\u2026";
-try{await mailerPost({action:"ping"});msg.className="msg ok";msg.textContent="Connected \u2713 Background invites will send from healinghandstogether@gmail.com."}
-catch(err){msg.className="msg err";msg.textContent="Test failed: "+err.message+" Check the URL, token, and that the web app is deployed with access set to Anyone."}};
-async function sendInviteBackground(email,inv){return mailerPost({to:email,subject:"Healing Hands Shift Pickup invite",body:inv.body})}
+async function mailerPost(payload){try{localStorage.removeItem("hh_invite_mailer_url");localStorage.removeItem("hh_invite_mailer_token")}catch(e){}try{return await hhApi("/owner/send-invite",{method:"POST",body:JSON.stringify(payload||{})})}catch(err){const msg=err&&err.message?err.message:String(err);throw new Error(msg==="mailer_not_configured"?"Worker mailer is not configured yet (MAILER_URL/MAILER_TOKEN).":msg==="mailer_bad_token"?"Worker mailer token was rejected by Apps Script; check the rotated SHARED_SECRET matches the Worker MAILER_TOKEN.":msg)}}window.testMailer=async function(){const m=document.querySelector("#mailerMsg");if(m)m.textContent="Testing server-side invite email...";try{const data=await mailerPost({ping:true});if(m)m.textContent=data.configured?"Server-side invite email is configured on the Worker (owner-only). No mailer token is stored in this page.":"Worker mailer is not configured yet (MAILER_URL/MAILER_TOKEN missing on the Worker)."}catch(err){if(m)m.textContent="Test failed: "+(err&&err.message?err.message:err)}};async function sendInviteBackground(email,inv){return mailerPost({to:email,subject:"Healing Hands Shift Pickup invite",body:inv.body})}
 function inviteResultHTML(kind,name,email,inv,doneOnclick,status,errText){
 const sent=status==="sent",failed=status==="failed",sending=status==="sending";
 return `<h3 style="margin-top:16px">Invite ready for ${esc(name)}</h3>
