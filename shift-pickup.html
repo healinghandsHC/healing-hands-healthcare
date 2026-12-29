@@ -1583,7 +1583,7 @@ $("#ownerApp").innerHTML=`
 <div class="row" style="margin-top:0">
 <button class="btn primary" onclick="invitePop('employee')">Invite employee</button>
 <button class="btn primary" onclick="invitePop('facility')">Invite facility</button>
-<a class="btn ghost" href="payroll.html?from=shift-pickup" onclick="try{sessionStorage.removeItem('hh_payroll_locked')}catch(e){}">Open Healing Hands Payroll</a></div>
+<a class="btn ghost" href="payroll.html?from=shift-pickup&v=20261229sso" onclick="try{var t=sessionStorage.getItem('hh_api_token');if(t)localStorage.setItem('hh_api_token',t);sessionStorage.removeItem('hh_payroll_locked');localStorage.removeItem('hh_payroll_locked')}catch(e){}">Open Healing Hands Payroll</a></div>
 <p class="hint">Payroll is owner-only — it appears only inside your owner access, never on the public site. You are already signed in as owner, so Payroll opens without a second login.</p>
 <div class="item inviteBox" style="margin-top:18px"><h3>Background invite email</h3><label>Mailer link (Apps Script URL)</label><input id="mailerUrl" autocomplete="off" placeholder="Paste the mailer link here" value="${esc(mailerSettings().url)}"><label>Mailer token</label><input id="mailerToken" type="password" autocomplete="off" placeholder="Paste the mailer token here" value="${esc(mailerSettings().token)}"><p class="hint">Saved on this device only — never in the public page. Put the link and token in, save, then test.</p><div class="row"><button class="btn primary" type="button" onclick="saveMailerSettings('')">Save mailer link &amp; token</button><button class="btn ghost" type="button" onclick="clearMailerSettings('')">Clear</button></div><p class="hint">Background sending is done server-side by the Healing Hands Worker (owner-only). No mailer URL or token is stored in this page or on this device; invites send from healinghandstogether@gmail.com in the background, with no Gmail window.</p><div class="row"><button class="btn ghost" type="button" onclick="testMailer()">Send test email to healinghandstogether@gmail.com</button></div><p class="msg" id="mailerMsg" role="status"></p></div>
 <div class="item inviteBox" style="margin-top:18px"><h3>Employer information (Employers Only box)</h3>
@@ -1720,7 +1720,7 @@ openModal(`<h2>Invite ${kind}</h2>
 <p class="hint">Enter ${isEmp?"the employee":"the facility/contact"} details \u2014 a one-time code is generated automatically and sent by email.</p>
 <form id="invForm"><label>${isEmp?"Employee":"Facility / contact"} name</label><input id="invName" required>
 <label>Email address</label><input id="invEmail" type="email" required>
-${isEmp?`<label>Worker type (set by owner)</label><select id="invWorkerType">${workerTypeOptions("w2")}</select>
+${isEmp?`<label>Job title</label><select id="invTitle"><option>Registered Nurse</option><option>Licensed Practical Nurse</option><option>Certified Nursing Assistant</option><option>Home Health Aide</option><option>Personal Care Aide</option><option>Physical Therapist</option><option>Occupational Therapist</option><option>Speech Therapist</option><option>Medical Assistant</option><option>Caregiver</option><option>Other</option></select><label>Worker type (set by owner)</label><select id="invWorkerType">${workerTypeOptions("w2")}</select>
 <p class="hint">Decides which tax forms they see in their Pay tab: W-2 sees W-4 / state withholding, 1099 sees W-9, Both sees all of them.</p>`:""}
 <div class="row"><button class="btn primary" type="submit">Generate code &amp; send invite</button>
 <button class="btn ghost" type="button" onclick="closeModal()">Cancel</button></div>
@@ -1728,7 +1728,7 @@ ${isEmp?`<label>Worker type (set by owner)</label><select id="invWorkerType">${w
 $("#invForm").onsubmit=async e=>{e.preventDefault();
 const name=$("#invName").value.trim(),email=$("#invEmail").value.trim();
 if(!email){$("#invMsg").className="msg err";$("#invMsg").textContent="Enter an email address.";return}
-let inv;try{inv=await createInvite(kind,name,email,isEmp?$("#invWorkerType").value:"",isEmp?$("#invTitle").value:"")}catch(err){$("#invMsg").className="msg err";$("#invMsg").textContent="Invite failed: "+err.message;return}
+let inv;try{inv=await createInvite(kind,name,email,isEmp?$("#invWorkerType").value:"",isEmp&&$("#invTitle")?$("#invTitle").value:"")}catch(err){$("#invMsg").className="msg err";$("#invMsg").textContent="Invite failed: "+err.message;return}
 await deliverInvite(kind,name,email,inv,(status,errText)=>openModal(inviteResultHTML(kind,name,email,inv,"closeModal();render()",status,errText)))};};
 function wireInlineInvites(){
 const emp=$("#inlineInviteEmployee"),fac=$("#inlineInviteFacility");
