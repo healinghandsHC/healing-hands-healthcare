@@ -662,7 +662,7 @@ function defaultDates(){var now=new Date(),start=new Date(now);
 function blankEmployee(name){return{id:uid(),name:name||"",email:"",title:"Registered Nurse",
   workerType:"w2",businessName:"",taxClass:"Individual / sole proprietor",tinType:"ssn",
   ssn:"",dob:"",phone:"",hireDate:"",address:"",city:"",addrState:"",zip:"",
-  w4Credits:0,w4OtherIncome:0,rate:70,billRate:85,
+  w4Credits:0,w4OtherIncome:0,rate:65,billRate:85,
   nightRate:2.50,filing:"single",state:"MD",stateRate:5.75,sdiRate:0,extraFed:0,retPct:0,
   healthEmp:0,hsa:0,wcRate:2.5,sutaRate:2.60,sutaBase:8500,routing:"",account:"",
   acctType:"checking",active:true}}
@@ -2175,7 +2175,7 @@ async function hhBackendSSOSecret(){try{var token=hhToken();if(!token)return nul
     }else{
       /* No payroll yet, or plain pre-login data: create/use the owner
          session and open fresh/intact. Fresh state has Derrick at
-         $70/hr, billed $85/hr. */
+         $65/hr, billed $85/hr. */
       if(stored.kind==="plain")S=stored.data;
       var made=await makeAuth(username,secret);
       made.auth.sso=true;
