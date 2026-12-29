@@ -3,17 +3,18 @@
 'use strict';
 var API='https://healing-hands-api.healinghandstogether.workers.dev';
 var PHONE='(512) 693-7941', EMAIL='healinghandstogether@gmail.com';
-var STATES=[['AL','Alabama'],['AK','Alaska'],['AZ','Arizona'],['AR','Arkansas'],['CA','California'],['CO','Colorado'],['CT','Connecticut'],['DE','Delaware'],['FL','Florida'],['GA','Georgia'],['HI','Hawaii'],['ID','Idaho'],['IL','Illinois'],['IN','Indiana'],['IA','Iowa'],['KS','Kansas'],['KY','Kentucky'],['LA','Louisiana'],['ME','Maine'],['MD','Maryland'],['MA','Massachusetts'],['MI','Michigan'],['MN','Minnesota'],['MS','Mississippi'],['MO','Missouri'],['MT','Montana'],['NE','Nebraska'],['NV','Nevada'],['NH','New Hampshire'],['NJ','New Jersey'],['NM','New Mexico'],['NY','New York'],['NC','North Carolina'],['ND','North Dakota'],['OH','Ohio'],['OK','Oklahoma'],['OR','Oregon'],['PA','Pennsylvania'],['RI','Rhode Island'],['SC','South Carolina'],['SD','South Dakota'],['TN','Tennessee'],['TX','Texas'],['UT','Utah'],['VT','Vermont'],['VA','Virginia'],['WA','Washington'],['WV','West Virginia'],['WI','Wisconsin'],['WY','Wyoming']];
+var STATES=[['AL','Alabama'],['AK','Alaska'],['AZ','Arizona'],['AR','Arkansas'],['CA','California'],['CO','Colorado'],['CT','Connecticut'],['DC','District of Columbia'],['DE','Delaware'],['FL','Florida'],['GA','Georgia'],['HI','Hawaii'],['ID','Idaho'],['IL','Illinois'],['IN','Indiana'],['IA','Iowa'],['KS','Kansas'],['KY','Kentucky'],['LA','Louisiana'],['ME','Maine'],['MD','Maryland'],['MA','Massachusetts'],['MI','Michigan'],['MN','Minnesota'],['MS','Mississippi'],['MO','Missouri'],['MT','Montana'],['NE','Nebraska'],['NV','Nevada'],['NH','New Hampshire'],['NJ','New Jersey'],['NM','New Mexico'],['NY','New York'],['NC','North Carolina'],['ND','North Dakota'],['OH','Ohio'],['OK','Oklahoma'],['OR','Oregon'],['PA','Pennsylvania'],['RI','Rhode Island'],['SC','South Carolina'],['SD','South Dakota'],['TN','Tennessee'],['TX','Texas'],['UT','Utah'],['VT','Vermont'],['VA','Virginia'],['WA','Washington'],['WV','West Virginia'],['WI','Wisconsin'],['WY','Wyoming']];
 var SNAME={};STATES.forEach(function(s){SNAME[s[0]]=s[1]});
-/* Known bill rates. Nurse (RN/LPN) pay = bill - $15. CNA pay = bill - $10.
+/* Known bill rates (Dec 29, 2026). RN pay = bill - $20 in every state. LPN pay = bill - $15. CNA pay = bill - $10.
    RT bill = RN bill - $10, RT pay = bill - $15. PT and any other state: owner-entered, never invented. */
-var RN_BILL={CO:70,MD:85,NY:100,NJ:100,CA:100,PA:71};
-var CNA_BILL={CO:40,MD:40,NY:50,NJ:50,CA:50,PA:34};
+var RN_BILL={CO:70,MD:85,NY:100,NJ:100,CA:100,OR:100,DC:100,PA:71,IN:75};
+var CNA_BILL={CO:40,MD:40,NY:50,NJ:50,CA:50,OR:50,DC:50,PA:34};
 function autoRate(title,code){
   var t=(title||'').toLowerCase();
   if(/respiratory/.test(t)) return RN_BILL[code]!=null?RN_BILL[code]-10-15:null;
   if(/certified nursing|cna/.test(t)) return CNA_BILL[code]!=null?CNA_BILL[code]-10:null;
-  if(/registered nurse|licensed practical|\brn\b|\blpn\b|nurse/.test(t)) return RN_BILL[code]!=null?RN_BILL[code]-15:null;
+  if(/licensed practical|\blpn\b/.test(t)) return RN_BILL[code]!=null?RN_BILL[code]-15:null;
+  if(/registered nurse|\brn\b|nurse/.test(t)) return RN_BILL[code]!=null?RN_BILL[code]-20:null;
   return null; /* Physical Therapist and all other titles: owner-entered */
 }
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
