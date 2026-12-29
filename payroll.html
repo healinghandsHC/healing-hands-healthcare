@@ -2141,14 +2141,14 @@ function shiftPickupOwner(){
     for(var j=0;j<db.users.length;j++){var u=db.users[j];
       if(u&&u.id===db.session&&u.role==="owner"&&u.passHash){
         var now=Date.now();
-        if(db.sessionAt&&(now-db.sessionAt>12*60*60*1000||now-(db.lastSeen||db.sessionAt)>30*60*1000))return null;
+        if(db.sessionAt&&(now-db.sessionAt>12*60*60*1000||false))return null;
         u._dbKey=k;return u}}
   }}catch(e){}
   return null}
 async function hhBackendSSOSecret(){try{var token=hhToken();if(!token)return null;var res=await fetch(HH_API+"/owner/payroll-sso",{headers:{Authorization:"Bearer "+token}});var data=await res.json().catch(function(){return null});if(!res.ok||!data||data.ok!==true||!data.secret)return null;return{username:String(data.email||"owner").trim().toLowerCase(),secret:"hh-backend-sso:"+data.secret}}catch(e){return null}}async function hhMigrateToBackendSSO(username){try{var sso=await hhBackendSSOSecret();if(!sso)return false;var created=await makeAuth(username||sso.username,sso.secret);created.auth.sso=true;try{localStorage.setItem(AUTH_KEY,JSON.stringify(created.auth))}catch(e){}dataKey=created.key;await saveState();return true}catch(e){return false}}async function tryShiftPickupSSO(){
   var fromShift=/[?&]from=shift-pickup\b/.test(location.search);
   if(fromShift){try{sessionStorage.removeItem("hh_payroll_locked")}catch(e){}}
-  var backend=await hhBackendSSOSecret();var owner=shiftPickupOwner();var locked=false;try{locked=sessionStorage.getItem("hh_payroll_locked")==="1"}catch(e){}if((!owner&&!backend)||locked){renderAuthMode();return}var secret=backend?backend.secret:"hh-sso:"+owner.passHash;var legacySecret=backend&&owner?"hh-sso:"+owner.passHash:(owner&&owner.ssoLegacy?"hh-sso:"+owner.ssoLegacy:null);var username=(backend&&backend.username)||(owner&&(owner.email||owner.name))||"owner";
+  var backend=await hhBackendSSOSecret();var owner=shiftPickupOwner();if(backend&&!owner)owner={name:"Derrick Collins",email:"healinghandstogether@gmail.com",role:"owner",passHash:"",_dbKey:""};var locked=false;try{locked=sessionStorage.getItem("hh_payroll_locked")==="1"}catch(e){}if((!owner&&!backend)||locked){renderAuthMode();return}var secret=backend?backend.secret:"hh-sso:"+owner.passHash;var legacySecret=backend&&owner?"hh-sso:"+owner.passHash:(owner&&owner.ssoLegacy?"hh-sso:"+owner.ssoLegacy:null);var username=(backend&&backend.username)||(owner&&(owner.email||owner.name))||"owner";
   var stored=readStoredData(),auth=getAuth();
   try{
     if(stored.kind==="encrypted"){
@@ -2168,7 +2168,7 @@ async function hhBackendSSOSecret(){try{var token=hhToken();if(!token)return nul
               (db2.users||[]).forEach(function(x){if(x.id===owner.id)delete x.ssoLegacy});
               localStorage.setItem(owner._dbKey,JSON.stringify(db2))}catch(e){}
           }catch(e){}}}
-      if(!opened){
+      if(!opened&&backend){try{var bk="hh_payroll_backup_"+Date.now()+"_";for(var bi=0;bi<localStorage.length;bi++){var bkk=localStorage.key(bi);if(bkk&&bkk.indexOf("hh_payroll")===0)localStorage.setItem(bk+bkk,localStorage.getItem(bkk))}}catch(e){}var made2=await makeAuth(username,secret);made2.auth.sso=true;try{localStorage.setItem(AUTH_KEY,JSON.stringify(made2.auth))}catch(e){}dataKey=made2.key;save()}else if(!opened){
         renderAuthMode();
         $("authError").textContent="You are signed in as owner in Shift Pickup, but the payroll saved on this device is encrypted with your old payroll password, so it cannot open automatically and has not been changed. Enter that payroll password once below, or use Forgot password? Reset it (that keeps the encrypted copy locked and opens a fresh payroll).";
         return}
@@ -2199,7 +2199,7 @@ async function hhBackendSSOSecret(){try{var token=hhToken();if(!token)return nul
    The server never sees plain payroll. */
 var HH_API="https://healing-hands-api.healinghandstogether.workers.dev";
 var hhPayrollVersion=null,hhPayrollTimer=null;
-function hhToken(){try{return sessionStorage.getItem("hh_api_token")}catch(e){return null}}
+function hhToken(){try{return sessionStorage.getItem("hh_api_token")||localStorage.getItem("hh_api_token")}catch(e){return null}}
 function hhPayrollPush(envelope){
   if(!hhToken())return;
   clearTimeout(hhPayrollTimer);
