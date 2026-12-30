@@ -65,7 +65,7 @@ async function hhAuth(db,req){
   const auth=req.headers.get('Authorization')||'';
   const tok=auth.startsWith('Bearer ')?auth.slice(7).trim():'';
   if(!tok)return null;
-  const rows=await db.sql("SELECT u.id AS uid,u.email AS email,u.payload AS up FROM sessions s JOIN users u ON u.id=s.payload->>'userId' WHERE s.token_hash=$1 AND s.status='active' AND s.expires_at>now() LIMIT 1",[await L(tok)]);
+  const rows=await db.sql("SELECT u.id AS uid,u.email AS email,u.payload AS up FROM sessions s JOIN users u ON u.id=s.ref_id WHERE s.token_hash=$1 AND s.status='active' AND s.expires_at>now() LIMIT 1",[await L(tok)]);
   if(!rows.length)return null;
   const p=rows[0].up||{};
   return{id:rows[0].uid,email:rows[0].email,name:p.name||'',role:p.role||''};
@@ -179,12 +179,122 @@ async function hhHandleOffer(req,env,url,path,method){
   }
   return hhErr(req,404,'Not found');
 }
+
+/* ===== Healing Hands Medical Screening (owner-only, Dec 30, 2026) =====
+   Separate screening username/password. First creation is gated by an
+   existing Healing Hands OWNER session, so nobody can claim it first.
+   Screenings stored server-side in Neon; no patient data in GitHub.
+   Screening/education only — not diagnosis, prescribing, or HIPAA claim. */
+let hhScrReady=false;
+async function hhScrDb(env){
+  const db=new V(env.DATABASE_URL);
+  if(!hhScrReady){
+    await db.sql("CREATE TABLE IF NOT EXISTS screening_owner (id text PRIMARY KEY, username text, password_hash text, created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now())");
+    await db.sql("CREATE TABLE IF NOT EXISTS screening_sessions (token_hash text PRIMARY KEY, expires_at timestamptz, created_at timestamptz DEFAULT now())");
+    await db.sql("CREATE TABLE IF NOT EXISTS medical_screenings (id text PRIMARY KEY, payload jsonb, created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now())");
+    await db.sql("CREATE TABLE IF NOT EXISTS screening_attempts (ip_hash text, created_at timestamptz DEFAULT now())");
+    hhScrReady=true;
+  }
+  return db;
+}
+async function hhScrSession(db,req){
+  const auth=req.headers.get('Authorization')||'';
+  const tok=auth.startsWith('Bearer ')?auth.slice(7).trim():'';
+  if(!tok)return null;
+  const rows=await db.sql("SELECT token_hash FROM screening_sessions WHERE token_hash=$1 AND expires_at>now() LIMIT 1",[await L(tok)]);
+  return rows.length?tok:null;
+}
+async function hhHandleScreening(req,env,url,path,method){
+  if(req.method==='OPTIONS')return hhJson(req,{ok:true});
+  if(!env.DATABASE_URL)return hhErr(req,500,'Database not configured');
+  const db=await hhScrDb(env);
+  const body=method==='POST'?await req.clone().json().catch(()=>({})):{};
+  if(path==='/screening/status'&&method==='GET'){
+    const rows=await db.sql("SELECT id FROM screening_owner WHERE id='owner' LIMIT 1");
+    return hhJson(req,{setupDone:rows.length>0});
+  }
+  if(path==='/screening/setup'&&method==='POST'){
+    const _auth=req.headers.get('Authorization')||'';
+    const _tok=_auth.startsWith('Bearer ')?_auth.slice(7).trim():'';
+    const _rows=_tok?await db.sql("SELECT u.email AS email,u.payload AS up FROM sessions s JOIN users u ON u.id=s.ref_id WHERE s.token_hash=$1 AND s.status='active' AND s.expires_at>now() LIMIT 1",[await L(_tok)]):[];
+    const user=_rows.length?{email:_rows[0].email,role:(_rows[0].up||{}).role||''}:null;
+    if(!user||user.role!=='owner')return hhErr(req,403,'Sign in with the Healing Hands owner account first');
+    const existing=await db.sql("SELECT id FROM screening_owner WHERE id='owner' LIMIT 1");
+    if(existing.length)return hhErr(req,409,'Screening account already created');
+    const username=String(body.username||'').trim();
+    const password=String(body.password||'');
+    if(username.length<3||username.length>40)return hhErr(req,400,'Username must be 3 to 40 characters');
+    if(!H(password)||password.length<12)return hhErr(req,400,'Password must be at least 12 characters with upper and lower case letters and a number');
+    await db.sql("INSERT INTO screening_owner (id,username,password_hash) VALUES ('owner',$1,$2) ON CONFLICT (id) DO NOTHING",[username,await U(password)]);
+    const check=await db.sql("SELECT username FROM screening_owner WHERE id='owner' LIMIT 1");
+    if(!check.length||check[0].username!==username)return hhErr(req,409,'Screening account already created');
+    return hhJson(req,{ok:true},201);
+  }
+  if(path==='/screening/login'&&method==='POST'){
+    const ip=req.headers.get('CF-Connecting-IP')||'local';
+    const ipHash=await L(ip);
+    const recent=await db.sql("SELECT count(*)::int AS c FROM screening_attempts WHERE ip_hash=$1 AND created_at>now()-interval '15 minutes'",[ipHash]);
+    if(recent[0].c>=10)return hhErr(req,429,'Too many attempts. Wait 15 minutes and try again.');
+    const rows=await db.sql("SELECT username,password_hash FROM screening_owner WHERE id='owner' LIMIT 1");
+    const ok=rows.length&&String(body.username||'').trim()===rows[0].username&&await J(String(body.password||''),rows[0].password_hash);
+    if(!ok){
+      await db.sql("INSERT INTO screening_attempts (ip_hash) VALUES ($1)",[ipHash]);
+      return hhErr(req,401,'Wrong username or password');
+    }
+    await db.sql("DELETE FROM screening_attempts WHERE ip_hash=$1",[ipHash]);
+    const tok=K(32);
+    await db.sql("INSERT INTO screening_sessions (token_hash,expires_at) VALUES ($1,now()+interval '12 hours')",[await L(tok)]);
+    return hhJson(req,{ok:true,token:tok});
+  }
+  const session=await hhScrSession(db,req);
+  if(!session)return hhErr(req,401,'Locked. Sign in first.');
+  if(path==='/screening/logout'&&method==='POST'){
+    await db.sql("DELETE FROM screening_sessions WHERE token_hash=$1",[await L(session)]);
+    return hhJson(req,{ok:true});
+  }
+  if(path==='/screening/change-password'&&method==='POST'){
+    const rows=await db.sql("SELECT password_hash FROM screening_owner WHERE id='owner' LIMIT 1");
+    if(!rows.length||!await J(String(body.currentPassword||''),rows[0].password_hash))return hhErr(req,401,'Current password is wrong');
+    const np=String(body.newPassword||'');
+    if(!H(np)||np.length<12)return hhErr(req,400,'New password must be at least 12 characters with upper and lower case letters and a number');
+    await db.sql("UPDATE screening_owner SET password_hash=$1,updated_at=now() WHERE id='owner'",[await U(np)]);
+    await db.sql("DELETE FROM screening_sessions WHERE token_hash<>$1",[await L(session)]);
+    return hhJson(req,{ok:true});
+  }
+  if(path==='/screening/list'&&method==='GET'){
+    const rows=await db.sql("SELECT id,payload->>'label' AS label,payload->>'urgency' AS urgency,created_at FROM medical_screenings ORDER BY created_at DESC LIMIT 200");
+    return hhJson(req,{screenings:rows});
+  }
+  if(path==='/screening/submit'&&method==='POST'){
+    const payload=body.payload;
+    if(!payload||typeof payload!=='object')return hhErr(req,400,'Screening data required');
+    const raw=JSON.stringify(payload);
+    if(raw.length>300000)return hhErr(req,400,'Screening is too large');
+    try{B(payload)}catch(e){return hhErr(req,400,e.message)}
+    const id=k();
+    await db.sql("INSERT INTO medical_screenings (id,payload) VALUES ($1,$2::jsonb)",[id,raw]);
+    return hhJson(req,{ok:true,id},201);
+  }
+  if(path==='/screening/get'&&method==='GET'){
+    const id=String(url.searchParams.get('id')||'');
+    const rows=await db.sql("SELECT id,payload,created_at FROM medical_screenings WHERE id=$1 LIMIT 1",[id]);
+    if(!rows.length)return hhErr(req,404,'Not found');
+    return hhJson(req,{screening:rows[0]});
+  }
+  if(path==='/screening/delete'&&method==='POST'){
+    await db.sql("DELETE FROM medical_screenings WHERE id=$1",[String(body.id||'')]);
+    return hhJson(req,{ok:true});
+  }
+  return hhErr(req,404,'Not found');
+}
+
 export default{async fetch(req,env,ctx){
   const url=new URL(req.url);
   const path=url.pathname.replace(/\/+$/,'')||'/';
   const method=req.method.toUpperCase();
   try{
     if(path.startsWith('/offer/'))return await hhHandleOffer(req,env,url,path,method);
+    if(path.startsWith('/screening/'))return await hhHandleScreening(req,env,url,path,method);
     /* Employee invites must carry a valid offer letter. */
     if(path==='/invites'&&method==='POST'&&env.DATABASE_URL){
       const body=await req.clone().json().catch(()=>({}));
@@ -218,6 +328,7 @@ export default{async fetch(req,env,ctx){
     }
   }catch(e){
     if(path.startsWith('/offer/'))return hhErr(req,500,'Offer letter error: '+(e&&e.message||e));
+    if(path.startsWith('/screening/'))return hhErr(req,500,'Screening error: '+(e&&e.message||e));
     /* Never break the existing API because of the offer wrapper. */
   }
   return hhOrig.fetch(req,env,ctx);
