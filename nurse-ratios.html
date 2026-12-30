@@ -319,14 +319,25 @@ a{color:#0284c7}
 <div class="calc" id="bill-builder">
 <h3 style="margin-top:0">1. Model bill builder</h3>
 <div class="calc-grid">
+<div><label for="bb-model">Choose your model</label><select id="bb-model" onchange="applyModel()"><option value="california">California model (AB 394)</option><option value="oregon">Oregon model (HB 2697)</option><option value="custom">Custom — set every ratio myself</option></select></div>
 <div><label for="bb-state">State</label><select id="bb-state"></select></div>
 <div><label for="bb-sponsor">Sponsor name (optional)</label><input id="bb-sponsor" placeholder="e.g., Senator Jane Smith"></div>
 <div><label for="bb-icu">RN ratio — ICU (patients per RN)</label><input id="bb-icu" type="number" min="1" max="10" value="2"></div>
 <div><label for="bb-medsurg">RN ratio — medical-surgical</label><input id="bb-medsurg" type="number" min="1" max="12" value="4"></div>
 <div><label for="bb-ed">RN ratio — emergency department</label><input id="bb-ed" type="number" min="1" max="12" value="4"></div>
 <div><label for="bb-psych">RN ratio — psychiatric</label><input id="bb-psych" type="number" min="1" max="15" value="4"></div>
+<div><label for="bb-stepdown">RN ratio — step-down / intermediate care</label><input id="bb-stepdown" type="number" min="1" max="10" value="3"></div>
+<div><label for="bb-telemetry">RN ratio — telemetry / oncology</label><input id="bb-telemetry" type="number" min="1" max="10" value="4"></div>
+<div><label for="bb-peds">RN ratio — pediatrics</label><input id="bb-peds" type="number" min="1" max="10" value="4"></div>
+<div><label for="bb-ld">RN ratio — labor &amp; delivery</label><input id="bb-ld" type="number" min="1" max="10" value="2"></div>
+<div><label for="bb-or">RN ratio — operating room</label><input id="bb-or" type="number" min="1" max="5" value="1"></div>
+<div><label for="bb-pacu">RN ratio — post-anesthesia (PACU)</label><input id="bb-pacu" type="number" min="1" max="10" value="2"></div>
 <div><label for="bb-cna-day">CNA ratio — day/evening (patients per CNA)</label><input id="bb-cna-day" type="number" min="1" max="20" value="7"></div>
 <div><label for="bb-cna-night">CNA ratio — night</label><input id="bb-cna-night" type="number" min="1" max="25" value="11"></div>
+<div><label for="bb-lpn">LPN/LVN — max patients (adds to RN, never replaces)</label><input id="bb-lpn" type="number" min="1" max="20" value="6"></div>
+<div><label for="bb-rt">Respiratory therapist — max patients</label><input id="bb-rt" type="number" min="1" max="30" value="10"></div>
+<div><label for="bb-rehab">PT / OT / speech — max caseload per therapist</label><input id="bb-rehab" type="number" min="1" max="30" value="8"></div>
+<div><label for="bb-enforce">Enforcement style</label><select id="bb-enforce"><option value="oregon">Oregon style — health authority complaints, civil penalties, public record</option><option value="california">California style — health department penalties per violation</option><option value="both">Both — strongest enforcement</option></select></div>
 </div>
 <p style="display:flex;flex-wrap:wrap;gap:12px;margin-top:18px"><button class="btn" type="button" onclick="buildBill()">Build my bill</button><button class="btn btn-ghost" type="button" onclick="copyOut('bb-out')">Copy</button><button class="btn btn-ghost" type="button" onclick="downloadOut('bb-out','safe-staffing-bill.txt')">Download</button></p>
 <label for="bb-out">Your bill text</label><textarea id="bb-out" rows="16" style="width:100%;padding:12px 14px;border:1px solid #99e5d6;border-radius:12px;font:inherit;background:#fff;color:#062a4d"></textarea>
@@ -541,18 +552,40 @@ var ALLSTATES=["Alabama","Alaska","Arizona","Arkansas","California","Colorado","
 function v(id){return document.getElementById(id).value.trim();}
 function copyOut(id){var t=document.getElementById(id);t.select();if(navigator.clipboard){navigator.clipboard.writeText(t.value);}else{document.execCommand("copy");}}
 function downloadOut(id,name){var blob=new Blob([document.getElementById(id).value],{type:"text/plain"});var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();URL.revokeObjectURL(a.href);}
+
+function applyModel(){
+ var m=v("bb-model");
+ var presets={
+  california:{icu:2,medsurg:5,ed:4,psych:6,stepdown:3,telemetry:4,peds:4,ld:2,or:1,pacu:2,cnaday:7,cnanight:11},
+  oregon:{icu:2,medsurg:4,ed:4,psych:4,stepdown:3,telemetry:4,peds:4,ld:2,or:1,pacu:2,cnaday:7,cnanight:11}
+ };
+ if(presets[m]){var p=presets[m];
+  document.getElementById("bb-icu").value=p.icu;document.getElementById("bb-medsurg").value=p.medsurg;
+  document.getElementById("bb-ed").value=p.ed;document.getElementById("bb-psych").value=p.psych;
+  document.getElementById("bb-stepdown").value=p.stepdown;document.getElementById("bb-telemetry").value=p.telemetry;
+  document.getElementById("bb-peds").value=p.peds;document.getElementById("bb-ld").value=p.ld;
+  document.getElementById("bb-or").value=p.or;document.getElementById("bb-pacu").value=p.pacu;
+  document.getElementById("bb-cna-day").value=p.cnaday;document.getElementById("bb-cna-night").value=p.cnanight;
+ }
+ buildBill();
+}
 function buildBill(){
- var st=v("bb-state"),sp=v("bb-sponsor")||"[Sponsor Name]";
- var t="STATE OF "+st.toUpperCase()+"\nSafe Staffing Act\nIntroduced by "+sp+"\n\n"+
+ var st=v("bb-state"),sp=v("bb-sponsor")||"[Sponsor Name]",model=v("bb-model"),enf=v("bb-enforce");
+ var modelName=model==="california"?"the California model (AB 394, enforced since 2004)":model==="oregon"?"the Oregon model (HB 2697, signed 2023)":"a custom model based on California and Oregon";
+ var enfText="";
+ if(enf==="oregon"||enf==="both"){enfText+="Oregon-style enforcement: the State Department of Health shall accept complaints through its website from any staff member, patient, or family member; investigate valid complaints with an unannounced on-site investigation within 60 days; issue a written report of findings to the hospital and the staffing committee cochairs; and post staffing plans, investigation reports, and penalties on its public website as a public record. Civil penalties, per violation within a four-year period: first violation, warning; second, $1,750; third, $2,500; fourth and each subsequent violation, $5,000. Each violation of the staffing plan is a separate violation with no cap on repeat penalties. Failure to release a staff member to attend a staffing committee meeting: warning first, then $500 per violation. A hospital found in violation shall submit a corrective action plan within 30 business days and implement it within 45 business days of approval. ";}
+ if(enf==="california"||enf==="both"){enfText+="California-style enforcement: the State Department of Health shall enforce these ratios through unannounced inspections and complaint investigations, assessing an administrative penalty of $15,000 for a first violation and $30,000 for each subsequent violation, with higher penalties where a violation poses immediate jeopardy to patients. Each day a violation continues is a separate offense. ";}
+ var t="STATE OF "+st.toUpperCase()+"\nSafe Staffing Act — based on "+modelName+"\nIntroduced by "+sp+"\n\n"+
  "Section 1. Findings. The Legislature finds that: (a) each additional patient assigned to a registered nurse is associated with higher patient mortality, complications, and readmissions in peer-reviewed research; (b) California (AB 394, enforced since 2004) and Oregon (HB 2697) prove enforceable ratio laws work; (c) safe staffing helps hospitals meet Joint Commission National Performance Goal 12 and Medicare/Medicaid quality goals; and (d) ratios reduce turnover, agency-nurse spending, and length of stay, offsetting hiring costs.\n\n"+
  "Section 2. Definitions. \"Direct-care RN\" means a registered nurse with a patient assignment. \"CNA\" means a certified nursing assistant. Ratios are maximum patients per direct-care staff member, met at all times, including breaks and meals.\n\n"+
- "Section 3. Registered nurse ratios. Hospitals shall staff no more than: intensive care 1:"+v("bb-icu")+"; medical-surgical 1:"+v("bb-medsurg")+"; emergency department 1:"+v("bb-ed")+"; psychiatric 1:"+v("bb-psych")+". A hospital may staff richer than these floors based on patient acuity, never leaner.\n\n"+
+ "Section 3. Registered nurse ratios. Hospitals shall staff no more than: intensive care 1:"+v("bb-icu")+"; step-down/intermediate care 1:"+v("bb-stepdown")+"; telemetry/oncology 1:"+v("bb-telemetry")+"; medical-surgical 1:"+v("bb-medsurg")+"; emergency department 1:"+v("bb-ed")+" (1:2 for ICU-level ED patients, 1:1 for trauma); psychiatric 1:"+v("bb-psych")+"; pediatrics 1:"+v("bb-peds")+"; labor and delivery 1:"+v("bb-ld")+"; operating room 1:"+v("bb-or")+"; post-anesthesia recovery 1:"+v("bb-pacu")+". A hospital may staff richer than these floors based on patient acuity, never leaner.\n\n"+
  "Section 4. Certified nursing assistant ratios. Hospitals shall staff no more than 1:"+v("bb-cna-day")+" on day and evening shifts and 1:"+v("bb-cna-night")+" at night. CNA staffing adds to RN staffing and shall never substitute for it.\n\n"+
- "Section 5. No loopholes. Ratios shall not be met by averaging across units or shifts. Charge nurses with patient assignments, managers, and students do not count toward ratios. Break and meal relief shall be staffed so ratios hold at all times.\n\n"+
- "Section 6. Staffing committees. Each hospital shall maintain a staffing committee with at least 50 percent direct-care RNs and CNA representation, which reviews compliance and acuity-based staffing above the floors.\n\n"+
- "Section 7. Transparency and enforcement. Hospitals shall post daily staffing by unit and shift and report compliance to the state quarterly. The state may investigate complaints, require corrective plans, and assess civil penalties for violations. Retaliation against staff who report violations is prohibited.\n\n"+
- "Section 8. Effective date. This act takes effect 12 months after enactment, with a state workforce report due 6 months after enactment.\n\n"+
- "Prepared with the Healing Hands Healthcare model bill builder. Advocacy education, not legal advice.";
+ "Section 5. Whole-team staffing. (a) Licensed practical/vocational nurses: maximum 1:"+v("bb-lpn")+", adding to RN staffing and never replacing RN assessment, care planning, or evaluation. (b) Respiratory therapists: maximum 1:"+v("bb-rt")+" patients, with richer staffing for ventilated patients set by the staffing committee. (c) Physical, occupational, and speech therapists: maximum caseload 1:"+v("bb-rehab")+". (d) Professional/technical and service staff — including pharmacy, laboratory, radiology, social work, case management, environmental services, and dietary — shall have staffing plans set by their own staffing committees, as Oregon requires, so no department is left unsafe.\n\n"+
+ "Section 6. No loopholes. Ratios shall not be met by averaging across units or shifts. Charge nurses with patient assignments, managers, and students do not count toward ratios. Break and meal relief shall be staffed so ratios hold at all times. Mandatory overtime shall not be used to meet ratios except in a declared emergency.\n\n"+
+ "Section 7. Staffing committees. Each hospital shall maintain a nurse staffing committee with at least 50 percent direct-care RNs and CNA representation, plus professional/technical and service staffing committees. Committees review compliance, approve staffing plans, and set acuity-based staffing above the floors. Staff shall be released from duty to attend committee meetings.\n\n"+
+ "Section 8. Transparency, complaints, and civil penalties. Hospitals shall post daily staffing by unit and shift, submit approved staffing plans to the State Department of Health within 30 days, and report compliance quarterly. "+enfText+"Retaliation against any staff member who reports a violation, files a complaint, or refuses an unsafe assignment is prohibited.\n\n"+
+ "Section 9. Effective date. This act takes effect 12 months after enactment, with a state workforce report due 6 months after enactment.\n\n"+
+ "Prepared with the Healing Hands Healthcare Model Bill Builder — ready-made language to give your representative. Advocacy education, not legal advice.";
  document.getElementById("bb-out").value=t;
 }
 function buildTestimony(){
@@ -585,7 +618,7 @@ function buildCNE(){
  "Thank you for your time.\n\n"+name+", RN\n"+unit;
  document.getElementById("ce-out").value=t;
 }
-buildBill();buildTestimony();buildCongress();buildCNE();
+applyModel();buildTestimony();buildCongress();buildCNE();
 </script>
 </body>
 </html>
