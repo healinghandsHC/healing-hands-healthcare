@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Psych Certification Prep Course (PMH-BC) | Healing Hands Healthcare Resources</title>
+<meta name="description" content="Original PMH-BC study aid by Derrick Collins, RN — Healing Hands Healthcare. Free preview with adaptive practice quiz.">
+<style>
+  :root{
+    --teal:#0d9488; --teal-dark:#0f766e; --green:#16a34a; --blue:#0284c7; --blue-dark:#075985;
+    --ink:#0f2b33; --muted:#47636b; --bg:#f0fdfa; --card:#ffffff; --line:#bae6e0;
+    --warn-bg:#fffbeb; --warn-line:#f59e0b; --danger-bg:#fef2f2; --danger-line:#dc2626;
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
+  a{color:var(--blue-dark)}
+  .watermark{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:0;overflow:hidden}
+  .watermark span{transform:rotate(-28deg);font-size:clamp(22px,4.5vw,52px);font-weight:800;letter-spacing:.04em;color:rgba(13,148,136,.07);white-space:nowrap;text-align:center}
+  .wrap{position:relative;z-index:1;max-width:1080px;margin:0 auto;padding:0 18px 64px}
+  header.hero{background:linear-gradient(135deg,#0d9488 0%,#0891b2 55%,#0284c7 100%);color:#fff;border-radius:0 0 28px 28px;padding:52px 22px 44px;text-align:center;box-shadow:0 12px 32px rgba(8,145,178,.28)}
+  .eyebrow{text-transform:uppercase;letter-spacing:.16em;font-size:.78rem;font-weight:700;opacity:.92;margin:0 0 10px}
+  h1{margin:0 0 10px;font-size:clamp(1.9rem,4.6vw,3.1rem);line-height:1.12}
+  .subtitle{margin:0 auto;max-width:760px;font-size:1.08rem;opacity:.97}
+  .hero-badges{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:22px}
+  .badge{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.45);color:#fff;border-radius:999px;padding:7px 16px;font-size:.9rem;font-weight:600}
+  .cta{display:inline-block;margin-top:24px;background:#fff;color:var(--teal-dark);font-weight:800;text-decoration:none;padding:13px 28px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+  .cta:hover{background:#ecfdf5}
+  nav.toc{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 20px;margin:26px 0;box-shadow:0 4px 16px rgba(13,148,136,.08)}
+  nav.toc strong{display:block;margin-bottom:8px;color:var(--teal-dark)}
+  nav.toc a{display:inline-block;margin:3px 10px 3px 0;text-decoration:none;font-weight:600;font-size:.95rem}
+  nav.toc a:hover{text-decoration:underline}
+  section{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:28px 26px;margin:22px 0;box-shadow:0 4px 16px rgba(13,148,136,.07)}
+  h2{margin:0 0 6px;color:var(--teal-dark);font-size:1.55rem;line-height:1.25}
+  h3{color:var(--blue-dark);margin:20px 0 6px}
+  .lede{color:var(--muted);margin-top:0}
+  .callout{border-left:5px solid var(--teal);background:#ecfdf5;border-radius:10px;padding:14px 18px;margin:16px 0}
+  .callout.warn{border-left-color:var(--warn-line);background:var(--warn-bg)}
+  .callout.danger{border-left-color:var(--danger-line);background:var(--danger-bg)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:16px}
+  .card{border:1px solid var(--line);border-top:5px solid var(--teal);border-radius:12px;padding:16px 18px;background:#fbfffe}
+  .card:nth-child(3n+2){border-top-color:var(--green)}
+  .card:nth-child(3n){border-top-color:var(--blue)}
+  .card h3{margin-top:0;font-size:1.05rem}
+  .card ul,section ul{margin:8px 0;padding-left:20px}
+  .card li,section li{margin:4px 0}
+  .table-wrap{overflow-x:auto;margin:16px 0;border:1px solid var(--line);border-radius:12px}
+  table{border-collapse:collapse;width:100%;min-width:640px;font-size:.94rem}
+  th{background:linear-gradient(90deg,var(--teal),var(--blue));color:#fff;text-align:left;padding:11px 13px}
+  td{padding:10px 13px;border-top:1px solid #e2f2ef;vertical-align:top}
+  tr:nth-child(even) td{background:#f6fefc}
+  .tag{display:inline-block;background:#ccfbf1;color:var(--teal-dark);border-radius:999px;padding:2px 11px;font-size:.8rem;font-weight:700}
+  .tag.blue{background:#e0f2fe;color:var(--blue-dark)}
+  .tag.green{background:#dcfce7;color:#166534}
+  /* Quiz */
+  #quiz{background:linear-gradient(180deg,#ffffff,#f0fdfa)}
+  .quiz-meta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:14px 0}
+  .progress{height:12px;background:#d9f2ec;border-radius:999px;overflow:hidden;margin:10px 0 18px}
+  .progress-bar{height:100%;width:0;background:linear-gradient(90deg,var(--green),var(--teal),var(--blue));border-radius:999px;transition:width .35s ease}
+  .q-topic{font-size:.85rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--blue)}
+  .q-text{font-size:1.13rem;font-weight:650;margin:6px 0 16px}
+  .options{display:grid;gap:10px}
+  .option-btn{text-align:left;background:#fff;border:2px solid var(--line);border-radius:12px;padding:13px 16px;font-size:1rem;cursor:pointer;color:var(--ink);font-family:inherit}
+  .option-btn:hover:not(:disabled){border-color:var(--teal);background:#ecfdf5}
+  .option-btn:disabled{cursor:default;opacity:.92}
+  .option-btn.correct{border-color:var(--green);background:#dcfce7;font-weight:700}
+  .option-btn.wrong{border-color:var(--danger-line);background:#fee2e2}
+  .rationale{display:none;margin-top:16px;border-radius:12px;padding:15px 18px;background:#eff6ff;border:1px solid #bfdbfe}
+  .rationale.show{display:block}
+  .rationale strong{color:var(--blue-dark)}
+  .quiz-actions{margin-top:18px;display:flex;flex-wrap:wrap;gap:12px}
+  .btn{background:linear-gradient(90deg,var(--teal),var(--blue));color:#fff;border:none;border-radius:999px;padding:12px 26px;font-size:1rem;font-weight:800;cursor:pointer;font-family:inherit}
+  .btn:hover{filter:brightness(1.08)}
+  .btn.secondary{background:#fff;color:var(--teal-dark);border:2px solid var(--teal)}
+  .btn:disabled{opacity:.45;cursor:default;filter:none}
+  .score-box{display:none;text-align:center;padding:22px;border:2px dashed var(--teal);border-radius:14px;background:#ecfdf5;margin-top:16px}
+  .score-box.show{display:block}
+  .score-big{font-size:2.4rem;font-weight:900;color:var(--teal-dark);margin:4px 0}
+  /* Locked */
+  .locked{border:2px dashed var(--blue);background:linear-gradient(180deg,#f0f9ff,#ffffff);text-align:center}
+  .lock-icon{font-size:2.6rem;line-height:1}
+  .locked-modules{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:20px 0;text-align:left}
+  .locked-module{position:relative;border:1px solid #bae6fd;border-radius:12px;padding:16px;background:#f8fdff;overflow:hidden}
+  .locked-module .blur{filter:blur(4px);user-select:none;color:var(--muted);font-size:.92rem}
+  .locked-module h3{margin-top:0}
+  footer{position:relative;z-index:1;text-align:center;color:var(--muted);padding:26px 18px 40px;font-size:.92rem}
+  @media (max-width:640px){section{padding:22px 17px}header.hero{padding:38px 16px 34px}}
+</style>
+</head>
+<body>
+<div class="watermark" aria-hidden="true"><span>© 2026 Derrick Collins / Healing Hands Healthcare</span></div>
+
+<header class="hero">
+  <p class="eyebrow">Healing Hands Healthcare Resources</p>
+  <h1>Psych Certification Prep Course</h1>
+  <p class="subtitle">PMH-BC — Psychiatric-Mental Health Nursing Board Certified. A plain-English, original study aid by Derrick Collins, RN, built to help you think like the exam: assess first, keep people safe, and choose the least restrictive effective action.</p>
+  <div class="hero-badges">
+    <span class="badge">Free preview — this page</span>
+    <span class="badge">Adaptive practice quiz</span>
+    <span class="badge">Original material only</span>
+  </div>
+  <a class="cta" href="#quiz">Start the practice quiz</a>
+</header>
+
+<div class="wrap">
+  <nav class="toc" aria-label="Contents">
+    <strong>On this page</strong>
+    <a href="#exam">Exam facts</a><a href="#domains">Domains</a><a href="#disorders">Major disorders</a>
+    <a href="#pharm">Psychopharmacology</a><a href="#communication">Therapeutic communication</a>
+    <a href="#milieu">Milieu &amp; safety</a><a href="#suicide">Suicide risk</a><a href="#legal">Legal &amp; ethical</a>
+    <a href="#scales">Scales</a><a href="#quiz">Practice quiz</a><a href="#plan">Study plan</a><a href="#full-course">Full course</a>
+  </nav>
+
+  <section id="exam">
+    <h2>About this course &amp; the exam</h2>
+    <p class="lede">This is a study aid. It is <strong>not affiliated with, endorsed by, or sponsored by ANCC</strong> (the American Nurses Credentialing Center), and it contains <strong>no real exam items</strong>. Every question and explanation here was written originally for Healing Hands Healthcare.</p>
+    <div class="callout warn"><strong>Verify before you test:</strong> exam format, eligibility, and content outlines change. Always confirm current details in the official ANCC PMH-BC handbook and test content outline.</div>
+    <div class="grid">
+      <div class="card"><h3>Approximate format</h3><ul>
+        <li>About <strong>175 questions</strong> total</li>
+        <li>About <strong>150 scored</strong> items (the rest are unscored pretest items)</li>
+        <li>About <strong>3.5 hours</strong> of testing time</li>
+        <li>Multiple-choice, computer-based</li>
+      </ul></div>
+      <div class="card"><h3>Who it is for</h3><ul>
+        <li>RNs with psychiatric-mental health nursing practice experience</li>
+        <li>Check ANCC for current license, practice-hour, and continuing-education eligibility rules</li>
+        <li>Review the official content outline to weight your studying</li>
+      </ul></div>
+      <div class="card"><h3>How to use this preview</h3><ul>
+        <li>Read each section, then say the key points back in your own words</li>
+        <li>Take the adaptive quiz — it gets harder when you are right, easier when you are wrong</li>
+        <li>Study the rationales, not just the answers</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <section id="domains">
+    <h2>Exam domains</h2>
+    <p class="lede">The exam follows the nursing process plus professional practice. When two answers both sound right, ask: <em>Have I assessed yet? Is anyone unsafe? What is the least restrictive step that works?</em></p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Domain</th><th>What it tests</th><th>High-yield habits</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Assessment &amp; diagnosis</strong></td><td>Interviewing, mental status exam, risk assessment, screening tools, recognizing signs/symptoms, nursing diagnoses</td><td>Assess before intervening; use validated scales; rule out medical causes (delirium, thyroid, substances)</td></tr>
+        <tr><td><strong>Planning</strong></td><td>Goals, outcomes, priorities, care plans, discharge and follow-up planning</td><td>Safety first; measurable, patient-centered, realistic goals; involve the patient and family</td></tr>
+        <tr><td><strong>Implementation</strong></td><td>Therapeutic communication, milieu management, medications, psychoeducation, crisis intervention</td><td>Least restrictive first; teach in plain language; monitor medication effects and side effects</td></tr>
+        <tr><td><strong>Evaluation</strong></td><td>Response to treatment, goal attainment, revising the plan, recognizing relapse or deterioration</td><td>Compare to baseline and scale scores; change the plan when it is not working</td></tr>
+        <tr><td><strong>Professional practice</strong></td><td>Ethics, law, advocacy, cultural humility, quality improvement, scope and standards of practice</td><td>Confidentiality with safety exceptions; document objectively; advocate for the patient</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="disorders">
+    <h2>Major disorders — what to know cold</h2>
+    <p class="lede">For each disorder: hallmark features, safety risks, first-line treatment ideas, and what the nurse monitors.</p>
+    <div class="grid">
+      <div class="card"><h3>Schizophrenia</h3><ul>
+        <li><strong>Positive:</strong> hallucinations, delusions, disorganized speech/behavior</li>
+        <li><strong>Negative:</strong> flat affect, avolition, anhedonia, poverty of speech</li>
+        <li>Command hallucinations = assess content and safety immediately</li>
+        <li>Antipsychotics; monitor EPS, metabolic effects, adherence; long-acting injectables can help</li>
+      </ul></div>
+      <div class="card"><h3>Bipolar disorder</h3><ul>
+        <li><strong>Mania:</strong> elevated/irritable mood, decreased need for sleep, pressured speech, grandiosity, risky behavior</li>
+        <li>Depressive and mixed episodes carry high suicide risk</li>
+        <li>Mood stabilizers (lithium, valproate) and/or atypical antipsychotics</li>
+        <li>Protect sleep, nutrition (finger foods), and safety; low-stimulation environment</li>
+      </ul></div>
+      <div class="card"><h3>Depression</h3><ul>
+        <li>Low mood/anhedonia 2+ weeks, sleep/appetite change, fatigue, guilt, poor concentration</li>
+        <li>Always assess suicidal ideation, plan, means, intent</li>
+        <li>SSRIs/SNRIs, psychotherapy, ECT for severe or treatment-resistant cases</li>
+        <li>Energy may return before mood lifts — watch risk early in treatment</li>
+      </ul></div>
+      <div class="card"><h3>Anxiety disorders</h3><ul>
+        <li>GAD, panic, phobias, social anxiety; physical symptoms are common</li>
+        <li>Rule out medical causes (thyroid, caffeine, substances, cardiac)</li>
+        <li>SSRIs/SNRIs and CBT are first-line; benzodiazepines short-term only</li>
+        <li>Teach breathing, grounding, and gradual exposure principles</li>
+      </ul></div>
+      <div class="card"><h3>PTSD</h3><ul>
+        <li>Intrusion (flashbacks, nightmares), avoidance, negative mood/cognition, hyperarousal</li>
+        <li>Trauma-focused psychotherapy is first-line; SSRIs (e.g., sertraline, paroxetine) help</li>
+        <li>Trauma-informed care: safety, choice, collaboration — avoid re-traumatizing</li>
+        <li>Screen for suicide risk and substance use</li>
+      </ul></div>
+      <div class="card"><h3>Substance use</h3><ul>
+        <li>Alcohol/benzodiazepine withdrawal can kill — monitor with CIWA, treat with benzodiazepine taper per protocol</li>
+        <li>Opioid withdrawal: uncomfortable, rarely fatal; COWS guides buprenorphine/methadone</li>
+        <li>Naloxone reverses opioid overdose; thiamine before glucose in alcohol use disorder</li>
+        <li>Motivational interviewing; connect to treatment and peer support</li>
+      </ul></div>
+      <div class="card"><h3>Personality disorders</h3><ul>
+        <li>Borderline: unstable relationships, fear of abandonment, impulsivity, self-harm; splitting staff is common</li>
+        <li>Antisocial: disregard for others' rights, deceit, impulsivity</li>
+        <li>Consistent boundaries, one care plan, team communication; DBT for borderline personality disorder</li>
+        <li>Assess self-harm seriously every time — never dismiss it as "attention-seeking"</li>
+      </ul></div>
+      <div class="card"><h3>Neurocognitive disorders</h3><ul>
+        <li><strong>Delirium:</strong> acute, fluctuating, inattention — find and treat the cause</li>
+        <li><strong>Dementia:</strong> gradual, progressive memory/cognitive decline</li>
+        <li>Reorientation, routine, glasses/hearing aids, sleep hygiene; avoid restraints and anticholinergics</li>
+        <li>Support caregivers; assess home safety and driving</li>
+      </ul></div>
+      <div class="card"><h3>Eating disorders</h3><ul>
+        <li>Anorexia: restriction, low weight, body-image distortion; bulimia: binge + compensatory behaviors</li>
+        <li>Monitor electrolytes, cardiac status, weight trends; supervised meals</li>
+        <li><strong>Refeeding syndrome:</strong> watch phosphate, potassium, magnesium when nutrition restarts</li>
+        <li>Multidisciplinary team; avoid power struggles over food</li>
+      </ul></div>
+      <div class="card"><h3>Child &amp; adolescent</h3><ul>
+        <li>ADHD, autism spectrum, oppositional defiant and conduct disorders, childhood anxiety/depression</li>
+        <li>Assess development, school function, family context, safety at home</li>
+        <li>Behavioral therapy and parent training first for many conditions</li>
+        <li>Stimulants: monitor appetite, growth, sleep, pulse/BP; antidepressants: monitor for emergent suicidal thoughts</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <section id="pharm">
+    <h2>Psychopharmacology — the must-know table</h2>
+    <p class="lede">Know the class, the danger, and the nursing action. Doses change; principles and toxicities are what the exam loves.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Medication / class</th><th>Used for</th><th>Key dangers &amp; monitoring</th><th>Nurse action</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Typical (first-generation) antipsychotics</strong><br>e.g., haloperidol, fluphenazine</td><td>Psychosis, acute agitation</td><td>High EPS risk: dystonia, akathisia, parkinsonism, tardive dyskinesia; NMS; QT prolongation</td><td>AIMS monitoring; watch for rigidity/fever; report EPS early</td></tr>
+        <tr><td><strong>Atypical (second-generation) antipsychotics</strong><br>e.g., risperidone, olanzapine, quetiapine, aripiprazole</td><td>Schizophrenia, bipolar mania, adjunct in depression</td><td>Metabolic syndrome: weight gain, diabetes, lipids; EPS still possible (esp. risperidone); orthostasis</td><td>Baseline + ongoing weight, glucose/A1c, lipids, BP</td></tr>
+        <tr><td><strong>EPS</strong> (extrapyramidal symptoms)</td><td>—</td><td>Dystonia (acute spasm, hours–days), akathisia (restlessness), parkinsonism (tremor, rigidity), tardive dyskinesia (late, involuntary movements)</td><td>Anticholinergics (benztropine) or diphenhydramine for dystonia; do not mistake akathisia for agitation and raise the dose</td></tr>
+        <tr><td><strong>NMS</strong> (neuroleptic malignant syndrome)</td><td>—</td><td>Lead-pipe rigidity, high fever, confusion, autonomic instability, elevated CK after antipsychotic exposure</td><td><strong>Stop the antipsychotic, emergency care</strong>, cooling, fluids; dantrolene/bromocriptine per provider</td></tr>
+        <tr><td><strong>Clozapine</strong></td><td>Treatment-resistant schizophrenia</td><td><strong>Agranulocytosis</strong> (severe neutropenia), seizures, myocarditis, constipation/ileus, metabolic effects</td><td>ANC monitoring per REMS-type protocol; fever/sore throat = urgent CBC; report infection signs at once</td></tr>
+        <tr><td><strong>Lithium</strong></td><td>Bipolar mania &amp; maintenance</td><td>Narrow therapeutic index. Toxicity: coarse tremor, ataxia, confusion, vomiting/diarrhea, seizures. Risk ↑ with dehydration, low sodium, NSAIDs, thiazides, ACE inhibitors</td><td>Monitor levels, kidney/thyroid function; teach hydration and consistent salt intake; hold and seek care for toxicity signs</td></tr>
+        <tr><td><strong>Valproate</strong> (valproic acid)</td><td>Bipolar mania, seizures, migraine</td><td>Liver injury, thrombocytopenia, pancreatitis, <strong>teratogenic</strong> (neural tube defects)</td><td>LFTs, CBC/platelets, level; pregnancy screening and contraception counseling</td></tr>
+        <tr><td><strong>SSRIs / SNRIs</strong><br>e.g., sertraline, fluoxetine, venlafaxine</td><td>Depression, anxiety, PTSD, OCD</td><td><strong>Serotonin syndrome</strong> when combined with other serotonergic agents; GI upset, sexual dysfunction, hyponatremia (SIADH), bleeding risk, discontinuation syndrome</td><td>Teach 4–6 weeks for full effect; taper, don't stop abruptly; screen interacting meds (tramadol, linezolid, MAOIs, St. John's wort)</td></tr>
+        <tr><td><strong>Serotonin syndrome</strong></td><td>—</td><td>Agitation, confusion, fever, sweating, diarrhea, tremor, <strong>hyperreflexia and clonus</strong></td><td>Stop serotonergic agents, emergency care, benzodiazepines, cooling; cyproheptadine per provider</td></tr>
+        <tr><td><strong>Benzodiazepines</strong><br>e.g., lorazepam, clonazepam</td><td>Acute anxiety, agitation, alcohol withdrawal, seizures</td><td>Sedation, falls, dependence, respiratory depression (esp. with opioids/alcohol); withdrawal seizures if stopped abruptly</td><td>Short-term use; taper; fall precautions; flumazenil is the reversal agent (used cautiously)</td></tr>
+        <tr><td><strong>MAOIs</strong><br>e.g., phenelzine, tranylcypromine</td><td>Depression (usually after other options)</td><td><strong>Hypertensive crisis</strong> with tyramine foods (aged cheese, cured meats, fermented foods) or sympathomimetics; serotonin syndrome with SSRIs</td><td>Teach tyramine diet and washout periods; severe headache/neck stiffness = emergency</td></tr>
+        <tr><td><strong>Buspirone</strong></td><td>GAD</td><td>Not sedating, no dependence; takes weeks to work; not for acute panic</td><td>Set expectations; take consistently, not "as needed" for panic</td></tr>
+        <tr><td><strong>Stimulants</strong><br>e.g., methylphenidate, amphetamine salts</td><td>ADHD</td><td>Appetite suppression, insomnia, ↑ pulse/BP, misuse potential</td><td>Monitor growth, vitals, sleep; morning dosing</td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout danger"><strong>NMS vs. serotonin syndrome:</strong> NMS follows dopamine blockade — lead-pipe rigidity, <em>reduced</em> reflexes, slow onset over days. Serotonin syndrome follows excess serotonin — <em>hyper</em>reflexia, clonus, GI hyperactivity, faster onset. Both can cause fever and confusion; both need emergency care and stopping the offending agent.</div>
+  </section>
+
+  <section id="communication">
+    <h2>Therapeutic communication</h2>
+    <div class="grid">
+      <div class="card"><h3>Use these</h3><ul>
+        <li>Open-ended questions: "Tell me more about…"</li>
+        <li>Reflecting feelings: "You sound frightened."</li>
+        <li>Clarifying, summarizing, silence, offering self</li>
+        <li>Validating without agreeing with delusions: "That sounds terrifying to you."</li>
+        <li>Presenting reality gently: "I don't hear the voices, but I believe you do."</li>
+      </ul></div>
+      <div class="card"><h3>Avoid these</h3><ul>
+        <li>"Why" questions (sound accusatory)</li>
+        <li>False reassurance: "Everything will be fine."</li>
+        <li>Giving advice, arguing, changing the subject</li>
+        <li>Agreeing with delusions or hallucinations</li>
+        <li>Promising secrecy about safety risks</li>
+      </ul></div>
+      <div class="card"><h3>Special situations</h3><ul>
+        <li><strong>Hallucinations:</strong> assess content, especially commands; redirect to reality-based activity</li>
+        <li><strong>Delusions:</strong> don't argue or reinforce; focus on the feeling underneath</li>
+        <li><strong>Anger:</strong> stay calm, set clear limits, offer choices, de-escalate verbally first</li>
+        <li><strong>Silence/withdrawal:</strong> sit nearby, brief frequent contact, no pressure</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <section id="milieu">
+    <h2>Milieu &amp; safety</h2>
+    <ul>
+      <li><strong>Least restrictive first:</strong> verbal de-escalation → offer PRN medication → quiet room/time-out → seclusion/restraint only when imminent danger and other measures fail, with orders, time limits, monitoring, and documentation per policy and law.</li>
+      <li><strong>Environment:</strong> structured routine, clear expectations, contraband checks, ligature-risk awareness, observation levels matched to risk.</li>
+      <li><strong>De-escalation:</strong> calm voice, personal space, one staff member speaking, identify the trigger, offer options, avoid power struggles and threats.</li>
+      <li><strong>Elopement &amp; violence risk:</strong> assess history, current threats, agitation, intoxication/withdrawal; communicate risk at handoff.</li>
+      <li><strong>After an incident:</strong> debrief patient and staff, document objectively (behavior, interventions, response), revise the care plan.</li>
+    </ul>
+  </section>
+
+  <section id="suicide">
+    <h2>Suicide risk assessment</h2>
+    <div class="callout"><strong>Ask directly.</strong> Asking about suicide does not plant the idea. "Have you had thoughts of hurting or killing yourself?" Then assess plan, means/access, intent, timeline, and reasons for living.</div>
+    <div class="grid">
+      <div class="card"><h3>Risk factors</h3><ul>
+        <li>Prior attempt (strongest predictor), depression, bipolar mixed states, psychosis with command hallucinations</li>
+        <li>Substance use, hopelessness, recent loss, chronic pain/illness</li>
+        <li>Access to lethal means, especially firearms</li>
+        <li>Older adult men, adolescents, recent discharge from inpatient care</li>
+      </ul></div>
+      <div class="card"><h3>Protective factors</h3><ul>
+        <li>Reasons for living, family/social support, cultural or religious beliefs against suicide</li>
+        <li>Engagement in treatment, problem-solving skills, restricted access to means</li>
+        <li>Protective factors do <em>not</em> cancel out acute intent with a plan</li>
+      </ul></div>
+      <div class="card"><h3>Nurse actions</h3><ul>
+        <li>Stay with the patient; remove/secure means; set observation level</li>
+        <li>Notify provider/team; document assessment verbatim where relevant</li>
+        <li>Safety planning and lethal-means counseling; involve supports with consent when possible</li>
+        <li>Reassess — risk is dynamic, especially at transitions of care</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <section id="legal">
+    <h2>Legal &amp; ethical essentials</h2>
+    <ul>
+      <li><strong>Voluntary vs. involuntary admission:</strong> involuntary hold generally requires danger to self, danger to others, or grave disability (unable to meet basic needs) due to mental illness. Exact criteria and time frames vary by state — know your state's law.</li>
+      <li><strong>Patient rights:</strong> treatment in the least restrictive setting, informed consent, right to refuse medication (with narrow emergency/court-ordered exceptions), confidentiality, grievance processes, and periodic review of involuntary status.</li>
+      <li><strong>Confidentiality:</strong> protect health information; exceptions include danger to self/others, suspected abuse/neglect reporting, and court orders. Share the minimum necessary.</li>
+      <li><strong>Duty to warn/protect:</strong> when a patient makes a credible threat against an identifiable victim, many states require or permit warning the victim and/or notifying law enforcement (Tarasoff-type duties). Follow state law and facility policy; document actions.</li>
+      <li><strong>Least restrictive principle:</strong> every intervention — observation, medication, seclusion, restraint, hold — should be the least restrictive option that keeps people safe, for the shortest time necessary.</li>
+      <li><strong>Ethics:</strong> autonomy, beneficence, nonmaleficence, justice, fidelity, veracity. Advocate when systems or stigma block care.</li>
+      <li><strong>Documentation:</strong> objective, timely, behavior-based; quote the patient for threats or suicidal statements; record interventions and response.</li>
+    </ul>
+  </section>
+
+  <section id="scales">
+    <h2>Scales &amp; screening tools</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Tool</th><th>Measures</th><th>Key points</th></tr></thead>
+      <tbody>
+        <tr><td><strong>PHQ-9</strong></td><td>Depression severity</td><td>9 items, past 2 weeks; higher = more severe; item 9 screens suicidal thoughts — always follow up a positive response</td></tr>
+        <tr><td><strong>GAD-7</strong></td><td>Generalized anxiety severity</td><td>7 items, past 2 weeks; tracks response to treatment over time</td></tr>
+        <tr><td><strong>CIWA-Ar</strong></td><td>Alcohol withdrawal severity</td><td>Guides symptom-triggered benzodiazepine dosing; rising score = escalate monitoring/treatment</td></tr>
+        <tr><td><strong>COWS</strong></td><td>Opioid withdrawal severity</td><td>Guides timing/dosing of buprenorphine induction — patient should be in moderate withdrawal first</td></tr>
+        <tr><td><strong>AIMS</strong></td><td>Tardive dyskinesia / involuntary movements</td><td>Baseline and periodic screening for anyone on antipsychotics</td></tr>
+        <tr><td><strong>MMSE / MoCA</strong></td><td>Cognitive screening</td><td>MoCA is more sensitive to mild impairment; neither alone diagnoses dementia — interpret with history and function</td></tr>
+      </tbody>
+    </table></div>
+    <p>Scales support — never replace — clinical assessment. A score is a starting point for a conversation and a way to track change.</p>
+  </section>
+
+  <section id="quiz">
+    <h2>Adaptive practice quiz</h2>
+    <p class="lede">Ten questions drawn from an original 18-question bank. Answer correctly and the next question gets <strong>harder</strong>; answer incorrectly and it gets <strong>easier</strong>. Read every rationale — that is where the learning is.</p>
+    <div class="quiz-meta">
+      <span class="tag" id="quiz-progress-label">Question 1 of 10</span>
+      <span class="tag blue" id="quiz-difficulty-label">Difficulty: Medium</span>
+      <span class="tag green" id="quiz-score-label">Score: 0 / 0</span>
+    </div>
+    <div class="progress" aria-hidden="true"><div class="progress-bar" id="quiz-progress-bar"></div></div>
+    <div id="quiz-body">
+      <p class="q-topic" id="q-topic"></p>
+      <p class="q-text" id="q-text"></p>
+      <div class="options" id="q-options"></div>
+      <div class="rationale" id="q-rationale" role="status"></div>
+      <div class="quiz-actions">
+        <button class="btn" id="quiz-next-btn" disabled>Next question</button>
+        <button class="btn secondary" id="quiz-restart-btn">Restart quiz</button>
+      </div>
+    </div>
+    <div class="score-box" id="quiz-final">
+      <p style="margin:0;font-weight:700;color:var(--teal-dark)">Quiz complete</p>
+      <p class="score-big" id="quiz-final-score"></p>
+      <p id="quiz-final-message" style="margin:0 0 16px"></p>
+      <button class="btn" id="quiz-again-btn">Take it again</button>
+    </div>
+    <noscript><p class="callout warn">The practice quiz needs JavaScript enabled in your browser.</p></noscript>
+  </section>
+
+  <section id="plan">
+    <h2>8-week study plan</h2>
+    <p class="lede">Adjust the pace to your test date. Short daily sessions beat weekend cramming.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Week</th><th>Focus</th><th>Daily habit</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Exam outline, nursing process domains, therapeutic communication</td><td>20 practice questions + rationales</td></tr>
+        <tr><td>2</td><td>Schizophrenia, bipolar disorder, depression</td><td>One disorder summary card per day</td></tr>
+        <tr><td>3</td><td>Anxiety, PTSD, substance use &amp; withdrawal</td><td>CIWA/COWS drills</td></tr>
+        <tr><td>4</td><td>Psychopharmacology I: antipsychotics, EPS/NMS, clozapine</td><td>Side-effect flash review</td></tr>
+        <tr><td>5</td><td>Psychopharmacology II: lithium, valproate, SSRIs, benzos, MAOIs</td><td>Toxicity scenarios</td></tr>
+        <tr><td>6</td><td>Personality, neurocognitive, eating, child/adolescent disorders</td><td>Case vignettes</td></tr>
+        <tr><td>7</td><td>Milieu, suicide risk, legal/ethical, scales</td><td>Full timed practice set</td></tr>
+        <tr><td>8</td><td>Weak-area review, mixed questions, test-day logistics</td><td>Light review; protect sleep</td></tr>
+      </tbody>
+    </table></div>
+    <ul>
+      <li>Study the official ANCC content outline alongside this preview and weight time by domain.</li>
+      <li>For every missed question, write down <em>why</em> the right answer wins — safety, assessment first, or least restrictive.</li>
+      <li>Confirm your test center, ID requirements, and appointment details the week before.</li>
+    </ul>
+  </section>
+
+  <section id="full-course" class="locked">
+    <div class="lock-icon" aria-hidden="true">🔒</div>
+    <h2>Full course — locked</h2>
+    <p class="lede" style="max-width:680px;margin-left:auto;margin-right:auto">This page is the <strong>free preview</strong>. The full Psych Certification Prep Course — complete modules, expanded question bank, case studies, and printable study tools — is <strong>locked</strong> and available only after Derrick approves your access.</p>
+    <div class="locked-modules">
+      <div class="locked-module"><h3>🔒 Module 1: Assessment Mastery</h3><p class="blur">Mental status exam walkthroughs, risk formulation templates, and scored case exercises with model answers.</p></div>
+      <div class="locked-module"><h3>🔒 Module 2: Disorders Deep Dive</h3><p class="blur">Full disorder chapters with differential-diagnosis tables, vignettes, and board-style reasoning drills.</p></div>
+      <div class="locked-module"><h3>🔒 Module 3: Pharmacology Lab</h3><p class="blur">Toxicity simulations, lab-monitoring schedules, patient-teaching scripts, and interaction checklists.</p></div>
+      <div class="locked-module"><h3>🔒 Module 4: Exam Simulator</h3><p class="blur">Timed mixed sets, domain score reports, and a personalized remediation plan.</p></div>
+    </div>
+    <p><strong>Request access:</strong> email
+      <a href="mailto:healinghandstogether@gmail.com?subject=Request%20access%20Psych%20Certification%20Prep%20Course">healinghandstogether@gmail.com</a>
+      with subject line <strong>"Request access Psych Certification Prep Course"</strong>.</p>
+    <p>Access is granted only after Derrick approves. Please include your name and nursing background in your request.</p>
+    <a class="btn" style="display:inline-block;text-decoration:none;margin-top:8px" href="mailto:healinghandstogether@gmail.com?subject=Request%20access%20Psych%20Certification%20Prep%20Course">Request access by email</a>
+  </section>
+</div>
+
+<footer>
+  <p>© 2026 Derrick Collins / Healing Hands Healthcare. Original material — please do not copy or redistribute without permission.</p>
+  <p>Study aid only; not affiliated with ANCC and containing no real exam items. Verify current exam details with ANCC. Clinical content is educational and does not replace provider judgment, facility policy, or state law.</p>
+</footer>
+
+<script>
+"use strict";
+/* Adaptive practice quiz — original questions written for Healing Hands Healthcare.
+   Difficulty: 1 = Easy, 2 = Medium, 3 = Hard.
+   Correct answer -> next question one level harder (max 3).
+   Wrong answer   -> next question one level easier (min 1). */
+var QUESTIONS = [
+  /* ---- Easy ---- */
+  { difficulty: 1, topic: "Therapeutic communication",
+    question: "A patient says, \"Nobody here cares whether I get better.\" Which response is most therapeutic?",
+    options: [
+      "Why do you feel that way about the staff?",
+      "Tell me more about what has made you feel that way.",
+      "That is not true — the whole team cares about you.",
+      "You should focus on getting better instead of complaining."
+    ], answer: 1,
+    rationale: "An open-ended invitation lets the patient explain and feel heard. \"Why\" questions sound accusatory, arguing dismisses the feeling, and advice-giving shuts down exploration." },
+  { difficulty: 1, topic: "Scales",
+    question: "Which tool is used to screen and track depression severity over the past two weeks?",
+    options: ["GAD-7", "CIWA-Ar", "PHQ-9", "AIMS"], answer: 2,
+    rationale: "The PHQ-9 measures depression severity; its item 9 screens suicidal thoughts and always needs follow-up. GAD-7 is for anxiety, CIWA-Ar for alcohol withdrawal, and AIMS for tardive dyskinesia." },
+  { difficulty: 1, topic: "Psychopharmacology",
+    question: "Two hours after a first dose of haloperidol, a patient develops a sustained, painful twisting of the neck. What is this, and what treatment is expected?",
+    options: [
+      "Akathisia — increase the haloperidol dose",
+      "Acute dystonia — an anticholinergic such as benztropine",
+      "Tardive dyskinesia — stop all medications permanently",
+      "NMS — give another antipsychotic dose"
+    ], answer: 1,
+    rationale: "Acute dystonia is an early EPS reaction with sustained muscle spasm, treated with benztropine or diphenhydramine. Tardive dyskinesia appears after long-term use; NMS involves rigidity with fever and autonomic instability." },
+  { difficulty: 1, topic: "Suicide risk",
+    question: "Which approach to assessing suicidal ideation is correct?",
+    options: [
+      "Avoid asking directly so you do not plant the idea",
+      "Ask only if the patient brings it up first",
+      "Ask directly about thoughts, plan, means, and intent",
+      "Ask family members instead of the patient"
+    ], answer: 2,
+    rationale: "Asking directly does not increase risk and is the standard of care. Assessment covers ideation, plan, access to means, intent, and protective factors." },
+  { difficulty: 1, topic: "Bipolar disorder",
+    question: "A patient in acute mania is too activated to sit through meals and is losing weight. The best nursing intervention is to:",
+    options: [
+      "Require the patient to sit at the table until the tray is finished",
+      "Offer portable, high-calorie finger foods and fluids frequently",
+      "Withhold snacks to encourage eating at mealtimes",
+      "Place the patient in seclusion during meals"
+    ], answer: 1,
+    rationale: "Finger foods the patient can carry match the high activity level and protect nutrition and hydration. Forcing seated meals creates power struggles; seclusion is not a nutrition intervention." },
+  { difficulty: 1, topic: "Substance use",
+    question: "Which scale guides symptom-triggered treatment of alcohol withdrawal?",
+    options: ["COWS", "CIWA-Ar", "MoCA", "PHQ-9"], answer: 1,
+    rationale: "CIWA-Ar rates alcohol withdrawal severity and guides benzodiazepine dosing. COWS rates opioid withdrawal; MoCA screens cognition; PHQ-9 screens depression." },
+
+  /* ---- Medium ---- */
+  { difficulty: 2, topic: "Psychopharmacology",
+    question: "A patient who started an antipsychotic three days ago now has lead-pipe rigidity, temperature 40.1°C, confusion, and unstable blood pressure. Priority action?",
+    options: [
+      "Give the next antipsychotic dose early to control agitation",
+      "Suspect NMS — hold the antipsychotic and seek emergency treatment",
+      "Suspect serotonin syndrome — give an SSRI",
+      "Document and reassess in four hours"
+    ], answer: 1,
+    rationale: "Rigidity, high fever, confusion, and autonomic instability after antipsychotic exposure is neuroleptic malignant syndrome until proven otherwise: stop the drug, emergency care, cooling, and fluids." },
+  { difficulty: 2, topic: "Psychopharmacology",
+    question: "A patient on lithium started an NSAID for back pain and now has coarse tremor, unsteady gait, vomiting, and confusion. The nurse should:",
+    options: [
+      "Encourage more NSAID use and reassess tomorrow",
+      "Suspect lithium toxicity — hold lithium, notify the provider, and arrange urgent evaluation and a lithium level",
+      "Restrict all fluids to concentrate the medication",
+      "Give an extra lithium dose to stabilize mood"
+    ], answer: 1,
+    rationale: "NSAIDs reduce lithium clearance and can precipitate toxicity; coarse tremor, ataxia, GI upset, and confusion are classic signs. Hold the drug and get urgent evaluation — never restrict fluids." },
+  { difficulty: 2, topic: "Psychopharmacology",
+    question: "A patient taking clozapine reports fever and a sore throat. The nurse's priority is to:",
+    options: [
+      "Reassure the patient that this is an expected side effect",
+      "Obtain an urgent CBC with ANC and notify the provider",
+      "Give an over-the-counter cold remedy and recheck in a week",
+      "Double the next clozapine dose"
+    ], answer: 1,
+    rationale: "Fever and sore throat on clozapine may signal agranulocytosis with infection. An urgent absolute neutrophil count and provider notification are required." },
+  { difficulty: 2, topic: "Psychopharmacology",
+    question: "A patient on phenelzine (an MAOI) eats aged cheese and develops a severe occipital headache, stiff neck, and BP 210/118. This is most consistent with:",
+    options: [
+      "Serotonin syndrome",
+      "Hypertensive crisis from tyramine interaction — an emergency",
+      "Acute dystonia",
+      "Lithium toxicity"
+    ], answer: 1,
+    rationale: "Tyramine-rich foods with an MAOI can trigger a hypertensive crisis. It is a medical emergency requiring immediate treatment and monitoring." },
+  { difficulty: 2, topic: "Psychopharmacology",
+    question: "Before starting valproate in a 26-year-old woman, which counseling and screening are essential?",
+    options: [
+      "Only a baseline ECG",
+      "Pregnancy screening, contraception counseling, and baseline liver function and platelets",
+      "A tyramine-free diet",
+      "Weekly ANC monitoring"
+    ], answer: 1,
+    rationale: "Valproate is teratogenic (neural tube defects) and can injure the liver and lower platelets, so pregnancy screening, contraception counseling, LFTs, and CBC/platelets are essential. ANC monitoring is for clozapine." },
+  { difficulty: 2, topic: "PTSD",
+    question: "Which treatment approach is first-line for PTSD?",
+    options: [
+      "Benzodiazepines as the main long-term treatment",
+      "Trauma-focused psychotherapy, with an SSRI such as sertraline as a medication option",
+      "Antipsychotic monotherapy",
+      "Avoiding any discussion of the trauma indefinitely"
+    ], answer: 1,
+    rationale: "Trauma-focused therapies (e.g., prolonged exposure, CPT, EMDR) are first-line; SSRIs help symptoms. Benzodiazepines are not recommended as primary PTSD treatment and can worsen outcomes." },
+
+  /* ---- Hard ---- */
+  { difficulty: 3, topic: "Psychopharmacology",
+    question: "A patient on sertraline was started on tramadol yesterday and now has agitation, sweating, diarrhea, tremor, hyperreflexia, and ankle clonus with fever. Best interpretation and action?",
+    options: [
+      "NMS — restart the antipsychotic",
+      "Serotonin syndrome — stop serotonergic agents and seek emergency care with benzodiazepines and cooling",
+      "Akathisia — increase sertraline",
+      "Alcohol withdrawal — start a CIWA protocol only"
+    ], answer: 1,
+    rationale: "Clonus and hyperreflexia with GI hyperactivity after adding a serotonergic drug point to serotonin syndrome, distinct from NMS (lead-pipe rigidity, reduced reflexes). Stop serotonergic agents and treat as an emergency." },
+  { difficulty: 3, topic: "Schizophrenia",
+    question: "A patient with schizophrenia on a stable antipsychotic dose shows flat affect, low motivation, and little speech, but no hallucinations, tremor, or rigidity. The nurse best distinguishes negative symptoms from EPS/depression by:",
+    options: [
+      "Assuming laziness and setting stricter unit rules",
+      "Assessing mood, suicidal ideation, medication effects, and functioning over time, and reporting findings to the team",
+      "Requesting an immediate large dose increase",
+      "Stopping the antipsychotic without notifying the provider"
+    ], answer: 1,
+    rationale: "Negative symptoms overlap with depression and EPS. Careful assessment of mood, safety, motor signs, and course guides treatment; dose escalation does not treat negative symptoms and adds EPS risk." },
+  { difficulty: 3, topic: "Bipolar disorder",
+    question: "A patient with bipolar I disorder presents with depressed mood, racing thoughts, irritability, insomnia, and suicidal ideation. The nurse recognizes this as concerning for:",
+    options: [
+      "A mixed-features episode with elevated suicide risk — urgent safety assessment and provider notification; antidepressant monotherapy is avoided",
+      "Simple unipolar depression — start an SSRI alone",
+      "Normal grief — no follow-up needed",
+      "Hypomania — encourage more activity"
+    ], answer: 0,
+    rationale: "Depressive symptoms combined with manic activation (mixed features) carry high suicide risk. Safety assessment is urgent, and antidepressant monotherapy can worsen cycling/agitation in bipolar disorder." },
+  { difficulty: 3, topic: "Personality disorders",
+    question: "A patient with borderline personality disorder tells one nurse, \"You're the only one who understands,\" and tells another that the first nurse \"said I don't have to follow the rules.\" The best team response is:",
+    options: [
+      "Let each nurse set individual rules to build rapport",
+      "Use one consistent care plan, clear boundaries, and team communication; address splitting calmly and non-punitively",
+      "Confront the patient as manipulative in front of peers",
+      "Discharge the patient for rule-breaking"
+    ], answer: 1,
+    rationale: "Splitting is managed with consistency: one plan, shared communication, and firm, caring boundaries. Individual exceptions and punitive confrontation both escalate the behavior." },
+  { difficulty: 3, topic: "Psychopharmacology",
+    question: "Three days after an antipsychotic dose increase, a patient paces constantly and says, \"I feel like I have to keep moving — it's unbearable.\" Increasing the antipsychotic again would most likely:",
+    options: [
+      "Cure the symptom, which is psychotic agitation",
+      "Worsen akathisia — this restlessness is an EPS side effect needing provider review and dose adjustment or adjunctive treatment",
+      "Cause agranulocytosis",
+      "Have no effect either way"
+    ], answer: 1,
+    rationale: "Subjective inner restlessness with pacing after a dose increase is akathisia. Mistaking it for agitation and raising the dose worsens it and increases distress and suicide risk." },
+  { difficulty: 3, topic: "Eating disorders",
+    question: "On day 3 of nutritional rehabilitation for severe anorexia nervosa, labs show falling phosphate, potassium, and magnesium with new edema. The nurse suspects:",
+    options: [
+      "Refeeding syndrome — notify the provider urgently, slow advancement, and replace electrolytes with cardiac monitoring",
+      "Serotonin syndrome — stop all nutrition permanently",
+      "Normal recovery — no action needed",
+      "Lithium toxicity — check a lithium level"
+    ], answer: 0,
+    rationale: "Rapid refeeding shifts phosphate, potassium, and magnesium into cells, risking cardiac and respiratory failure. Urgent provider notification, electrolyte replacement, and cautious feeding advancement are required." }
+];
+
+var SESSION_LENGTH = 10;
+var DIFFICULTY_NAMES = { 1: "Easy", 2: "Medium", 3: "Hard" };
+
+var state = null;
+
+function newState() {
+  return {
+    difficulty: 2,
+    used: {},
+    answered: 0,
+    correct: 0,
+    current: null,
+    locked: false
+  };
+}
+
+function pickQuestion() {
+  var order = [state.difficulty];
+  if (state.difficulty === 2) { order = [2, 3, 1]; }
+  if (state.difficulty === 3) { order = [3, 2, 1]; }
+  if (state.difficulty === 1) { order = [1, 2, 3]; }
+  for (var d = 0; d < order.length; d++) {
+    var pool = [];
+    for (var i = 0; i < QUESTIONS.length; i++) {
+      if (QUESTIONS[i].difficulty === order[d] && !state.used[i]) { pool.push(i); }
+    }
+    if (pool.length > 0) {
+      var idx = pool[Math.floor(Math.random() * pool.length)];
+      state.used[idx] = true;
+      return QUESTIONS[idx];
+    }
+  }
+  return null;
+}
+
+function el(id) { return document.getElementById(id); }
+
+function renderMeta() {
+  var n = Math.min(state.answered + 1, SESSION_LENGTH);
+  el("quiz-progress-label").textContent = "Question " + n + " of " + SESSION_LENGTH;
+  el("quiz-difficulty-label").textContent = "Difficulty: " + DIFFICULTY_NAMES[state.difficulty];
+  el("quiz-score-label").textContent = "Score: " + state.correct + " / " + state.answered;
+  el("quiz-progress-bar").style.width = (state.answered / SESSION_LENGTH * 100) + "%";
+}
+
+function showQuestion() {
+  state.current = pickQuestion();
+  state.locked = false;
+  if (!state.current) { finishQuiz(); return; }
+  renderMeta();
+  el("q-topic").textContent = state.current.topic + " · " + DIFFICULTY_NAMES[state.current.difficulty];
+  el("q-text").textContent = state.current.question;
+  var box = el("q-options");
+  box.innerHTML = "";
+  state.current.options.forEach(function (text, i) {
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "option-btn";
+    btn.textContent = String.fromCharCode(65 + i) + ". " + text;
+    btn.addEventListener("click", function () { answerQuestion(i); });
+    box.appendChild(btn);
+  });
+  var r = el("q-rationale");
+  r.className = "rationale";
+  r.innerHTML = "";
+  el("quiz-next-btn").disabled = true;
+  el("quiz-next-btn").textContent = (state.answered + 1 >= SESSION_LENGTH) ? "See my score" : "Next question";
+}
+
+function answerQuestion(choice) {
+  if (state.locked || !state.current) { return; }
+  state.locked = true;
+  var q = state.current;
+  var isCorrect = choice === q.answer;
+  state.answered += 1;
+  if (isCorrect) {
+    state.correct += 1;
+    state.difficulty = Math.min(3, state.difficulty + 1);
+  } else {
+    state.difficulty = Math.max(1, state.difficulty - 1);
+  }
+  var buttons = el("q-options").children;
+  for (var i = 0; i < buttons.length; i++) {
+    buttons[i].disabled = true;
+    if (i === q.answer) { buttons[i].classList.add("correct"); }
+    else if (i === choice) { buttons[i].classList.add("wrong"); }
+  }
+  var r = el("q-rationale");
+  r.innerHTML = "<strong>" + (isCorrect ? "Correct." : "Not quite.") + "</strong> " +
+    q.rationale.replace(/</g, "&lt;") +
+    "<br><em>" + (isCorrect ? "Nice work — the next question steps up in difficulty." : "No shame in that — the next question steps down so you can rebuild.") + "</em>";
+  r.className = "rationale show";
+  renderMeta();
+  el("quiz-next-btn").disabled = false;
+}
+
+function finishQuiz() {
+  el("quiz-body").style.display = "none";
+  el("quiz-progress-bar").style.width = "100%";
+  el("quiz-progress-label").textContent = "Complete";
+  el("quiz-score-label").textContent = "Score: " + state.correct + " / " + state.answered;
+  el("quiz-final-score").textContent = state.correct + " / " + state.answered;
+  var pct = state.answered ? Math.round(state.correct / state.answered * 100) : 0;
+  var msg;
+  if (pct >= 80) { msg = "Strong work (" + pct + "%). You handled the harder questions — keep reviewing rationales and weak topics."; }
+  else if (pct >= 60) { msg = "Good progress (" + pct + "%). Re-read the sections behind your missed questions, then retake the quiz."; }
+  else { msg = "Keep going (" + pct + "%). Start with the disorder and pharmacology tables above, then try again — the quiz adapts to you."; }
+  el("quiz-final-message").textContent = msg;
+  el("quiz-final").className = "score-box show";
+}
+
+function restartQuiz() {
+  state = newState();
+  el("quiz-final").className = "score-box";
+  el("quiz-body").style.display = "";
+  showQuestion();
+}
+
+el("quiz-next-btn").addEventListener("click", function () {
+  if (state.answered >= SESSION_LENGTH) { finishQuiz(); }
+  else { showQuestion(); }
+});
+el("quiz-restart-btn").addEventListener("click", restartQuiz);
+el("quiz-again-btn").addEventListener("click", restartQuiz);
+
+restartQuiz();
+</script>
+</body>
+</html>
