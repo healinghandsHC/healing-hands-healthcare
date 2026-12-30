@@ -337,6 +337,228 @@ async function hhHandleOwnerResources(req,env,url,path,method){
   return hhErr(req,404,'Not found');
 }
 
+
+/* ===== Healing Hands course/resource sharing (Dec 30, 2026) =====
+   Per-person access codes. Each code opens ONE resource only.
+   Courses: 30 days. Books/papers/materials: code gives a copy to download.
+   Public = free preview + request access. Owner approves -> code emailed.
+   Owner can also generate/revoke directly. Codes stored hashed only.
+   Shared view is watermarked; owner portion has no watermark. */
+const HH_RESOURCES={
+ 'tncc':{title:'TNCC Prep Program',kind:'course',preview:'tncc-prep.html'},
+ 'nclex':{title:'NCLEX Prep Program',kind:'course',preview:'nclex-prep.html'},
+ 'acls':{title:'ACLS Prep Course',kind:'course',preview:'acls-prep.html'},
+ 'pals':{title:'PALS Prep Course',kind:'course',preview:'pals-prep.html'},
+ 'cen':{title:'CEN Prep Course',kind:'course',preview:'cen-prep.html'},
+ 'psych':{title:'Psych Certification Prep Course (PMH-BC)',kind:'course',preview:'psych-prep.html'},
+ 'ccrn':{title:'CCRN — Critical Care Prep',kind:'course'},
+ 'pccn':{title:'PCCN — Progressive Care Prep',kind:'course'},
+ 'cmsrn':{title:'CMSRN — Med-Surg Prep',kind:'course'},
+ 'onc':{title:'ONC — Orthopaedic Prep',kind:'course'},
+ 'rnc-ob':{title:'RNC-OB — Inpatient Obstetric Prep',kind:'course'},
+ 'rnc-nic':{title:'RNC-NIC — Neonatal Intensive Care Prep',kind:'course'},
+ 'cpn':{title:'CPN — Pediatric Prep',kind:'course'},
+ 'capa':{title:'CAPA — Ambulatory Perianesthesia Prep',kind:'course'},
+ 'cpan':{title:'CPAN — Post Anesthesia Prep',kind:'course'},
+ 'cnor':{title:'CNOR — Perioperative Prep',kind:'course'},
+ 'crn':{title:'CRN — Radiology Prep',kind:'course'},
+ 'tcrn':{title:'TCRN — Trauma Prep',kind:'course'},
+ 'cfrn':{title:'CFRN — Flight Prep',kind:'course'},
+ 'ocn':{title:'OCN — Oncology Prep',kind:'course'},
+ 'chpn':{title:'CHPN — Hospice & Palliative Prep',kind:'course'},
+ 'cnn':{title:'CNN — Nephrology Prep',kind:'course'},
+ 'cgrn':{title:'CGRN — Gastroenterology Prep',kind:'course'},
+ 'book':{title:'Safe Staffing Saves Lives — full book',kind:'material',files:['safe-staffing-saves-lives-book-pdf','safe-staffing-saves-lives-book-docx']},
+ 'master-paper':{title:'Master research paper — full',kind:'material',files:['master-research-paper-pdf','master-research-paper-docx']},
+ 'rn-paper':{title:'RN ratio paper — full',kind:'material',files:['rn-ratio-paper-pdf','rn-ratio-paper-docx']},
+ 'cna-paper':{title:'CNA ratio paper — full',kind:'material',files:['cna-ratio-paper-pdf','cna-ratio-paper-docx']},
+ 'combined-paper':{title:'RN + CNA combined paper — full',kind:'material',files:['rn-cna-combined-paper-pdf','rn-cna-combined-paper-docx']}
+};
+const HH_SITE='https://healinghandshc.github.io/healing-hands-healthcare/';
+let hhAccessReady=false;
+const hhAccessHits=new Map();
+function hhAccessRate(ip,limit,windowMs){
+  const now=Date.now();
+  const arr=(hhAccessHits.get(ip)||[]).filter(t=>now-t<windowMs);
+  arr.push(now);hhAccessHits.set(ip,arr);
+  return arr.length<=limit;
+}
+async function hhAccessDb(env){
+  const db=new V(env.DATABASE_URL);
+  if(!hhAccessReady){
+    await db.sql("CREATE TABLE IF NOT EXISTS access_codes (id text PRIMARY KEY, code_hash text, person_name text, person_email text, resource_id text, resource_title text, kind text, status text DEFAULT 'active', expires_at timestamptz, use_count int DEFAULT 0, last_used_at timestamptz, created_by text, created_at timestamptz DEFAULT now())");
+    await db.sql("CREATE INDEX IF NOT EXISTS access_codes_hash_idx ON access_codes (code_hash)");
+    await db.sql("CREATE TABLE IF NOT EXISTS access_requests (id text PRIMARY KEY, person_name text, person_email text, resource_id text, resource_title text, message text, status text DEFAULT 'pending', created_at timestamptz DEFAULT now(), decided_at timestamptz)");
+    await db.sql("CREATE TABLE IF NOT EXISTS access_sessions (token_hash text PRIMARY KEY, code_id text, resource_id text, person_email text, expires_at timestamptz, created_at timestamptz DEFAULT now())");
+    await db.sql("CREATE TABLE IF NOT EXISTS course_share_links (resource_id text PRIMARY KEY, url text, updated_at timestamptz DEFAULT now())");
+    hhAccessReady=true;
+  }
+  return db;
+}
+function hhMakeCode(){
+  const chars='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const bytes=crypto.getRandomValues(new Uint8Array(12));
+  let s='';for(const b of bytes)s+=chars[b%chars.length];
+  return 'HH-'+s.slice(0,4)+'-'+s.slice(4,8)+'-'+s.slice(8,12);
+}
+function hhNormCode(c){return String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'')}
+async function hhCreateAccessCode(db,env,opts){
+  const res=HH_RESOURCES[opts.resourceId];
+  if(!res)return{error:'Unknown resource'};
+  const name=R(opts.name,120),email=String(opts.email||'').trim().toLowerCase();
+  if(!name||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return{error:'Name and a valid email are required'};
+  const code=hhMakeCode();
+  const id=k();
+  const expires=new Date(Date.now()+30*864e5);
+  await db.sql("INSERT INTO access_codes (id,code_hash,person_name,person_email,resource_id,resource_title,kind,status,expires_at,created_by) VALUES ($1,$2,$3,$4,$5,$6,$7,'active',$8,$9)",
+    [id,await L(hhNormCode(code)),name,email,opts.resourceId,res.title,res.kind,expires.toISOString(),opts.createdBy||'owner']);
+  const link=HH_SITE+'course-access.html?resource='+encodeURIComponent(opts.resourceId);
+  const expText=expires.toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric',timeZone:'America/New_York'});
+  let emailSent=false;
+  if(opts.sendEmail!==false){
+    const what=res.kind==='course'
+      ?'Your access runs for 30 days, through '+expText+'. This code opens this course only.'
+      :'Use your code by '+expText+' to download your copy. This code opens this title only.';
+    emailSent=await hhSendMail(env,email,'Your Healing Hands access: '+res.title,
+      'Hello '+name+',\n\nDerrick Collins / Healing Hands Healthcare shared this with you: '+res.title+'\n\n1. Open this link: '+link+'\n2. Enter your email ('+email+') and this access code: '+code+'\n\n'+what+'\nPlease do not forward the code — it is issued to you personally.\n\n© 2026 Derrick Collins / Healing Hands Healthcare. All rights reserved.\nQuestions: healinghandstogether@gmail.com');
+  }
+  try{await db.sql("INSERT INTO audit_log (id,status,payload) VALUES ($1,$2,$3::jsonb)",[k(),'access_code_created',JSON.stringify({resourceId:opts.resourceId,email:email,emailSent:emailSent})])}catch(e){}
+  return{id:id,code:code,link:link,email:email,name:name,resourceId:opts.resourceId,resourceTitle:res.title,kind:res.kind,expiresAt:expires.toISOString(),emailSent:emailSent};
+}
+async function hhGrantFor(db,row){
+  const res=HH_RESOURCES[row.resource_id]||{title:row.resource_title,kind:row.kind};
+  let shareUrl=null;
+  const links=await db.sql("SELECT url FROM course_share_links WHERE resource_id=$1 LIMIT 1",[row.resource_id]);
+  if(links.length&&links[0].url)shareUrl=links[0].url;
+  let files=[];
+  if(res.kind==='material'&&res.files){
+    const meta=await db.sql("SELECT id,title,filename FROM owner_resources WHERE id IN ($1,$2)",[res.files[0],res.files[1]||res.files[0]]);
+    files=res.files.map(fid=>{const m=meta.find(x=>x.id===fid);return{id:fid,title:m?m.title:fid,filename:m?m.filename:fid}});
+  }
+  return{resourceId:row.resource_id,resourceTitle:res.title,kind:res.kind,
+    previewUrl:res.preview?HH_SITE+res.preview:null,shareUrl:shareUrl,files:files,
+    personName:row.person_name,expiresAt:row.expires_at};
+}
+async function hhHandleCourseAccess(req,env,url,path,method){
+  if(method==='OPTIONS')return hhJson(req,{ok:true});
+  if(!env.DATABASE_URL)return hhErr(req,500,'Database not configured');
+  const db=await hhAccessDb(env);
+  const ip=req.headers.get('CF-Connecting-IP')||'local';
+  let body={};
+  if(method==='POST')body=await req.clone().json().catch(()=>({}));
+  /* Public: request access (free preview -> request -> owner approval emails code) */
+  if(path==='/access/request'&&method==='POST'){
+    if(!hhAccessRate('req:'+ip,10,36e5))return hhErr(req,429,'Too many requests — try again later');
+    const res=HH_RESOURCES[String(body.resourceId||'')];
+    if(!res)return hhErr(req,400,'Choose a resource');
+    const name=R(body.name,120),email=String(body.email||'').trim().toLowerCase();
+    if(!name||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return hhErr(req,400,'Name and a valid email are required');
+    const id=k();
+    await db.sql("INSERT INTO access_requests (id,person_name,person_email,resource_id,resource_title,message,status) VALUES ($1,$2,$3,$4,$5,$6,'pending')",
+      [id,name,email,String(body.resourceId),res.title,R(body.message,1000)||'']);
+    await hhSendMail(env,'healinghandstogether@gmail.com','Access request: '+res.title,
+      name+' ('+email+') requested access to: '+res.title+'\n\nMessage: '+(R(body.message,1000)||'(none)')+'\n\nApprove or deny in Shift Pickup -> Owner tools -> Owner Resources -> Share / access requests. Approving emails them a personal code (courses: 30 days, that course only; books/materials: a copy).');
+    return hhJson(req,{ok:true,message:'Request sent. If approved, your personal access code will be emailed to '+email+'.'},201);
+  }
+  /* Public: redeem link+code (code opens that one resource only) */
+  if(path==='/access/redeem'&&method==='POST'){
+    if(!hhAccessRate('redeem:'+ip,15,9e5))return hhErr(req,429,'Too many attempts — wait 15 minutes');
+    const email=String(body.email||'').trim().toLowerCase();
+    const resourceId=String(body.resourceId||'');
+    const rows=await db.sql("SELECT * FROM access_codes WHERE code_hash=$1 LIMIT 1",[await L(hhNormCode(body.code))]);
+    const row=rows[0];
+    if(!row||row.person_email!==email)return hhErr(req,401,'That code does not match that email. Check both and try again.');
+    if(resourceId&&row.resource_id!==resourceId)return hhErr(req,403,'This code opens '+(row.resource_title||'a different resource')+' only — not this one.');
+    if(row.status!=='active')return hhErr(req,403,'This code was revoked. Contact healinghandstogether@gmail.com.');
+    if(new Date(row.expires_at).getTime()<Date.now())return hhErr(req,403,'This code expired on '+new Date(row.expires_at).toLocaleDateString('en-US',{timeZone:'America/New_York'})+'. Request access again for a new code.');
+    await db.sql("UPDATE access_codes SET use_count=use_count+1,last_used_at=now() WHERE id=$1",[row.id]);
+    const token=K(32);
+    const sessExp=new Date(Math.min(new Date(row.expires_at).getTime(),Date.now()+12*36e5));
+    await db.sql("INSERT INTO access_sessions (token_hash,code_id,resource_id,person_email,expires_at) VALUES ($1,$2,$3,$4,$5)",
+      [await L(token),row.id,row.resource_id,email,sessExp.toISOString()]);
+    const grant=await hhGrantFor(db,row);
+    return hhJson(req,{ok:true,token:token,grant:grant});
+  }
+  if(path==='/access/verify'&&method==='POST'){
+    const rows=await db.sql("SELECT s.resource_id,s.person_email,s.expires_at AS sess_exp,c.* FROM access_sessions s JOIN access_codes c ON c.id=s.code_id WHERE s.token_hash=$1 LIMIT 1",[await L(String(body.token||''))]);
+    const row=rows[0];
+    if(!row||new Date(row.sess_exp).getTime()<Date.now()||row.status!=='active'||new Date(row.expires_at).getTime()<Date.now())
+      return hhErr(req,401,'Access session expired — enter your code again.');
+    if(body.resourceId&&row.resource_id!==String(body.resourceId))return hhErr(req,403,'This access opens a different resource only.');
+    return hhJson(req,{ok:true,grant:await hhGrantFor(db,row)});
+  }
+  /* Shared copy download for books/materials */
+  if(path==='/access/file'&&method==='GET'){
+    const token=url.searchParams.get('token')||'';
+    const fileId=url.searchParams.get('id')||'';
+    const rows=await db.sql("SELECT s.resource_id,s.expires_at AS sess_exp,c.status,c.expires_at FROM access_sessions s JOIN access_codes c ON c.id=s.code_id WHERE s.token_hash=$1 LIMIT 1",[await L(token)]);
+    const row=rows[0];
+    if(!row||new Date(row.sess_exp).getTime()<Date.now()||row.status!=='active'||new Date(row.expires_at).getTime()<Date.now())
+      return hhErr(req,401,'Access expired — enter your code again.');
+    const res=HH_RESOURCES[row.resource_id];
+    if(!res||res.kind!=='material'||!(res.files||[]).includes(fileId))
+      return hhErr(req,403,'This code does not open that file.');
+    const meta=await db.sql("SELECT id,title,filename,mime FROM owner_resources WHERE id=$1 LIMIT 1",[fileId]);
+    if(!meta.length)return hhErr(req,404,'Not found');
+    const chunks=await db.sql("SELECT data FROM owner_resource_chunks WHERE resource_id=$1 ORDER BY idx",[fileId]);
+    if(!chunks.length)return hhErr(req,404,'File not stored yet');
+    const bin=atob(chunks.map(r=>r.data).join(''));
+    const bytes=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+    const origin=req.headers.get('Origin')||'';
+    const h={'Content-Type':meta[0].mime||'application/octet-stream',
+      'Content-Disposition':'attachment; filename="'+String(meta[0].filename||fileId).replace(/"/g,'')+'"',
+      'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',
+      'Access-Control-Allow-Methods':'GET,OPTIONS','Access-Control-Allow-Headers':'Content-Type,Authorization',
+      'Access-Control-Expose-Headers':'Content-Disposition'};
+    if(['https://healinghandshc.github.io','http://localhost:8000','http://127.0.0.1:8000'].includes(origin))h['Access-Control-Allow-Origin']=origin;
+    return new Response(bytes,{status:200,headers:h});
+  }
+  /* Owner only below */
+  const user=await hhAuth(db,req);
+  if(!user)return hhErr(req,401,'Login required');
+  if(user.role!=='owner')return hhErr(req,403,'Owner only');
+  if(path==='/owner/access/create'&&method==='POST'){
+    const out=await hhCreateAccessCode(db,env,{name:body.name,email:body.email,resourceId:String(body.resourceId||''),sendEmail:body.sendEmail!==false,createdBy:user.email});
+    if(out.error)return hhErr(req,400,out.error);
+    return hhJson(req,{ok:true,access:out},201);
+  }
+  if(path==='/owner/access/list'&&method==='GET'){
+    const codes=await db.sql("SELECT id,person_name,person_email,resource_id,resource_title,kind,status,expires_at,use_count,last_used_at,created_at FROM access_codes ORDER BY created_at DESC LIMIT 200");
+    const requests=await db.sql("SELECT id,person_name,person_email,resource_id,resource_title,message,status,created_at FROM access_requests ORDER BY created_at DESC LIMIT 200");
+    const links=await db.sql("SELECT resource_id,url FROM course_share_links");
+    return hhJson(req,{codes:codes,requests:requests,shareLinks:links});
+  }
+  if(path==='/owner/access/revoke'&&method==='POST'){
+    await db.sql("UPDATE access_codes SET status='revoked' WHERE id=$1",[String(body.id||'')]);
+    await db.sql("DELETE FROM access_sessions WHERE code_id=$1",[String(body.id||'')]);
+    return hhJson(req,{ok:true});
+  }
+  if(path==='/owner/access/request/approve'&&method==='POST'){
+    const rows=await db.sql("SELECT * FROM access_requests WHERE id=$1 LIMIT 1",[String(body.id||'')]);
+    if(!rows.length)return hhErr(req,404,'Request not found');
+    if(rows[0].status!=='pending')return hhErr(req,409,'Already '+rows[0].status);
+    const out=await hhCreateAccessCode(db,env,{name:rows[0].person_name,email:rows[0].person_email,resourceId:rows[0].resource_id,sendEmail:true,createdBy:user.email});
+    if(out.error)return hhErr(req,400,out.error);
+    await db.sql("UPDATE access_requests SET status='approved',decided_at=now() WHERE id=$1",[rows[0].id]);
+    return hhJson(req,{ok:true,access:out});
+  }
+  if(path==='/owner/access/request/deny'&&method==='POST'){
+    await db.sql("UPDATE access_requests SET status='denied',decided_at=now() WHERE id=$1 AND status='pending'",[String(body.id||'')]);
+    return hhJson(req,{ok:true});
+  }
+  if(path==='/owner/access/share-link'&&method==='POST'){
+    const resourceId=String(body.resourceId||'');
+    if(!HH_RESOURCES[resourceId])return hhErr(req,400,'Unknown resource');
+    const linkUrl=R(body.url,500)||'';
+    if(linkUrl&&!/^https:\/\//.test(linkUrl))return hhErr(req,400,'Share link must start with https://');
+    if(linkUrl)await db.sql("INSERT INTO course_share_links (resource_id,url,updated_at) VALUES ($1,$2,now()) ON CONFLICT (resource_id) DO UPDATE SET url=$2,updated_at=now()",[resourceId,linkUrl]);
+    else await db.sql("DELETE FROM course_share_links WHERE resource_id=$1",[resourceId]);
+    return hhJson(req,{ok:true,resourceId:resourceId,url:linkUrl});
+  }
+  return hhErr(req,404,'Not found');
+}
+
 export default{async fetch(req,env,ctx){
   const url=new URL(req.url);
   const path=url.pathname.replace(/\/+$/,'')||'/';
@@ -345,6 +567,7 @@ export default{async fetch(req,env,ctx){
     if(path.startsWith('/offer/'))return await hhHandleOffer(req,env,url,path,method);
     if(path.startsWith('/screening/'))return await hhHandleScreening(req,env,url,path,method);
     if(path.startsWith('/owner/resources/'))return await hhHandleOwnerResources(req,env,url,path,method);
+    if(path.startsWith('/access/')||path.startsWith('/owner/access/'))return await hhHandleCourseAccess(req,env,url,path,method);
     /* Employee invites must carry a valid offer letter. */
     if(path==='/invites'&&method==='POST'&&env.DATABASE_URL){
       const body=await req.clone().json().catch(()=>({}));
@@ -380,6 +603,7 @@ export default{async fetch(req,env,ctx){
     if(path.startsWith('/offer/'))return hhErr(req,500,'Offer letter error: '+(e&&e.message||e));
     if(path.startsWith('/screening/'))return hhErr(req,500,'Screening error: '+(e&&e.message||e));
     if(path.startsWith('/owner/resources/'))return hhErr(req,500,'Owner resources error: '+(e&&e.message||e));
+    if(path.startsWith('/access/')||path.startsWith('/owner/access/'))return hhErr(req,500,'Course access error: '+(e&&e.message||e));
     /* Never break the existing API because of the offer wrapper. */
   }
   return hhOrig.fetch(req,env,ctx);
