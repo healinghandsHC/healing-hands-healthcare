@@ -288,6 +288,55 @@ async function hhHandleScreening(req,env,url,path,method){
   return hhErr(req,404,'Not found');
 }
 
+
+/* ===== Healing Hands Owner Resources (owner-only, Dec 30, 2026) =====
+   Full copies of Derrick's book and papers live in Neon, never in the
+   public repo. Served only to a signed-in OWNER session. Public site
+   keeps watermarked excerpts + request-a-copy only. */
+let hhResReady=false;
+async function hhResDb(env){
+  const db=new V(env.DATABASE_URL);
+  if(!hhResReady){
+    await db.sql("CREATE TABLE IF NOT EXISTS owner_resources (id text PRIMARY KEY, title text, filename text, mime text, size_bytes bigint, sha256 text, chunks int, sort int, created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now())");
+    await db.sql("CREATE TABLE IF NOT EXISTS owner_resource_chunks (resource_id text, idx int, data text, PRIMARY KEY (resource_id, idx))");
+    hhResReady=true;
+  }
+  return db;
+}
+async function hhHandleOwnerResources(req,env,url,path,method){
+  if(method==='OPTIONS')return hhJson(req,{ok:true});
+  if(!env.DATABASE_URL)return hhErr(req,500,'Database not configured');
+  const db=await hhResDb(env);
+  const user=await hhAuth(db,req);
+  if(!user)return hhErr(req,401,'Login required');
+  if(user.role!=='owner')return hhErr(req,403,'Owner only');
+  if(path==='/owner/resources/list'&&method==='GET'){
+    const rows=await db.sql("SELECT id,title,filename,mime,size_bytes,sha256,chunks FROM owner_resources ORDER BY sort");
+    return hhJson(req,{resources:rows});
+  }
+  if(path==='/owner/resources/file'&&method==='GET'){
+    const id=String(url.searchParams.get('id')||'');
+    const meta=await db.sql("SELECT id,title,filename,mime,size_bytes FROM owner_resources WHERE id=$1 LIMIT 1",[id]);
+    if(!meta.length)return hhErr(req,404,'Not found');
+    const rows=await db.sql("SELECT data FROM owner_resource_chunks WHERE resource_id=$1 ORDER BY idx",[id]);
+    if(!rows.length)return hhErr(req,404,'File not stored yet');
+    const b64=rows.map(r=>r.data).join('');
+    const bin=atob(b64);
+    const bytes=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+    try{await db.sql("INSERT INTO audit_log (id,status,payload) VALUES ($1,$2,$3::jsonb)",[k(),'owner_resource_download',JSON.stringify({actorEmail:user.email,resourceId:id})])}catch(e){}
+    const origin=req.headers.get('Origin')||'';
+    const h={'Content-Type':meta[0].mime||'application/octet-stream',
+      'Content-Disposition':'attachment; filename="'+String(meta[0].filename||id).replace(/"/g,'')+'"',
+      'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',
+      'Access-Control-Allow-Methods':'GET,OPTIONS','Access-Control-Allow-Headers':'Content-Type,Authorization',
+      'Access-Control-Expose-Headers':'Content-Disposition'};
+    if(['https://healinghandshc.github.io','http://localhost:8000','http://127.0.0.1:8000'].includes(origin))h['Access-Control-Allow-Origin']=origin;
+    return new Response(bytes,{status:200,headers:h});
+  }
+  return hhErr(req,404,'Not found');
+}
+
 export default{async fetch(req,env,ctx){
   const url=new URL(req.url);
   const path=url.pathname.replace(/\/+$/,'')||'/';
@@ -295,6 +344,7 @@ export default{async fetch(req,env,ctx){
   try{
     if(path.startsWith('/offer/'))return await hhHandleOffer(req,env,url,path,method);
     if(path.startsWith('/screening/'))return await hhHandleScreening(req,env,url,path,method);
+    if(path.startsWith('/owner/resources/'))return await hhHandleOwnerResources(req,env,url,path,method);
     /* Employee invites must carry a valid offer letter. */
     if(path==='/invites'&&method==='POST'&&env.DATABASE_URL){
       const body=await req.clone().json().catch(()=>({}));
@@ -329,6 +379,7 @@ export default{async fetch(req,env,ctx){
   }catch(e){
     if(path.startsWith('/offer/'))return hhErr(req,500,'Offer letter error: '+(e&&e.message||e));
     if(path.startsWith('/screening/'))return hhErr(req,500,'Screening error: '+(e&&e.message||e));
+    if(path.startsWith('/owner/resources/'))return hhErr(req,500,'Owner resources error: '+(e&&e.message||e));
     /* Never break the existing API because of the offer wrapper. */
   }
   return hhOrig.fetch(req,env,ctx);
