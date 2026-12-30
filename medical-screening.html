@@ -28,6 +28,12 @@ h2{margin-top:0}h3{margin:18px 0 6px}
 .item{display:flex;justify-content:space-between;gap:10px;align-items:center;border:1px solid #d9ece9;border-radius:12px;padding:12px;margin:8px 0}
 .wm{text-align:center;color:#678;font-size:13px;padding:14px}
 [hidden]{display:none!important}
+.edufig{margin:12px 0;border:1px solid #cfe8e4;border-radius:14px;padding:10px;background:#f7fcfb;break-inside:avoid}
+.edufig svg{display:block;width:100%;max-width:520px;height:auto;margin:0 auto}
+.edufig figcaption{font-size:14px;color:#345;margin-top:8px;text-align:center}
+.figwm{display:block;font-size:11px;color:#678;margin-top:4px}
+.eduitem{break-inside:avoid}
+@media print{.edufig{border:1px solid #999;background:#fff}.edufig svg{max-width:460px}}
 @media print{header,.noprint{display:none}body{background:#fff}.card{box-shadow:none;border:0}}
 </style></head><body>
 <header><h1>Medical Screening Application</h1><p>Healing Hands Healthcare — owner only. Screening and education only, not diagnosis or prescribing. Emergency: call 911. Mental health crisis: call or text 988.</p></header>
@@ -190,13 +196,13 @@ const EDU={
 "Memory problems":{e:"Memory changes deserve a workup: thyroid, B12, depression, sleep apnea, and medicines can all mimic dementia and some are reversible.",r:"Primary care; neurology / memory clinic.",m:"Treat reversible causes first; cholinesterase inhibitors only for diagnosed dementia."}
 };
 let step=0,answers={};
-$("#newBtn").onclick=()=>{step=0;answers={label:"",age:"",sex:"",conditions:[],redflags:[],symptoms:[],phq:Array(9).fill(0),gad:Array(7).fill(0),audit:[0,0,0],smoke:"",exercise:"",sleep:"",height:"",weight:"",bpSys:"",bpDia:"",meds:"",allergies:"",barriers:[],culture:"",faith:"",dietPrefs:[],fasting:"",gender:"",pronouns:"",pregnancy:"",providerPref:"",language:"",remedies:"",familyHx:[],otherSymptoms:"",otherSeverity:"",otherDuration:"",symptomDetails:{},abLocation:[],abSeverity:"",abDuration:"",abOnset:"",abCharacter:[],abTriggers:"",abRelief:"",abAssociated:[],abPregnancy:"",abOther:"",jointLocation:[],jointSeverity:"",jointDuration:"",jointOnset:"",jointSigns:[],jointTriggers:"",jointRelief:"",jointOther:""};
+$("#newBtn").onclick=()=>{step=0;answers={label:"",age:"",sex:"",conditions:[],redflags:[],symptoms:[],phq:Array(9).fill(0),gad:Array(7).fill(0),audit:[0,0,0],smoke:"",exercise:"",sleep:"",height:"",weight:"",bpSys:"",bpDia:"",meds:"",allergies:"",barriers:[],culture:"",faith:"",dietPrefs:[],fasting:"",gender:"",pronouns:"",pregnancy:"",providerPref:"",language:"",remedies:"",familyHx:[],otherSymptoms:"",otherSeverity:"",otherDuration:"",symptomDetails:{},abLocation:[],abSeverity:"",abDuration:"",abOnset:"",abCharacter:[],abTriggers:"",abRelief:"",abAssociated:[],abPregnancy:"",abOther:"",jointLocation:[],jointSeverity:"",jointDuration:"",jointOnset:"",jointSigns:[],jointTriggers:"",jointRelief:"",jointOther:"",safetyNow:"",abuseTypes:[],abuseDetails:[],trafficking:[],traffickingRisk:[],wantsHelp:"",safeContact:"",drugTypes:[],drugFreq:"",drugReady:"",drugRoute:[],drugDetails:[],nicotineTypes:[],nicotineDetails:[],quitReady:"",mindScreen:[],suicideDetail:[],functionDetails:[],needsScreen:[],sexHealth:[],preventionGaps:[],homeSafety:[],otherConcerns:""};
 $("#packetCard").hidden=true;$("#formCard").hidden=false;renderStep();};
 function checks(name,items,sel){return `<div class="grid">${items.map(i=>`<label class="check"><input type="checkbox" data-g="${name}" value="${esc(i)}" ${sel.includes(i)?"checked":""}>${esc(i)}</label>`).join("")}</div>`;}
 function scale(name,items,vals){return items.map((q,i)=>`<label>${esc(q)}</label><select data-s="${name}" data-i="${i}">${FREQ.map((f,v)=>`<option value="${v}" ${vals[i]==v?"selected":""}>${f}</option>`).join("")}</select>`).join("");}
 function renderStep(){
   const c=$("#formCard");let h="";
-  if(step===0)h=`<p class="step">Step 1 of 7 · Basics & conditions</p><h2>Who is this screening for?</h2>
+  if(step===0)h=`<p class="step">Step 1 of 11 · Basics & conditions</p><h2>Who is this screening for?</h2>
     <label>Label (first name or initials only)</label><input id="f_label" value="${esc(answers.label)}">
     <div class="grid"><div><label>Age</label><input id="f_age" type="number" min="0" max="120" value="${esc(answers.age)}"></div>
     <div><label>Sex assigned at birth (for lab/screening ranges)</label><select id="f_sex">${["","Female","Male","Intersex","Prefer not to say"].map(x=>`<option ${answers.sex==x?"selected":""}>${x}</option>`).join("")}</select></div>
@@ -205,7 +211,7 @@ function renderStep(){
     <div><label>Could you be pregnant, or planning pregnancy?</label><select id="f_pregnancy">${["","No","Yes","Possibly","Planning","Not applicable"].map(x=>`<option ${answers.pregnancy==x?"selected":""}>${x}</option>`).join("")}</select></div></div>
     <p class="hint">We ask only so education, screening, and medication safety fit you. Answer only what you are comfortable sharing.</p>
     <h3>Medical and mental health problems (check all)</h3>${checks("conditions",CONDITIONS,answers.conditions)}`;
-  if(step===1)h=`<p class="step">Step 2 of 7 · Warning signs</p><h2>Right now, do you have any of these?</h2>
+  if(step===1)h=`<p class="step">Step 2 of 11 · Warning signs</p><h2>Right now, do you have any of these?</h2>
     <div class="alert urgent">If any are happening now, call 911 (or 988 for thoughts of harming yourself) before finishing this screening.</div>
     ${checks("redflags",REDFLAGS,answers.redflags)}
     <h3>Other symptoms lately — check all that apply, by body system</h3>
@@ -240,13 +246,13 @@ function renderStep(){
     <label>Any other symptoms lately not listed above?</label><textarea id="f_otherSymptoms" rows="3" placeholder="Type any other symptoms here — what, where, when it started, what makes it better or worse">${esc(answers.otherSymptoms)}</textarea>
     <div class="grid"><div><label>Other symptom severity (0–10)</label><select id="f_otherSeverity">${["","0","1","2","3","4","5","6","7","8","9","10"].map(x=>`<option ${answers.otherSeverity==x?"selected":""}>${x}</option>`).join("")}</select></div>
     <div><label>Other symptom duration</label><select id="f_otherDuration">${["","Minutes","Hours","1–2 days","3–7 days","1–4 weeks","Over a month","Comes and goes"].map(x=>`<option ${answers.otherDuration==x?"selected":""}>${x}</option>`).join("")}</select></div></div>`;
-  if(step===2)h=`<p class="step">Step 3 of 7 · Depression (PHQ-9)</p><h2>Over the last 2 weeks, how often have you been bothered by:</h2>${scale("phq",PHQ,answers.phq)}`;
-  if(step===3)h=`<p class="step">Step 4 of 7 · Anxiety (GAD-7)</p><h2>Over the last 2 weeks, how often have you been bothered by:</h2>${scale("gad",GAD,answers.gad)}`;
-  if(step===4)h=`<p class="step">Step 5 of 7 · Alcohol (AUDIT-C)</p>
+  if(step===2)h=`<p class="step">Step 3 of 11 · Depression (PHQ-9)</p><h2>Over the last 2 weeks, how often have you been bothered by:</h2>${scale("phq",PHQ,answers.phq)}`;
+  if(step===3)h=`<p class="step">Step 4 of 11 · Anxiety (GAD-7)</p><h2>Over the last 2 weeks, how often have you been bothered by:</h2>${scale("gad",GAD,answers.gad)}`;
+  if(step===4)h=`<p class="step">Step 5 of 11 · Alcohol (AUDIT-C)</p>
     <label>How often do you drink alcohol?</label><select data-s="audit" data-i="0">${["Never","Monthly or less","2–4 times a month","2–3 times a week","4+ times a week"].map((x,v)=>`<option value="${v}" ${answers.audit[0]==v?"selected":""}>${x}</option>`).join("")}</select>
     <label>How many drinks on a typical drinking day?</label><select data-s="audit" data-i="1">${["1–2","3–4","5–6","7–9","10+"].map((x,v)=>`<option value="${v}" ${answers.audit[1]==v?"selected":""}>${x}</option>`).join("")}</select>
     <label>How often 6 or more drinks on one occasion?</label><select data-s="audit" data-i="2">${["Never","Less than monthly","Monthly","Weekly","Daily/almost daily"].map((x,v)=>`<option value="${v}" ${answers.audit[2]==v?"selected":""}>${x}</option>`).join("")}</select>`;
-  if(step===5)h=`<p class="step">Step 6 of 7 · Habits & numbers</p>
+  if(step===5)h=`<p class="step">Step 6 of 11 · Habits & numbers</p>
     <div class="grid">
     <div><label>Height (inches)</label><input id="f_height" type="number" value="${esc(answers.height)}"></div>
     <div><label>Weight (lb)</label><input id="f_weight" type="number" value="${esc(answers.weight)}"></div>
@@ -255,7 +261,7 @@ function renderStep(){
     <label>Smoking / vaping</label><select id="f_smoke">${["","Never","Former","Current — some days","Current — daily"].map(x=>`<option ${answers.smoke==x?"selected":""}>${x}</option>`).join("")}</select>
     <label>Exercise per week</label><select id="f_exercise">${["","None","1–2 days","3–4 days","5+ days"].map(x=>`<option ${answers.exercise==x?"selected":""}>${x}</option>`).join("")}</select>
     <label>Sleep per night</label><select id="f_sleep">${["","Under 5 hours","5–6 hours","7–8 hours","Over 8 hours"].map(x=>`<option ${answers.sleep==x?"selected":""}>${x}</option>`).join("")}</select>`;
-  if(step===6)h=`<p class="step">Step 7 of 7 · Medicines & barriers</p>
+  if(step===6)h=`<p class="step">Step 7 of 11 · Medicines & barriers</p>
     <label>Current medicines (names only, no doses needed)</label><textarea id="f_meds" rows="3">${esc(answers.meds)}</textarea>
     <label>Allergies</label><textarea id="f_allergies" rows="2">${esc(answers.allergies)}</textarea>
     <h3>Culture, faith, and preferences</h3>
@@ -272,8 +278,59 @@ function renderStep(){
     <h3>Family history (optional, helps ancestry-related screening)</h3>
     ${checks("familyHx",["Sickle cell disease/trait","Thalassemia","Tay-Sachs / carrier screening","G6PD deficiency","Diabetes in close family","Heart disease before age 55","Cancer in close family"],answers.familyHx)}
     <h3>What makes care hard?</h3>${checks("barriers",["No insurance","Cost of medicine","Transportation","No regular doctor","Work schedule","Housing instability","Food insecurity","Language barrier"],answers.barriers)}`;
+  if(step===7)h=`<p class="step">Step 8 of 11 · Safety, abuse & trafficking</p><h2>Private safety screening</h2>
+    <div class="alert info"><b>Answer only in private, only if it is safe.</b> Every question is optional — skip or choose “Prefer not to answer.” You do not have to disclose anything to get resources. Abuse can happen in any culture, faith, ethnicity, gender, age, or relationship, and it is never your fault.</div>
+    <p><button type="button" class="btn danger" onclick="location.replace('https://www.weather.gov/')">Quick exit</button> <span class="hint">Leaves this page fast. It may not clear browser history.</span></p>
+    <div class="alert urgent"><b>Immediate danger: call 911.</b> Domestic violence: 1-800-799-7233, text START to 88788. Sexual assault: 1-800-656-4673. Human trafficking: 1-888-373-7888, text 233733. Child abuse: 1-800-422-4453. Elder help: 1-800-677-1116. Crisis: 988. Poison Control: 1-800-222-1222.</div>
+    <label>Are you safe right now?</label><select id="f_safetyNow">${["","Safe now","Not safe now","Not sure","Prefer not to answer"].map(x=>`<option ${answers.safetyNow==x?"selected":""}>${x}</option>`).join("")}</select>
+    <h3>Has any of this happened to you, or are you worried about someone else? (check all, or skip)</h3>
+    ${checks("abuseTypes",["Intimate partner abuse","Sexual abuse or assault","Physical abuse","Emotional or verbal abuse","Child abuse concern","Elder or vulnerable adult abuse","Neglect — by a caregiver","Neglect — unable to care for self","Financial exploitation","Human trafficking — forced work","Human trafficking — forced or coerced sex","Stalking or monitoring","Unsafe at home","None of these","Prefer not to answer"],answers.abuseTypes)}
+    <h3>Details you choose to share (optional)</h3>
+    ${checks("abuseDetails",["Happening now","Happened in the past year","Happened in the past","Afraid of someone at home","Hit, pushed, choked, or restrained","Threatened with harm","Forced or pressured into sex","Someone controls money, medicine, phone, or transport","Injuries needing care","Children or dependents may be at risk","I have a safe place to go","I want resources only","I want help now","Prefer not to answer"],answers.abuseDetails)}
+    <h3>Human trafficking — labor and sex trafficking signs (check any that fit, or skip)</h3>
+    <p class="hint">Trafficking is about force, fraud, or coercion — not about culture, faith, ethnicity, gender, immigration, or the kind of work. You do not need to use the word “trafficking” or prove anything to get help.</p>
+    ${checks("trafficking",["Identity documents withheld","Money or pay withheld","Movement controlled or cannot leave","Communication monitored or controlled","Forced to work or work conditions changed","Forced or coerced sex / commercial sex","Debt owed to a controller or employer","Threats to me, family, or immigration status","Unsafe or controlled housing","Someone speaks for me and will not leave me alone","A minor may be exploited","Prefer not to answer"],answers.trafficking)}
+    <h3>Risk factors and support needs (optional — these never blame or label you)</h3>
+    <p class="hint">These experiences can raise risk and point to support that may help. Checking one does <b>not</b> mean trafficking happened.</p>
+    ${checks("traffickingRisk",["Unstable housing or homelessness","Runaway or foster care history","Prior abuse or neglect","Substance use, or someone using substances to control me","Economic insecurity or debt","Isolation or limited support","Immigration or language barriers","Disability or dependence on a caregiver","Rejection related to sexual orientation or gender identity","Online recruitment, grooming, or controlling online contact","Older or controlling partner","Frequent moves","School or work absence","Untreated injuries, STIs, or pregnancy","Mental health distress","Prefer not to answer"],answers.traffickingRisk)}
+    <label>What would you like?</label><select id="f_wantsHelp">${["","Resources only","Help now","Safety planning","Medical care","Legal or advocacy help","Not now","Prefer not to answer"].map(x=>`<option ${answers.wantsHelp==x?"selected":""}>${x}</option>`).join("")}</select>
+    <label>Safe way to contact you (optional — only if safe)</label><input id="f_safeContact" value="${esc(answers.safeContact)}" placeholder="Safe phone, text, email, or 'do not contact'">`;
+  if(step===8)h=`<p class="step">Step 9 of 11 · Drugs, nicotine & alcohol risks</p><h2>Substance and nicotine screening</h2>
+    <p class="hint">Nonjudgmental and private. Skip or choose “Prefer not to answer” for anything. Honest answers help with overdose, withdrawal, pregnancy, and medicine safety — not punishment.</p>
+    <h3>In the past year, have you used any of these? (check all)</h3>
+    ${checks("drugTypes",["Cannabis","Cocaine or crack","Prescription opioids not as prescribed","Heroin","Fentanyl or unknown pills/powders","Methamphetamine","Other stimulants","Benzodiazepines or sedatives not as prescribed","Hallucinogens","Inhalants","Prescription stimulants not as prescribed","Other prescription medicine misuse","Multiple substances on the same day","None of these","Prefer not to answer"],answers.drugTypes)}
+    <div class="grid"><div><label>How often?</label><select id="f_drugFreq">${["","Daily or almost daily","Weekly","Monthly","Less than monthly","Only in the past","Prefer not to answer"].map(x=>`<option ${answers.drugFreq==x?"selected":""}>${x}</option>`).join("")}</select></div>
+    <div><label>Readiness to cut down or quit</label><select id="f_drugReady">${["","Ready now","Thinking about it","Not ready","Want treatment information","Prefer not to answer"].map(x=>`<option ${answers.drugReady==x?"selected":""}>${x}</option>`).join("")}</select></div></div>
+    <h3>Route and risks (optional)</h3>
+    ${checks("drugRoute",["Smoked or vaped","Swallowed","Snorted","Injected","Other route","Prefer not to answer"],answers.drugRoute)}
+    ${checks("drugDetails",["Injection use","Sharing injection or smoking equipment","Overdose ever","Overdose in the past year","Withdrawal symptoms when stopping","Strong cravings","Unable to cut down","Using alone","Driving after use","Problems at work, school, or home","Legal problems","Want naloxone (Narcan) information","Prefer not to answer"],answers.drugDetails)}
+    <h3>Nicotine and tobacco (check all)</h3>
+    ${checks("nicotineTypes",["Cigarettes","Vaping / e-cigarettes","Cigars","Smokeless tobacco (chew, dip, snuff)","Nicotine pouches","Hookah","Secondhand smoke at home or work","None of these","Prefer not to answer"],answers.nicotineTypes)}
+    ${checks("nicotineDetails",["Use daily","Use within 30 minutes of waking","Tried to quit before","Ready to quit within 30 days","Want quit help or medicine information","Children or pregnancy in the home","Prefer not to answer"],answers.nicotineDetails)}
+    <label>Quit readiness</label><select id="f_quitReady">${["","Ready now","Thinking about it","Not ready","Already quit","Prefer not to answer"].map(x=>`<option ${answers.quitReady==x?"selected":""}>${x}</option>`).join("")}</select>`;
+  if(step===9)h=`<p class="step">Step 10 of 11 · Mind, behavior & function</p><h2>Issues that can affect health and safety</h2>
+    <p class="hint">Private, trauma-informed, and nonjudgmental. Skip anything. If you may act on thoughts of harming yourself, call or text 988 now; if someone is in immediate danger, call 911.</p>
+    <h3>In the past year, have any of these been a concern? (check all)</h3>
+    ${checks("mindScreen",["Suicidal thoughts","Self-harm","Thoughts of harming someone else","Urges toward violence","Trauma or PTSD symptoms","Eating disorder concerns (restriction, bingeing, purging)","Gambling problems","Gaming or internet problems","Compulsive sexual behavior concerns","Insomnia","Sleep apnea signs (snoring, pauses, daytime sleepiness)","Memory or cognitive problems","Chronic pain limiting daily function","Disability or difficulty with daily activities","Falls or fear of falling","Frailty, weakness, or slow walking","None of these","Prefer not to answer"],answers.mindScreen)}
+    <h3>Suicide and self-harm safety (only if you choose to answer)</h3>
+    ${checks("suicideDetail",["Thoughts only, no plan","A plan","Intent to act","Access to means (firearm, medicines, other)","Recent attempt or self-harm","Feeling unsafe right now","I have a support person","I want help now","Prefer not to answer"],answers.suicideDetail)}
+    <h3>Daily function (check all)</h3>
+    ${checks("functionDetails",["Trouble bathing, dressing, eating, or toileting","Needs help at home","Uses cane, walker, or wheelchair","Fell in the past year","Afraid of falling","Trouble with stairs or walking","Driving concerns","Prefer not to answer"],answers.functionDetails)}`;
+  if(step===10)h=`<p class="step">Step 11 of 11 · Life needs, prevention & home safety</p><h2>Support needs and screening gaps</h2>
+    <p class="hint">Optional and nonjudgmental. These answers connect you to resources and respectful care for every culture, faith, ethnicity, and gender.</p>
+    <h3>Life needs (check all)</h3>
+    ${checks("needsScreen",["Food insecurity","Housing insecurity","Transportation insecurity","Medication cost or access problems","Difficulty understanding health information","Utility or phone/internet insecurity","Social isolation or loneliness","Caregiver strain","None of these","Prefer not to answer"],answers.needsScreen)}
+    <h3>Sexual health, pregnancy, and contraception (optional)</h3>
+    ${checks("sexHealth",["STI or HIV risk concern","Sex without a condom or barrier","New or multiple partners","Partner with an STI","Want STI or HIV testing","Interested in PrEP (HIV prevention)","Contraception needed or wanted","Planning pregnancy","Sexual pain or function concerns","None of these","Prefer not to answer"],answers.sexHealth)}
+    <h3>Prevention gaps (check all)</h3>
+    ${checks("preventionGaps",["Vaccines overdue or unsure","Cancer screening overdue or unsure","Dental care overdue or tooth pain","Vision check overdue or vision problems","Hearing check overdue or hearing problems","Blood pressure or diabetes screening gaps","None of these","Prefer not to answer"],answers.preventionGaps)}
+    <h3>Firearm and driving safety (optional)</h3>
+    ${checks("homeSafety",["Firearm in the home","Firearm stored unlocked or loaded","Concern a child or unsafe person could access a firearm","Interested in safe storage or a lock","Driving difficulty","Driving after alcohol, drugs, or sedating medicine","Seat belt not always used","None of these","Prefer not to answer"],answers.homeSafety)}
+    <label>Anything else causing issues in your life or health? (type in your own words)</label>
+    <textarea id="f_otherConcerns" rows="3" placeholder="Optional — skip if you prefer">${esc(answers.otherConcerns)}</textarea>
+    <div class="alert info">Safety resources stay in your packet: 911 emergency · 988 crisis · Domestic violence 1-800-799-7233 · Sexual assault 1-800-656-4673 · Trafficking 1-888-373-7888 / text 233733 · Poison Control 1-800-222-1222.</div>`;
   h+=`<div class="noprint">${step>0?'<button class="btn ghost" id="backBtn">Back</button>':""}
-      <button class="btn" id="nextBtn">${step===6?"Create my education packet":"Next"}</button>
+      <button class="btn" id="nextBtn">${step===10?"Create my education packet":"Next"}</button>
       <p class="msg" id="formMsg"></p></div>`;
   c.innerHTML=h;
   if(step===1){
@@ -290,11 +347,11 @@ function renderStep(){
     renderDetails();
   }
   const back=$("#backBtn");if(back)back.onclick=()=>{collect();step--;renderStep();};
-  $("#nextBtn").onclick=async()=>{collect();if(step<6){step++;renderStep();window.scrollTo(0,0);}else finish();};
+  $("#nextBtn").onclick=async()=>{collect();if(step<10){step++;renderStep();window.scrollTo(0,0);}else finish();};
 }
 function collect(){
   document.querySelectorAll("[data-g]").forEach(el=>{});
-  ["conditions","redflags","symptoms","barriers","dietPrefs","familyHx","abLocation","abCharacter","abAssociated","jointLocation","jointSigns"].forEach(g=>{
+  ["conditions","redflags","symptoms","barriers","dietPrefs","familyHx","abLocation","abCharacter","abAssociated","jointLocation","jointSigns","abuseTypes","abuseDetails","trafficking","traffickingRisk","drugTypes","drugRoute","drugDetails","nicotineTypes","nicotineDetails","mindScreen","suicideDetail","functionDetails","needsScreen","sexHealth","preventionGaps","homeSafety"].forEach(g=>{
     const els=document.querySelectorAll(`[data-g="${g}"]`);
     if(els.length)answers[g]=[...els].filter(e=>e.checked).map(e=>e.value);
   });
@@ -302,7 +359,7 @@ function collect(){
   document.querySelectorAll("[data-sym-sev]").forEach(el=>{const n=decodeURIComponent(el.dataset.symSev);answers.symptomDetails[n]=answers.symptomDetails[n]||{};answers.symptomDetails[n].severity=el.value;});
   document.querySelectorAll("[data-sym-dur]").forEach(el=>{const n=decodeURIComponent(el.dataset.symDur);answers.symptomDetails[n]=answers.symptomDetails[n]||{};answers.symptomDetails[n].duration=el.value;});
   document.querySelectorAll("[data-s]").forEach(el=>{answers[el.dataset.s][+el.dataset.i]=+el.value;});
-  ["label","age","sex","height","weight","bpSys","bpDia","smoke","exercise","sleep","meds","allergies","culture","faith","language","providerPref","fasting","remedies","gender","pronouns","pregnancy","otherSymptoms","otherSeverity","otherDuration","abSeverity","abDuration","abOnset","abTriggers","abRelief","abPregnancy","abOther","jointSeverity","jointDuration","jointOnset","jointTriggers","jointRelief","jointOther"].forEach(f=>{
+  ["label","age","sex","height","weight","bpSys","bpDia","smoke","exercise","sleep","meds","allergies","culture","faith","language","providerPref","fasting","remedies","gender","pronouns","pregnancy","otherSymptoms","otherSeverity","otherDuration","abSeverity","abDuration","abOnset","abTriggers","abRelief","abPregnancy","abOther","jointSeverity","jointDuration","jointOnset","jointTriggers","jointRelief","jointOther","safetyNow","wantsHelp","safeContact","drugFreq","drugReady","quitReady","otherConcerns"].forEach(f=>{
     const el=$("#f_"+f);if(el)answers[f]=el.value;
   });
 }
@@ -388,6 +445,102 @@ function buildPacket(a){
     meds.push("Joint pain — classes to discuss only, no doses, not prescribing: topical NSAID or rubs, acetaminophen, oral NSAID class only with stomach/kidney/blood-pressure/heart/pregnancy/blood-thinner review; heat/ice and therapy. DMARD/biologic, gout, oral steroid, or joint-injection treatments only after clinician diagnosis. Pharmacist: check pork/gelatin, alcohol, lactose, halal/kosher ingredient concerns and fasting timing; discuss modesty/chaperone/provider-gender preference for examinations.");
   }
 
+  /* ---------- Comprehensive safety / substance / life-issue screening ---------- */
+  const cleanArr=x=>(x||[]).filter(v=>v&&!/^None of these$|^Prefer not to answer$/.test(v));
+  const hasIn=(arr,...names)=>names.some(n=>(arr||[]).includes(n));
+  const abuseT=cleanArr(a.abuseTypes),abuseD=cleanArr(a.abuseDetails),traf=cleanArr(a.trafficking),trafRisk=cleanArr(a.traffickingRisk);
+  if(a.safetyNow==="Not safe now"||a.wantsHelp==="Help now"||hasIn(abuseD,"Happening now","I want help now")){
+    urgency="URGENT";alerts.push({t:"urgent",x:"URGENT safety concern: if you are in immediate danger call 911 now. Domestic violence 1-800-799-7233 (text START to 88788), sexual assault 1-800-656-4673, human trafficking 1-888-373-7888 (text 233733), crisis 988. Use the quick-exit and a safer device if someone monitors you."});
+  }
+  if(abuseT.length||abuseD.length||a.safetyNow==="Not sure"){
+    if(urgency!=="URGENT")alerts.push({t:"warn",x:"Safety/abuse concern noted ("+[...abuseT,...abuseD].join(", ")+"). Support and safety planning are available without judgment and without requiring disclosure. Ask for a private conversation, advocate, social worker, and safe contact method."});
+    education.push({title:"Safety, abuse & support",text:"Abuse — intimate partner, sexual, physical, emotional, child, elder or vulnerable-adult abuse, neglect, stalking, or financial exploitation — is never the victim's fault, in any culture, faith, ethnicity, or gender. Safety planning can include a safe place, trusted person, copies of documents and medicine, a code word, and advocate support. Medical care can treat injuries, STI/pregnancy risk, and document findings only with consent where the law allows; clinicians may have legal duties to report child, elder, or vulnerable-adult abuse and will explain limits of confidentiality. Resources: 911, 988, domestic violence 1-800-799-7233 / text START to 88788, sexual assault 1-800-656-4673, Childhelp 1-800-422-4453, Eldercare 1-800-677-1116."});
+    referrals.add("Domestic violence / sexual assault advocate and social work (private, safe contact only).");
+    referrals.add("Legal aid / victim advocacy; child or adult protective services evaluation where required or consented.");
+    if(hasIn(abuseD,"Hit, pushed, choked, or restrained","Injuries needing care"))referrals.add("Urgent medical evaluation for injuries, head/neck injury, or strangulation symptoms.");
+  }
+  if(traf.length){
+    alerts.push({t:urgency==="URGENT"?"urgent":"warn",x:"Possible human trafficking signs noted ("+traf.join(", ")+"). You do not have to label it or prove anything. National Human Trafficking Hotline 1-888-373-7888, text 233733 — confidential, 24/7. Call 911 for immediate danger."});
+    education.push({title:"Human trafficking — labor & sex trafficking support",text:"Labor and sex trafficking involve force, fraud, or coercion: documents or money withheld, movement or communication controlled, forced work or sex, debt, threats, or unsafe controlled housing. Help can include safety planning, housing, medical care, immigration/legal advocacy, and substance-use or mental-health care — without requiring disclosure, police contact, or leaving immediately. Ask to speak privately, with a qualified interpreter and without anyone who may be controlling you present."});
+    referrals.add("National Human Trafficking Hotline 1-888-373-7888 / text 233733; trafficking-informed advocate, housing, and legal aid.");
+  }
+  if(trafRisk.length){
+    education.push({title:"Support needs & trafficking risk factors",text:"You noted support needs that can raise vulnerability ("+trafRisk.join(", ")+"). This does not label you and is never blame. Housing, food, income/debt help, language access, disability support, affirming support after rejection, school/work support, treatment for injuries/STIs/pregnancy, mental-health care, and a trusted support person can lower risk. Online grooming or a controlling partner deserves a private safety conversation. Resources: trafficking hotline 1-888-373-7888 / text 233733, 988, 911 for immediate danger."});
+    referrals.add("Social work / community resources for housing, food, income, language, disability, and affirming support needs.");
+    if(hasIn(trafRisk,"Unstable housing or homelessness","Runaway or foster care history"))referrals.add("Housing / youth homelessness services and safety planning.");
+    if(hasIn(trafRisk,"Untreated injuries, STIs, or pregnancy"))referrals.add("Prompt medical care for injuries, STI testing/treatment, and pregnancy care or options counseling.");
+  }
+  const drugT=cleanArr(a.drugTypes),drugD=cleanArr(a.drugDetails),drugR=cleanArr(a.drugRoute);
+  if(drugT.length){
+    const opioid=drugT.some(x=>/opioid|heroin|fentanyl/i.test(x));
+    education.push({title:"Substance use & overdose safety",text:"You reported: "+drugT.join(", ")+(a.drugFreq?(" ("+a.drugFreq.toLowerCase()+")"):"")+(drugR.length?("; route: "+drugR.join(", ").toLowerCase()):"")+". This is health information, not judgment. Unknown pills/powders may contain fentanyl. Avoid using alone, avoid mixing opioids with alcohol or benzodiazepines/sedatives, never share equipment, and seek care for withdrawal — alcohol and benzodiazepine withdrawal can be dangerous. SAMHSA helpline 1-800-662-4357. Poison Control 1-800-222-1222. Overdose: call 911 and give naloxone if available."});
+    referrals.add("Addiction medicine / substance-use treatment and peer recovery support; SAMHSA 1-800-662-4357.");
+    if(opioid){alerts.push({t:"warn",x:"Opioid/fentanyl risk: carry naloxone (Narcan), teach household members to use it, avoid using alone, and ask about medications for opioid use disorder. Call 911 for overdose."});
+      meds.push("Opioid use disorder — discuss only, no doses: naloxone for overdose reversal; buprenorphine, methadone, or naltrexone through a prescriber/program after assessment of withdrawal, pregnancy, liver health, other sedatives, and interactions.");}
+    if(hasIn(drugD,"Injection use")||drugR.includes("Injected")){alerts.push({t:"warn",x:"Injection use raises infection risk (HIV, hepatitis, skin/heart infection). Ask about sterile equipment, wound care, HIV/hepatitis testing, vaccines, and PrEP."});referrals.add("Harm-reduction services, HIV/hepatitis testing, wound care, and PrEP evaluation.");}
+    if(hasIn(drugD,"Overdose ever","Overdose in the past year","Withdrawal symptoms when stopping","Using alone"))alerts.push({t:"warn",x:"Overdose/withdrawal risk noted. Make an overdose plan, keep naloxone available if opioids may be involved, and get medical help for withdrawal instead of stopping suddenly."});
+    if(drugT.includes("Multiple substances on the same day"))alerts.push({t:"warn",x:"Polysubstance use raises overdose and interaction risk, especially opioids with alcohol, benzodiazepines, or other sedatives."});
+    if(/cannabis/i.test(drugT.join(" ")))meds.push("Cannabis: no FDA-approved medicine specifically for cannabis use disorder; therapy/peer support and treatment of anxiety, sleep, pain, or nausea causes may be discussed. Avoid driving after use; pregnancy and psychosis risk need prescriber review.");
+    if(drugT.some(x=>/cocaine|methamphetamine|stimulant/i.test(x)))meds.push("Stimulant use: no single approved anti-craving medicine; behavioral treatment, sleep, nutrition, heart/blood-pressure and mental-health review are central. Chest pain, overheating, severe agitation, or psychosis needs emergency care.");
+  }
+  const nicT=cleanArr(a.nicotineTypes),nicD=cleanArr(a.nicotineDetails);
+  if(nicT.length){
+    education.push({title:"Nicotine, vaping & tobacco",text:"You reported: "+nicT.join(", ")+". Nicotine harms heart, lungs, pregnancy, and healing; secondhand smoke harms children and household members. Quitting at any age helps, and support doubles success: 1-800-QUIT-NOW (1-800-784-8669). A quit date, triggers plan, and medicine discussion can be built around your readiness"+(a.quitReady?(" ("+a.quitReady.toLowerCase()+")"):"")+"."});
+    referrals.add("Tobacco quit program / quitline 1-800-QUIT-NOW; primary care for quit plan.");
+    meds.push("Nicotine quitting — discuss only, no doses: nicotine replacement (patch, gum, lozenge), varenicline, or bupropion. Prescriber checks pregnancy, seizures/eating disorders (bupropion), mood/sleep, heart disease, and other medicines first.");
+  }
+  const mind=cleanArr(a.mindScreen),sui=cleanArr(a.suicideDetail),func=cleanArr(a.functionDetails);
+  if(hasIn(sui,"A plan","Intent to act","Recent attempt or self-harm","Feeling unsafe right now","I want help now")||hasIn(mind,"Thoughts of harming someone else","Urges toward violence")){
+    urgency="URGENT";alerts.push({t:"urgent",x:"URGENT: suicidal plan/intent, recent self-harm, feeling unsafe, or thoughts/urges to harm someone else need help now — call or text 988, call 911 for immediate danger, and do not stay alone with access to means."});
+  }else if(hasIn(mind,"Suicidal thoughts","Self-harm")){
+    alerts.push({t:"warn",x:"Suicidal thoughts/self-harm noted. Call or text 988 any time, make a safety plan with a clinician, secure firearms and medicines, and tell a trusted person."});
+  }
+  if(mind.length){
+    const topics=[["Trauma or PTSD symptoms","Trauma & PTSD","Trauma responses are survival responses, not weakness. Trauma-focused therapy, sleep and grounding skills, and prescriber review can help; you control how much you share and at what pace.","Trauma-informed behavioral health."],
+    ["Eating disorder concerns (restriction, bingeing, purging)","Eating disorder support","Restriction, bingeing, or purging can harm heart, electrolytes, teeth, bones, and mood at any body size, gender, culture, or faith. Medical monitoring, nutrition care, and therapy together work best; fasting practices should be reviewed safely with your clinician and, if you wish, faith leader.","Primary care, dietitian, behavioral health; urgent care for fainting, chest pain, vomiting blood, or inability to keep fluids down."],
+    ["Gambling problems","Gambling support","Gambling problems are treatable and not a character flaw. Self-exclusion, financial safeguards, therapy, and peer support can help. National problem gambling helpline: 1-800-522-4700.","Gambling treatment / peer support; financial counseling."],
+    ["Gaming or internet problems","Gaming & internet use","When gaming or internet use disrupts sleep, school, work, or relationships, structured limits, sleep routine, therapy, and treating ADHD, anxiety, or depression can help.","Behavioral health; primary care sleep review."],
+    ["Compulsive sexual behavior concerns","Compulsive sexual behavior support","Distressing compulsive sexual behavior deserves nonjudgmental care that respects your values, culture, faith, and gender. Therapy and treatment of mood, trauma, or substance use can help; STI testing and safer-sex planning protect health.","Behavioral health / sexual-health clinic."],
+    ["Insomnia","Insomnia & sleep","Insomnia worsens mood, pain, memory, and blood pressure. Regular wake time, morning light, caffeine/alcohol timing, and CBT-I therapy help more long-term than sedating medicines for many people.","Primary care; CBT-I / sleep medicine."],
+    ["Sleep apnea signs (snoring, pauses, daytime sleepiness)","Sleep apnea screening","Snoring, breathing pauses, and daytime sleepiness can signal sleep apnea, which raises blood pressure and heart risk. A sleep study confirms it; CPAP and weight, alcohol, and sleep-position review can help.","Sleep medicine / sleep study."],
+    ["Memory or cognitive problems","Memory & cognitive health","Memory changes deserve a workup: thyroid, B12, depression, sleep apnea, hearing/vision, and medicines can mimic or worsen dementia and some causes are reversible.","Primary care; neurology / memory clinic; hearing and vision checks."],
+    ["Chronic pain limiting daily function","Chronic pain & function","Chronic pain affects sleep, mood, work, and movement. A plan mixing pacing, therapy, strengthening, sleep, mood care, and non-opioid options usually works better long-term than opioids alone.","Pain clinic, physical/occupational therapy, behavioral health."],
+    ["Disability or difficulty with daily activities","Disability & daily activities","Difficulty with bathing, dressing, eating, toileting, mobility, or home tasks deserves practical support: therapy, adaptive equipment, home safety, caregiver support, and benefits review — with dignity and your goals first.","Physical/occupational therapy, social work, home-health evaluation."],
+    ["Falls or fear of falling","Falls & balance","Falls can signal medicine effects, blood pressure drops, vision, strength, balance, or home hazards. A fall review, strength/balance therapy, vision check, and home safety changes lower risk.","Primary care fall evaluation; physical therapy; vision check."],
+    ["Frailty, weakness, or slow walking","Frailty & strength","Weakness, slow walking, exhaustion, or weight loss can be improved with nutrition, protein, resistance activity, medicine review, and treatment of underlying causes.","Primary care / geriatrics; dietitian; physical therapy."]];
+    topics.forEach(([key,title,text,ref])=>{if(mind.includes(key)){education.push({title,text});referrals.add(ref);}});
+    if(hasIn(mind,"Suicidal thoughts","Self-harm","Thoughts of harming someone else","Urges toward violence","Trauma or PTSD symptoms"))
+      education.push({title:"Suicide, self-harm & violence safety",text:"Thoughts of harming yourself or someone else are a signal to get support now, not a source of shame. Call or text 988, call 911 for immediate danger, secure or remove firearms and lethal medicines, avoid alcohol/drugs when distressed, and stay with a trusted person. A clinician can build a written safety plan with warning signs, coping steps, supports, and reasons for living."});
+  }
+  if(func.length){education.push({title:"Daily function & mobility",text:"You noted: "+func.join(", ")+". Therapy, adaptive equipment, home safety, transport, caregiver support, and driving evaluation where relevant can protect independence and safety."});referrals.add("Physical/occupational therapy, social work, and home-safety evaluation.");}
+  const needs=cleanArr(a.needsScreen);
+  if(needs.length){
+    education.push({title:"Life needs & social support",text:"You noted: "+needs.join(", ")+". Food, housing, transport, medicine access, health literacy, utilities, connection, and caregiver support are health needs. Ask about sliding-scale care, $4 generic lists, 340B pharmacy, transport benefits, food programs, housing navigation, interpreter and teach-back, caregiver respite, and community health workers. Dial 211 in many areas for local resources."});
+    referrals.add("Social work / community health worker; 211 local resources; pharmacy cost review.");
+    if(needs.includes("Caregiver strain"))referrals.add("Caregiver support, respite, and family meeting with social work.");
+    if(needs.includes("Social isolation or loneliness"))referrals.add("Peer support, faith/community connection if desired, and behavioral health review.");
+  }
+  const sexH=cleanArr(a.sexHealth);
+  if(sexH.length){
+    education.push({title:"Sexual health, STI/HIV & contraception",text:"You noted: "+sexH.join(", ")+". Private, nonjudgmental care can include STI/HIV testing, condoms/barriers, vaccines (HPV, hepatitis), PrEP for HIV prevention, contraception that fits your body, values, culture, and faith, pregnancy planning with folic acid, and treatment of sexual pain or function concerns. After a possible HIV exposure, seek care immediately — preventive medicine (PEP) is time-sensitive within 72 hours. After sexual assault, call 1-800-656-4673 or seek emergency care."});
+    referrals.add("Sexual-health/STI clinic, primary care, OB/GYN or urology as appropriate; HIV PrEP/PEP evaluation if indicated.");
+    meds.push("Sexual health — discuss only, no doses: contraception options, PrEP/PEP for HIV prevention, and STI treatment only after testing and prescriber review of pregnancy, kidney/liver health, interactions, and ingredient restrictions.");
+  }
+  const prev=cleanArr(a.preventionGaps);
+  if(prev.length){
+    education.push({title:"Prevention & screening gaps",text:"You noted: "+prev.join(", ")+". Bring vaccine and screening records to primary care to plan age- and risk-appropriate vaccines, cancer screening, dental, vision, hearing, blood pressure, and diabetes checks. Cost, transport, language, modesty, and provider-gender preferences can be accommodated — ask before the visit."});
+    referrals.add("Primary care prevention visit; dentistry, optometry, and audiology as noted.");
+  }
+  const home=cleanArr(a.homeSafety);
+  if(home.length){
+    education.push({title:"Firearm & driving safety",text:"You noted: "+home.join(", ")+". Safest firearm storage is locked, unloaded, with ammunition locked separately, and keys/combinations away from children and anyone at risk of self-harm. Temporary off-site storage or a lock can be lifesaving during a crisis. Driving safety includes seat belts, no driving after alcohol/drugs or sedating medicine, vision checks, and a driving evaluation if family or clinicians are concerned."});
+    referrals.add("Safe-storage lock/resources; driving evaluation and vision check if driving concerns.");
+    if(home.some(x=>/unlocked|access a firearm/i.test(x))&&(hasIn(mind,"Suicidal thoughts","Self-harm")||sui.length)){urgency="URGENT";alerts.push({t:"urgent",x:"URGENT lethal-means safety: suicidal/self-harm concern plus firearm access. Secure or remove firearms now, call/text 988, and call 911 for immediate danger."});}
+    if(home.includes("Driving after alcohol, drugs, or sedating medicine"))alerts.push({t:"warn",x:"Driving after alcohol, drugs, or sedating medicine is dangerous and illegal. Plan rides, review sedating medicines, and seek substance-use help if needed."});
+  }
+  if(a.otherConcerns&&a.otherConcerns.trim()){
+    education.push({title:"Other concerns you typed",text:a.otherConcerns.trim()+" — bring this to your visit and ask what screening, support, or referral fits. If it involves immediate danger, self-harm, abuse, or trafficking, use 911, 988, 1-800-799-7233, or 1-888-373-7888 / text 233733."});
+  }
   const sensitivity=[];
   if(a.pronouns||a.gender)sensitivity.push("Address this patient as they ask"+(a.pronouns?(" ("+a.pronouns+")"):"")+(a.gender?("; gender identity: "+a.gender):"")+". Screening and exams should be based on organs present and personal risk, explained respectfully, with consent and a chaperone offered.");
   if(a.providerPref)sensitivity.push("Provider preference: "+a.providerPref+". Honor modesty and privacy preferences during exams whenever possible.");
@@ -412,7 +565,7 @@ function buildPacket(a){
     :"Within 1–3 months: routine primary care review, sooner if symptoms change.";
   return {label:(a.label||"Screening")+" — "+new Date().toLocaleDateString(),urgency,
     scores:{phq,gad,audit,bmi,bp:(bpS&&bpD)?bpS+"/"+bpD:null},
-    alerts,education,sensitivity,symptomSummary,referrals:[...referrals],meds,lifestyle,follow,
+    alerts,education,sensitivity,symptomSummary,referrals:[...referrals],meds,lifestyle,follow,resources:SAFETY_RESOURCES,
     questions:["What is my biggest health risk right now, and what lowers it most?","Which medicines should I start, stop, or change — and what side effects should I watch for?","What labs or screening tests am I due for?","When should I follow up, and what symptoms mean I should call sooner or go to the ER?"],
     glossary:"PHQ-9 = depression score (0–27). GAD-7 = anxiety score (0–21). AUDIT-C = alcohol screen (0–12). BMI = body mass index from height and weight. A1c = average blood sugar over about 3 months."};
 }
@@ -423,18 +576,94 @@ async function finish(){
   catch(e){$("#formMsg").textContent="Packet created but saving failed: "+e.message;}
   $("#formCard").hidden=true;showPacket(packet);
 }
+/* ---------- Original education diagrams (inline SVG drawn in code; no stock/copied images) ---------- */
+const SAFETY_RESOURCES=[
+"Emergency danger: call 911. Suicide/self-harm crisis: call or text 988.",
+"National Domestic Violence Hotline: 1-800-799-7233 · text START to 88788 · thehotline.org",
+"National Sexual Assault Hotline (RAINN): 1-800-656-4673 · rainn.org",
+"National Human Trafficking Hotline: 1-888-373-7888 · text 233733 · humantraffickinghotline.org",
+"Childhelp National Child Abuse Hotline: 1-800-422-4453. Eldercare Locator: 1-800-677-1116.",
+"Poison Control: 1-800-222-1222. SAMHSA substance-use helpline: 1-800-662-4357. Tobacco quitline: 1-800-QUIT-NOW (1-800-784-8669).",
+"Safety note: if someone monitors your phone/computer, consider a safer device, private browsing, and clearing history only if it is safe to do so. You never have to disclose anything to get resources."];
+const FIGWM="© 2026 Derrick Collins / Healing Hands Healthcare — original diagram";
+function eduFig(label,caption,inner){
+  return `<figure class="edufig" role="img" aria-label="${esc(label)}"><svg viewBox="0 0 320 190" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><title>${esc(label)}</title><desc>${esc(caption)}</desc><rect x="2" y="2" width="316" height="186" rx="14" fill="#f2faf9" stroke="#bfe3dd"/><text x="160" y="182" text-anchor="middle" font-size="8" fill="#5b7a86">© 2026 Derrick Collins / Healing Hands Healthcare</text>${inner}</svg><figcaption>${esc(caption)}<span class="figwm">${FIGWM}</span></figcaption></figure>`;
+}
+const T=(x,y,s,c="#073b5c",z=11,w=700,a="middle")=>`<text x="${x}" y="${y}" text-anchor="${a}" font-size="${z}" font-weight="${w}" fill="${c}">${s}</text>`;
+const PEOPLE=`<g><circle cx="70" cy="62" r="14" fill="#8d5524"/><path d="M48 150v-42a22 22 0 0 1 44 0v42z" fill="#0077b6"/><circle cx="160" cy="58" r="14" fill="#f1c27d"/><path d="M138 150v-44a22 22 0 0 1 44 0v44z" fill="#00a99d"/><path d="M142 58a18 20 0 0 1 36 0l3 26h-42z" fill="#5b3a8e" opacity=".85"/><circle cx="250" cy="62" r="14" fill="#c68642"/><path d="M228 150v-42a22 22 0 0 1 44 0v42z" fill="#e67e22"/></g>`;
+const DIAGRAMS={
+body:()=>eduFig("Body systems overview diagram","Your body works as connected systems. Symptoms in one system can affect the others, which is why the full list matters.",
+`<circle cx="160" cy="38" r="17" fill="#f1c27d"/><path d="M160 55v62M160 72l-42 26M160 72l42 26M160 117l-30 48M160 117l30 48" stroke="#0077b6" stroke-width="11" stroke-linecap="round" fill="none"/><circle cx="160" cy="82" r="10" fill="#e63946"/><circle cx="138" cy="92" r="8" fill="#90caf9"/><circle cx="182" cy="92" r="8" fill="#90caf9"/><circle cx="160" cy="112" r="9" fill="#f4a261"/>${T(52,52,"Brain")}${T(52,92,"Heart")}${T(268,92,"Lungs")}${T(268,132,"Belly")}${T(160,24,"Body systems")}`),
+heart:()=>eduFig("Heart and blood pressure diagram","Blood pressure is the force of blood against artery walls. A correct cuff size, seated rest, and daily medicine protect heart, brain, kidneys, and eyes.",
+`<path d="M110 52c-26-24-62 2-48 34 10 24 34 38 48 52 14-14 38-28 48-52 14-32-22-58-48-34z" fill="#e63946"/><path d="M78 96h22l8-18 12 34 10-16h24" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><rect x="205" y="48" width="72" height="88" rx="12" fill="#fff" stroke="#0077b6" stroke-width="3"/>${T(241,76,"120", "#073b5c",22,800)}${T(241,98,"/ 80","#073b5c",16,700)}${T(241,122,"mmHg","#456",10,600)}<path d="M205 92h-34" stroke="#073b5c" stroke-width="7" stroke-linecap="round"/>${T(110,162,"Heart")}${T(241,160,"Home BP check")}`),
+artery:()=>eduFig("Artery plaque diagram","Cholesterol plaque narrows arteries over time. Activity, food choices, not smoking, and prescribed medicine lower heart attack and stroke risk.",
+`<rect x="45" y="55" width="230" height="80" rx="40" fill="#f6c1c1"/><rect x="45" y="82" width="230" height="26" rx="13" fill="#fff3e0"/><path d="M95 55q28 30 0 80M225 55q-28 30 0 80" fill="#f4a261"/><circle cx="140" cy="95" r="8" fill="#e63946"/><circle cx="175" cy="95" r="8" fill="#e63946"/>${T(160,38,"Inside an artery")}${T(160,160,"Plaque narrows blood flow")}`),
+lungs:()=>eduFig("Lungs and airways diagram","Healthy airways stay open. Asthma and COPD narrow them, making breathing out hard. Controller inhalers prevent flares; rescue inhalers treat symptoms.",
+`<path d="M160 28v42" stroke="#0077b6" stroke-width="12" stroke-linecap="round"/><path d="M160 70l-38 24M160 70l38 24" stroke="#0077b6" stroke-width="9" stroke-linecap="round"/><path d="M118 82c-34 4-48 38-42 76 22 8 52 2 58-16V96c0-8-7-15-16-14z" fill="#90caf9"/><path d="M202 82c34 4 48 38 42 76-22 8-52 2-58-16V96c0-8 7-15 16-14z" fill="#64b5f6"/>${T(160,20,"Airways & lungs")}${T(105,172,"Left lung")}${T(215,172,"Right lung")}`),
+gi:()=>eduFig("Abdominal quadrants diagram","Clinicians map belly pain by quadrant. Your right side appears on the left of this picture, as if facing you. Location helps decide what to check first.",
+`<rect x="95" y="28" width="130" height="132" rx="34" fill="#fdebd0" stroke="#d9a05b" stroke-width="3"/><path d="M160 28v132M95 94h130" stroke="#b9770e" stroke-width="3" stroke-dasharray="6 5"/><circle cx="160" cy="94" r="6" fill="#b9770e"/>${T(127,66,"RUQ")}${T(193,66,"LUQ")}${T(127,130,"RLQ")}${T(193,130,"LLQ")}${T(62,66,"Your right","#456",10,600)}${T(258,66,"Your left","#456",10,600)}${T(160,176,"Belly quadrants")}`),
+joint:()=>eduFig("Joint and back diagram","Joints need cartilage, muscle strength, and gentle movement. A hot, swollen joint with fever needs urgent care — do not try to work through it.",
+`<path d="M70 34v52M250 34v52" stroke="#d9c7a7" stroke-width="26" stroke-linecap="round"/><circle cx="70" cy="104" r="24" fill="#f4a261"/><circle cx="250" cy="104" r="24" fill="#f4a261"/><path d="M70 124v44M250 124v44" stroke="#d9c7a7" stroke-width="26" stroke-linecap="round"/><path d="M48 104a24 24 0 0 1 44 0M228 104a24 24 0 0 1 44 0" stroke="#00a99d" stroke-width="7" fill="none"/><path d="M160 30q18 28 0 56q-18 28 0 56" stroke="#0077b6" stroke-width="10" fill="none" stroke-linecap="round"/>${T(70,24,"Knee")}${T(160,24,"Back")}${T(250,24,"Hip / joint")}${T(160,168,"Move gently · strengthen · heat or ice")}`),
+brain:()=>eduFig("Brain, mood, and support diagram","Mood, sleep, stress, and memory are health issues, not weakness. Support, therapy, sleep, activity, and prescribed medicine can all help.",
+`<path d="M105 88c-30-6-34-48-8-62 8-20 44-24 58-6 20-12 50 6 44 28 22 12 12 46-14 48-6 18-38 22-50 6-12 8-28 0-30-14z" fill="#f6c1d9" stroke="#c2185b" stroke-width="3"/><path d="M122 52q18 14 36 0M112 88q24 16 52 2" stroke="#c2185b" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="245" cy="52" r="20" fill="#ffe082"/><path d="M245 20v-8M245 92v-8M213 52h-8M285 52h-8" stroke="#f9a825" stroke-width="5" stroke-linecap="round"/>${T(150,142,"Brain & mood")}${T(245,112,"Sleep · support")}${T(245,150,"988 crisis help","#c0392b",11,800)}`),
+heent:()=>eduFig("Eyes, ears, nose, and throat diagram","Vision, hearing, ear, nose, throat, mouth, and swallowing symptoms have many causes. Sudden vision loss or trouble breathing or swallowing is an emergency.",
+`<circle cx="80" cy="78" r="34" fill="#fff" stroke="#0077b6" stroke-width="4"/><circle cx="80" cy="78" r="15" fill="#5b3a8e"/><circle cx="80" cy="78" r="6" fill="#222"/><path d="M185 44c30 8 34 52 8 74-16 13-38 2-34-18 3-14 18-18 24-32 4-10-2-18 2-24z" fill="#f1c27d" stroke="#b9770e" stroke-width="3"/><path d="M262 48l14 44h-24" fill="none" stroke="#00a99d" stroke-width="8" stroke-linecap="round"/>${T(80,136,"Eye")}${T(180,142,"Ear")}${T(262,136,"Nose / throat")}${T(160,24,"Head & senses")}`),
+kidney:()=>eduFig("Kidneys and bladder diagram","Kidneys filter blood and make urine. Blood pressure and diabetes control protect them. Blood in urine, fever with flank pain, or being unable to urinate needs prompt care.",
+`<path d="M105 42c-34 0-44 58-16 84 22 20 52 4 48-24-3-18-18-22-16-38 2-14-4-22-16-22z" fill="#b56576"/><path d="M215 42c34 0 44 58 16 84-22 20-52 4-48-24 3-18 18-22 16-38-2-14 4-22 16-22z" fill="#b56576"/><path d="M128 112q10 26 24 34M192 112q-10 26-24 34" stroke="#0077b6" stroke-width="6" fill="none"/><ellipse cx="160" cy="152" rx="28" ry="17" fill="#ffe082" stroke="#f9a825" stroke-width="3"/>${T(160,24,"Kidneys & bladder")}${T(160,156,"Bladder","#073b5c",9,700)}`),
+skin:()=>eduFig("Skin layers and changing spot diagram","Skin protects the body. A new, changing, bleeding, or non-healing spot, or spreading redness with fever, should be examined promptly.",
+`<rect x="55" y="52" width="210" height="26" fill="#f1c27d"/><rect x="55" y="78" width="210" height="34" fill="#f6c1c1"/><rect x="55" y="112" width="210" height="34" fill="#ffe082"/><ellipse cx="205" cy="60" rx="22" ry="10" fill="#6d4c41"/><circle cx="112" cy="62" r="7" fill="#8d5524"/>${T(160,36,"Skin layers")}${T(205,40,"Changing spot?","#c0392b",10,800)}${T(160,166,"Get checked if it changes, bleeds, or will not heal")}`),
+sugar:()=>eduFig("Blood sugar and organs diagram","High blood sugar over time can affect eyes, kidneys, nerves, feet, heart, and brain. A1c, eye and foot checks, and daily care catch problems early.",
+`<rect x="42" y="58" width="86" height="86" rx="14" fill="#fff" stroke="#0077b6" stroke-width="4"/><rect x="58" y="74" width="54" height="34" rx="6" fill="#e8f2fb"/>${T(85,97,"A1c","#073b5c",18,800)}<circle cx="85" cy="128" r="9" fill="#e63946"/><path d="M150 100h34M196 70l22-18M196 100h34M196 130l22 18" stroke="#00a99d" stroke-width="6" stroke-linecap="round"/>${T(252,56,"Eyes")}${T(258,104,"Kidneys")}${T(252,152,"Feet / nerves")}${T(85,164,"Sugar check")}`),
+plate:()=>eduFig("Healthy plate and activity diagram","A simple plate: half vegetables, one quarter protein, one quarter whole grains, plus water. Adapt foods to your culture and faith — familiar foods can fit.",
+`<circle cx="118" cy="96" r="68" fill="#fff" stroke="#b9d8d2" stroke-width="5"/><path d="M118 28a68 68 0 0 0 0 136z" fill="#7bc47f"/><path d="M118 96V28a68 68 0 0 1 68 68z" fill="#f4a261"/><path d="M118 96h68a68 68 0 0 1-68 68z" fill="#ffe082"/>${T(84,100,"½ veg","#fff",13,800)}${T(150,66,"¼ protein","#073b5c",10,800)}${T(150,132,"¼ grains","#073b5c",10,800)}<circle cx="248" cy="48" r="13" fill="#c68642"/><path d="M248 61l-8 34 18 22M240 95l-20 30M258 117l16 28M244 72l-26 12M246 72l24-8" stroke="#0077b6" stroke-width="9" stroke-linecap="round" fill="none"/>${T(248,168,"Walk most days")}`),
+meds:()=>eduFig("Medication safety diagram","Bring every bottle to visits. Ask about allergies, pregnancy, fasting timing, alcohol, and ingredients such as gelatin, pork, lactose, or alcohol if they matter to you.",
+`<rect x="62" y="52" width="54" height="96" rx="10" fill="#fff" stroke="#0077b6" stroke-width="4"/><rect x="72" y="36" width="34" height="18" rx="5" fill="#e67e22"/><rect x="72" y="82" width="34" height="38" fill="#e8f2fb"/>${T(89,104,"Rx","#0077b6",16,800)}<rect x="150" y="72" width="112" height="76" rx="10" fill="#fff" stroke="#00a99d" stroke-width="4"/><path d="M166 94l8 8 14-16M166 124l8 8 14-16" stroke="#00a99d" stroke-width="5" fill="none" stroke-linecap="round"/>${T(224,100,"Allergies","#073b5c",10,700,"start")}${T(224,130,"Interactions","#073b5c",10,700,"start")}${T(160,168,"One list · every bottle · ask pharmacist")}`),
+redflag:()=>eduFig("When to seek care diagram","Red means emergency help now: call 911, or 988 for thoughts of harming yourself. Yellow means same-day care. Green means routine follow-up.",
+`<circle cx="70" cy="58" r="30" fill="#e63946"/><circle cx="160" cy="58" r="30" fill="#f9a825"/><circle cx="250" cy="58" r="30" fill="#2e9e5b"/>${T(70,64,"911","#fff",18,900)}${T(160,64,"Today","#fff",13,900)}${T(250,64,"Routine","#fff",11,900)}${T(70,112,"Chest pain")}${T(70,128,"Can't breathe")}${T(70,144,"Stroke signs")}${T(160,112,"Fever, swelling")}${T(160,128,"Worsening pain")}${T(160,144,"Bleeding")}${T(250,112,"Check-ups")}${T(250,128,"Screening")}${T(250,144,"Refills")}${T(160,172,"988 for self-harm crisis","#c0392b",12,900)}`),
+safety:()=>eduFig("Safety, dignity, and support diagram","Everyone deserves safety and respect, in every culture, faith, ethnicity, and gender. You choose what to share, and resources are available without disclosure.",
+`${PEOPLE}<path d="M160 18l34 12v26c0 24-15 38-34 48-19-10-34-24-34-48V30z" fill="#00a99d" opacity=".92"/><path d="M144 58l12 12 22-26" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round"/>${T(160,168,"Private · respectful · your choice")}`),
+recovery:()=>eduFig("Recovery and support path diagram","Recovery is a path, not a judgment. Naloxone can reverse an opioid overdose. Treatment, peer support, and prescribed medicines can help — ask without shame.",
+`<path d="M34 150C96 150 92 84 156 84s62-44 130-44" stroke="#00a99d" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="2 16"/><circle cx="44" cy="148" r="17" fill="#0077b6"/><circle cx="160" cy="84" r="17" fill="#f4a261"/><circle cx="278" cy="40" r="19" fill="#2e9e5b"/>${T(44,153,"1","#fff",14,900)}${T(160,89,"2","#fff",14,900)}${T(278,45,"✓","#fff",16,900)}${T(62,124,"Safety")}${T(160,122,"Treatment")}${T(252,78,"Support")}${T(160,172,"Naloxone for opioid overdose · call 911")}`),
+community:()=>eduFig("Community resources diagram","Food, housing, transport, medicine access, language help, and social support are health needs. Social work and community programs can help connect you.",
+`<path d="M62 96l48-42 48 42v52H62z" fill="#ffe082" stroke="#f9a825" stroke-width="4"/><rect x="94" y="108" width="32" height="40" fill="#b9770e"/><circle cx="228" cy="70" r="30" fill="#7bc47f"/><path d="M204 148c4-30 44-30 48 0z" fill="#0077b6"/>${T(110,168,"Housing · food")}${T(228,168,"People · support")}${T(228,76,"♥","#fff",24,900)}`),
+privacy:()=>eduFig("Private, respectful care diagram","Sexual health, pregnancy, contraception, and examinations should be private and nonjudgmental, with consent, modesty, draping, and a chaperone offered.",
+`${PEOPLE}<rect x="128" y="16" width="64" height="44" rx="10" fill="#0077b6"/><path d="M146 16v-4a14 14 0 0 1 28 0v4" stroke="#0077b6" stroke-width="7" fill="none"/><circle cx="160" cy="38" r="8" fill="#fff"/>${T(160,168,"Consent · privacy · chaperone")}`)
+};
+function diagramFor(title){
+  const t=String(title||"").toLowerCase();
+  if(/traffick|abuse|safety at home|violence|exploitation|neglect/.test(t))return DIAGRAMS.safety();
+  if(/substance|drug|opioid|overdose|nicotine|smoking|vaping|alcohol/.test(t))return /nicotine|smoking|vaping/.test(t)?DIAGRAMS.lungs():DIAGRAMS.recovery();
+  if(/abdominal|stomach|bowel|gi\b|liver/.test(t))return DIAGRAMS.gi();
+  if(/joint|arthritis|muscle|bone|chronic pain|back|falls|frailty|disability|function/.test(t))return DIAGRAMS.joint();
+  if(/chest|heart|blood pressure/.test(t))return DIAGRAMS.heart();
+  if(/cholesterol/.test(t))return DIAGRAMS.artery();
+  if(/lung|asthma|copd|breathing|sleep apnea|insomnia|sleep/.test(t))return DIAGRAMS.lungs();
+  if(/diabetes|hormone|endocrine|thyroid|obesity/.test(t))return /obesity/.test(t)?DIAGRAMS.plate():DIAGRAMS.sugar();
+  if(/kidney|urinary/.test(t))return DIAGRAMS.kidney();
+  if(/skin/.test(t))return DIAGRAMS.skin();
+  if(/head, eyes|heent|neck/.test(t))return DIAGRAMS.heent();
+  if(/reproductive|sexual|pregnancy|contraception|sti|hiv/.test(t))return DIAGRAMS.privacy();
+  if(/mental|depression|anxiety|bipolar|schizophrenia|psychosis|ptsd|trauma|adhd|memory|brain|nerve|seizure|stroke|suicide|self-harm|eating|gambling|gaming|compulsive|cognitive/.test(t))return DIAGRAMS.brain();
+  if(/food|housing|transport|medication insecurity|literacy|isolation|loneliness|caregiver|social|needs|prevention|screening gaps|immunization|cancer|dental|vision|hearing/.test(t))return DIAGRAMS.community();
+  if(/firearm|driving/.test(t))return DIAGRAMS.safety();
+  if(/staying healthy|lifestyle/.test(t))return DIAGRAMS.plate();
+  return DIAGRAMS.body();
+}
 function showPacket(p){
   const c=$("#packetCard");c.hidden=false;
   c.innerHTML=`<h2>Education packet — ${esc(p.label)}</h2>
   <p><b>Scores:</b> PHQ-9 ${p.scores.phq}/27 · GAD-7 ${p.scores.gad}/21 · AUDIT-C ${p.scores.audit}/12${p.scores.bmi?" · BMI "+p.scores.bmi:""}${p.scores.bp?" · BP "+esc(p.scores.bp):""}</p>
   ${(p.symptomSummary&&p.symptomSummary.length)?`<h3>Symptoms reported lately</h3><ul>${p.symptomSummary.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
   <h3>Risk alerts</h3>${p.alerts.length?p.alerts.map(a=>`<div class="alert ${a.t==="urgent"?"urgent":a.t==="info"?"info":""}">${esc(a.x)}</div>`).join(""):'<p>No alerts from these answers. This does not rule out illness.</p>'}
-  <h3>Learn about your conditions</h3>${p.education.map(e=>`<p><b>${esc(e.title)}.</b> ${esc(e.text)}</p>`).join("")}
+  ${DIAGRAMS.redflag()}
+  <h3>Learn about your conditions</h3>${p.education.map(e=>`<div class="eduitem"><p><b>${esc(e.title)}.</b> ${esc(e.text)}</p>${diagramFor(e.title)}</div>`).join("")}
+  <h3>Safety resources</h3><ul>${(p.resources||SAFETY_RESOURCES).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
   <h3>Culturally, religiously, ethnically &amp; gender-sensitive care notes</h3><ul>${(p.sensitivity||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
   <h3>Recommended referrals</h3><ul>${p.referrals.map(r=>`<li>${esc(r)}</li>`).join("")}</ul>
   <h3>Medication options to discuss with a prescriber</h3><p class="hint">Information only — no doses, not a prescription. A prescriber must check allergies, labs, pregnancy, and interactions.</p>
+  ${DIAGRAMS.meds()}
   ${p.meds.length?`<ul>${p.meds.map(m=>`<li>${esc(m)}</li>`).join("")}</ul>`:"<p>No specific medication classes flagged from these answers.</p>"}
-  <h3>Lifestyle plan</h3><ul>${p.lifestyle.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
+  <h3>Lifestyle plan</h3>${DIAGRAMS.plate()}<ul>${p.lifestyle.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
   <h3>Follow-up</h3><p>${esc(p.follow)}</p>
   <h3>Questions to ask your clinician</h3><ol>${p.questions.map(q=>`<li>${esc(q)}</li>`).join("")}</ol>
   <p class="hint">${esc(p.glossary)}</p>
