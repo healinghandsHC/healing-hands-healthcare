@@ -1583,12 +1583,30 @@ $("#ownerApp").innerHTML=`<style>.hh-watermark{display:none!important}</style>
 <div class="row" style="margin-top:0">
 <button class="btn primary" onclick="invitePop('employee')">Invite employee</button>
 <button class="btn primary" onclick="invitePop('facility')">Invite facility</button><button class="btn primary" type="button" onclick="document.getElementById('ownerEmployees').scrollIntoView({behavior:'smooth'});if(window.loadBackendEmployees)loadBackendEmployees()">Employees</button>
-<a class="btn ghost" href="payroll.html?from=shift-pickup&v=20261229sso" onclick="try{var t=sessionStorage.getItem('hh_api_token');if(t)localStorage.setItem('hh_api_token',t);sessionStorage.removeItem('hh_payroll_locked');localStorage.removeItem('hh_payroll_locked')}catch(e){}">Open Healing Hands Payroll</a> <a class="btn ghost" href="medical-screening.html">Medical Screening (owner only)</a> <button class="btn" type="button" style="background:linear-gradient(90deg,#db2777,#7c3aed);color:#fff" onclick="document.getElementById('ownerResources').scrollIntoView({behavior:'smooth'})">Owner Resources</button></div>
+<a class="btn" style="background:linear-gradient(90deg,#d97706,#ef4444);color:#fff" href="payroll.html?from=shift-pickup&v=20261229sso" onclick="try{var t=sessionStorage.getItem('hh_api_token');if(t)localStorage.setItem('hh_api_token',t);sessionStorage.removeItem('hh_payroll_locked');localStorage.removeItem('hh_payroll_locked')}catch(e){}">Open Healing Hands Payroll</a> <a class="btn" style="background:linear-gradient(90deg,#0891b2,#1479e6);color:#fff" href="medical-screening.html">Medical Screening (owner only)</a> <button class="btn" type="button" style="background:linear-gradient(90deg,#db2777,#7c3aed);color:#fff" onclick="document.getElementById('ownerResources').scrollIntoView({behavior:'smooth'})">Owner Resources</button></div>
 <p class="hint">Payroll is owner-only — it appears only inside your owner access, never on the public site. You are already signed in as owner, so Payroll opens without a second login.</p>
 <section class="card" id="ownerResources">
 <div class="ownerResHead"><h2>Owner Resources — full access</h2>
 <p>Everything you have full access to that the public does not. Owner copies here have no watermark.
 The public site stays watermarked excerpts and free previews only, full copies only after you approve a request.</p></div>
+<h3>Share a course or resource — personal code</h3>
+<p class="hint">Each person gets their own code for <b>one</b> course or resource only. Courses run <b>30 days</b>. Books and papers give them a <b>copy</b> to download. Generating emails them the link + code; they click the link and enter the code. Public stays free preview + request access — requests land below for your approval, and approving emails their code.</p>
+<div class="ownerResGrid"><div class="ownerResCard"><h3>Generate &amp; email a code</h3>
+<label style="color:#fff;font-weight:700">Course / resource</label><select id="shareResource" style="width:100%;padding:11px;border-radius:10px;border:0;margin:6px 0 10px"><option value="tncc">TNCC Prep Program</option><option value="nclex">NCLEX Prep Program</option><option value="acls">ACLS Prep Course</option><option value="pals">PALS Prep Course</option><option value="cen">CEN Prep Course</option><option value="psych">Psych Certification Prep (PMH-BC)</option><option value="ccrn">CCRN — Critical Care</option><option value="pccn">PCCN — Progressive Care</option><option value="cmsrn">CMSRN — Med-Surg</option><option value="onc">ONC — Orthopaedic</option><option value="rnc-ob">RNC-OB — Obstetric</option><option value="rnc-nic">RNC-NIC — Neonatal ICU</option><option value="cpn">CPN — Pediatric</option><option value="capa">CAPA — Ambulatory Perianesthesia</option><option value="cpan">CPAN — Post Anesthesia</option><option value="cnor">CNOR — Perioperative</option><option value="crn">CRN — Radiology</option><option value="tcrn">TCRN — Trauma</option><option value="cfrn">CFRN — Flight</option><option value="ocn">OCN — Oncology</option><option value="chpn">CHPN — Hospice & Palliative</option><option value="cnn">CNN — Nephrology</option><option value="cgrn">CGRN — Gastroenterology</option><option value="book">Safe Staffing Saves Lives — full book (copy)</option><option value="master-paper">Master research paper (copy)</option><option value="rn-paper">RN ratio paper (copy)</option><option value="cna-paper">CNA ratio paper (copy)</option><option value="combined-paper">RN + CNA combined paper (copy)</option></select>
+<label style="color:#fff;font-weight:700">Person name</label><input id="shareName" autocomplete="off" style="width:100%;padding:11px;border-radius:10px;border:0;margin:6px 0 10px">
+<label style="color:#fff;font-weight:700">Person email</label><input id="shareEmail" type="email" autocomplete="off" style="width:100%;padding:11px;border-radius:10px;border:0;margin:6px 0 12px">
+<button class="ownerResBtn" type="button" onclick="ownerAccessGenerate(this)">Generate code &amp; email link + code</button>
+<p id="shareMsg" role="status" style="margin-top:10px"></p><div id="shareResult"></div></div>
+<div class="ownerResCard"><h3>Connect a full course link</h3>
+<p>Publish a course Share link in its Muse space, paste it here once, and every code for that course opens the full course. Until then codes open the preview page and say the full link is being connected.</p>
+<label style="color:#fff;font-weight:700">Course</label><select id="linkResource" style="width:100%;padding:11px;border-radius:10px;border:0;margin:6px 0 10px"><option value="tncc">TNCC Prep Program</option><option value="nclex">NCLEX Prep Program</option><option value="acls">ACLS Prep Course</option><option value="pals">PALS Prep Course</option><option value="cen">CEN Prep Course</option><option value="psych">Psych Certification Prep (PMH-BC)</option><option value="ccrn">CCRN — Critical Care</option><option value="pccn">PCCN — Progressive Care</option><option value="cmsrn">CMSRN — Med-Surg</option><option value="onc">ONC — Orthopaedic</option><option value="rnc-ob">RNC-OB — Obstetric</option><option value="rnc-nic">RNC-NIC — Neonatal ICU</option><option value="cpn">CPN — Pediatric</option><option value="capa">CAPA — Ambulatory Perianesthesia</option><option value="cpan">CPAN — Post Anesthesia</option><option value="cnor">CNOR — Perioperative</option><option value="crn">CRN — Radiology</option><option value="tcrn">TCRN — Trauma</option><option value="cfrn">CFRN — Flight</option><option value="ocn">OCN — Oncology</option><option value="chpn">CHPN — Hospice & Palliative</option><option value="cnn">CNN — Nephrology</option><option value="cgrn">CGRN — Gastroenterology</option><option value="book">Safe Staffing Saves Lives — full book (copy)</option><option value="master-paper">Master research paper (copy)</option><option value="rn-paper">RN ratio paper (copy)</option><option value="cna-paper">CNA ratio paper (copy)</option><option value="combined-paper">RN + CNA combined paper (copy)</option></select>
+<label style="color:#fff;font-weight:700">Full course Share link (https)</label><input id="linkUrl" autocomplete="off" placeholder="Paste Share link" style="width:100%;padding:11px;border-radius:10px;border:0;margin:6px 0 12px">
+<button class="ownerResBtn" type="button" onclick="ownerAccessSetLink(this)">Save full course link</button>
+<p id="linkMsg" role="status" style="margin-top:10px"></p></div></div>
+<h3>Access requests &amp; codes</h3>
+<div class="row"><button class="btn" type="button" style="background:linear-gradient(90deg,#00897b,#12b76a);color:#fff" onclick="ownerAccessLoad()">Refresh requests &amp; codes</button></div>
+<div id="accessRequests"><p class="hint">Loading…</p></div>
+<div id="accessCodes"></div>
 <h3>Your full book and papers (owner only)</h3>
 <p class="hint">Stored behind your owner login, never as a public download. Tap to download your full copy.</p>
 <div class="ownerResGrid"><div class="ownerResCard"><h3>Safe Staffing Saves Lives — full book</h3><p>PDF · 245 pages · your full copy, no watermark</p><button class="ownerResBtn" type="button" onclick="ownerDownloadResource('safe-staffing-saves-lives-book-pdf',this)">Download full copy</button></div><div class="ownerResCard"><h3>Safe Staffing Saves Lives — full book</h3><p>Word document · your full copy, no watermark</p><button class="ownerResBtn" type="button" onclick="ownerDownloadResource('safe-staffing-saves-lives-book-docx',this)">Download full copy</button></div><div class="ownerResCard"><h3>Master research paper — full</h3><p>PDF · 240 pages · your full copy, no watermark</p><button class="ownerResBtn" type="button" onclick="ownerDownloadResource('master-research-paper-pdf',this)">Download full copy</button></div><div class="ownerResCard"><h3>Master research paper — full</h3><p>Word document · your full copy, no watermark</p><button class="ownerResBtn" type="button" onclick="ownerDownloadResource('master-research-paper-docx',this)">Download full copy</button></div><div class="ownerResCard"><h3>RN ratio paper — full</h3><p>PDF · 21 pages · your full copy, no watermark</p><button class="ownerResBtn" type="button" onclick="ownerDownloadResource('rn-ratio-paper-pdf',this)">Download full copy</button></div><div class="ownerResCard"><h3>RN ratio paper — full</h3><p>Word document · your full copy, no watermark</p><button class="ownerResBtn" type="button" onclick="ownerDownloadResource('rn-ratio-paper-docx',this)">Download full copy</button></div><div class="ownerResCard"><h3>CNA ratio paper — full</h3><p>PDF · 27 pages · your full copy, no watermark</p><button class="ownerResBtn" type="button" onclick="ownerDownloadResource('cna-ratio-paper-pdf',this)">Download full copy</button></div><div class="ownerResCard"><h3>CNA ratio paper — full</h3><p>Word document · your full copy, no watermark</p><button class="ownerResBtn" type="button" onclick="ownerDownloadResource('cna-ratio-paper-docx',this)">Download full copy</button></div><div class="ownerResCard"><h3>RN + CNA combined paper — full</h3><p>PDF · 35 pages · your full copy, no watermark</p><button class="ownerResBtn" type="button" onclick="ownerDownloadResource('rn-cna-combined-paper-pdf',this)">Download full copy</button></div><div class="ownerResCard"><h3>RN + CNA combined paper — full</h3><p>Word document · your full copy, no watermark</p><button class="ownerResBtn" type="button" onclick="ownerDownloadResource('rn-cna-combined-paper-docx',this)">Download full copy</button></div></div>
@@ -1676,7 +1694,7 @@ ${facs.length?facs.map(f=>`<div class="item"><h3>${esc(f.name)}</h3><p class="hi
 <section class="card"><h2>Post a shift</h2>${postShiftForm("own")}</section>
 <section class="card"><h2>All shifts</h2><div class="grid">
 ${db.shifts.length?db.shifts.map(s=>shiftCard(s,null)).join(""):'<p class="hint">No shifts posted yet.</p>'}</div></section>`;
-wirePost("own");wireInlineInvites()}
+wirePost("own");wireInlineInvites();if(window.ownerAccessLoad)ownerAccessLoad()}
 function maskedLast4(v){const d=String(v||"").replace(/\D/g,"");return d?d.slice(-4):""}
 function payFormsExportData(){const emps=db.users.filter(x=>x.role==="employee");
 return{format:"healing-hands-pay-forms",version:1,exportedAt:new Date().toISOString(),
@@ -2015,5 +2033,99 @@ window.ownerDownloadResource=async function(id,btn){
     if(btn){btn.disabled=false;btn.textContent=old;}
   }
 };
+</script>
+<script>
+(function(){
+var API='https://healing-hands-api.healinghandstogether.workers.dev';
+function tok(){return sessionStorage.getItem('hh_api_token')||localStorage.getItem('hh_api_token')||''}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+async function call(path,opts){
+  opts=opts||{};opts.headers=Object.assign({'Content-Type':'application/json',Authorization:'Bearer '+tok()},opts.headers||{});
+  var r=await fetch(API+path,opts);
+  var d=await r.json().catch(function(){return{}});
+  if(!r.ok)throw new Error(d.error||('Failed ('+r.status+')'));
+  return d;
+}
+function showAccess(a,el){
+  var exp=new Date(a.expiresAt).toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
+  el.innerHTML='<p style="background:rgba(255,255,255,.18);border-radius:12px;padding:12px;color:#fff">'+
+    (a.emailSent?'Emailed link + code to '+esc(a.email)+' ✓':'Email did not go through — copy and send this yourself:')+
+    '<br><b>'+esc(a.resourceTitle)+'</b> — '+(a.kind==='course'?'30 days, this course only':'their copy')+', through '+exp+
+    '<br>Link: '+esc(a.link)+'<br>Code: <b style="font-size:18px;letter-spacing:1px">'+esc(a.code)+'</b></p>';
+}
+window.ownerAccessGenerate=async function(btn){
+  var msg=document.getElementById('shareMsg'),out=document.getElementById('shareResult');
+  btn.disabled=true;msg.textContent='Generating and emailing…';
+  try{
+    var d=await call('/owner/access/create',{method:'POST',body:JSON.stringify({
+      resourceId:document.getElementById('shareResource').value,
+      name:document.getElementById('shareName').value.trim(),
+      email:document.getElementById('shareEmail').value.trim(),sendEmail:true})});
+    msg.textContent='';showAccess(d.access,out);ownerAccessLoad();
+  }catch(e){msg.textContent=e.message;}
+  btn.disabled=false;
+};
+window.ownerAccessSetLink=async function(btn){
+  var msg=document.getElementById('linkMsg');btn.disabled=true;msg.textContent='Saving…';
+  try{
+    var d=await call('/owner/access/share-link',{method:'POST',body:JSON.stringify({
+      resourceId:document.getElementById('linkResource').value,
+      url:document.getElementById('linkUrl').value.trim()})});
+    msg.textContent=d.url?'Saved ✓ Codes for this course now open the full course.':'Link removed.';
+  }catch(e){msg.textContent=e.message;}
+  btn.disabled=false;
+};
+window.ownerAccessApprove=async function(id,btn){
+  btn.disabled=true;btn.textContent='Approving & emailing…';
+  try{
+    var d=await call('/owner/access/request/approve',{method:'POST',body:JSON.stringify({id:id})});
+    var box=document.getElementById('accessRequests');
+    var div=document.createElement('div');showAccess(d.access,div);box.prepend(div);
+    ownerAccessLoad(true);
+  }catch(e){btn.disabled=false;btn.textContent='Approve & email code';alert(e.message);}
+};
+window.ownerAccessDeny=async function(id,btn){
+  btn.disabled=true;
+  try{await call('/owner/access/request/deny',{method:'POST',body:JSON.stringify({id:id})});ownerAccessLoad();}
+  catch(e){btn.disabled=false;alert(e.message);}
+};
+window.ownerAccessRevoke=async function(id,btn){
+  btn.disabled=true;btn.textContent='Revoking…';
+  try{await call('/owner/access/revoke',{method:'POST',body:JSON.stringify({id:id})});ownerAccessLoad();}
+  catch(e){btn.disabled=false;btn.textContent='Revoke';alert(e.message);}
+};
+window.ownerAccessLoad=async function(keepTop){
+  var reqBox=document.getElementById('accessRequests'),codeBox=document.getElementById('accessCodes');
+  if(!reqBox||!tok())return;
+  try{
+    var d=await call('/owner/access/list');
+    var pending=(d.requests||[]).filter(function(r){return r.status==='pending'});
+    var html='<h4>Pending requests ('+pending.length+')</h4>';
+    if(!pending.length)html+='<p class="hint">No pending requests. Public request-access forms land here.</p>';
+    pending.forEach(function(r){
+      html+='<div class="item" style="margin:8px 0"><h3>'+esc(r.person_name)+' — '+esc(r.resource_title)+'</h3>'+
+        '<p class="hint">'+esc(r.person_email)+' · requested '+esc(String(r.created_at).slice(0,10))+(r.message?'<br>'+esc(r.message):'')+'</p>'+
+        '<div class="row"><button class="btn" type="button" style="background:linear-gradient(90deg,#00897b,#12b76a);color:#fff" onclick="ownerAccessApprove(\''+esc(r.id)+'\',this)">Approve &amp; email code</button>'+
+        '<button class="btn" type="button" style="background:linear-gradient(90deg,#d97706,#ef4444);color:#fff" onclick="ownerAccessDeny(\''+esc(r.id)+'\',this)">Deny</button></div></div>';
+    });
+    if(!keepTop)reqBox.innerHTML=html;else reqBox.insertAdjacentHTML('beforeend',html);
+    var codes=d.codes||[];
+    var ch='<h4 style="margin-top:16px">Codes issued ('+codes.length+')</h4>';
+    if(!codes.length)ch+='<p class="hint">No codes yet. Generate one above or approve a request.</p>';
+    codes.forEach(function(c){
+      var expired=new Date(c.expires_at).getTime()<Date.now();
+      var status=c.status!=='active'?'Revoked':(expired?'Expired':'Active');
+      ch+='<div class="item" style="margin:8px 0"><h3>'+esc(c.person_name)+' — '+esc(c.resource_title)+'</h3>'+
+        '<p class="hint">'+esc(c.person_email)+' · '+(c.kind==='course'?'30-day course code':'copy code')+' · through '+esc(String(c.expires_at).slice(0,10))+' · used '+(c.use_count||0)+' time(s)</p>'+
+        '<span class="pill '+(status==='Active'?'':'warn')+'">'+status+'</span>'+
+        (status==='Active'?' <button class="btn" type="button" style="background:linear-gradient(90deg,#db2777,#7c3aed);color:#fff" onclick="ownerAccessRevoke(\''+esc(c.id)+'\',this)">Revoke</button>':'')+
+        '</div>';
+    });
+    codeBox.innerHTML=ch;
+  }catch(e){
+    reqBox.innerHTML='<p class="hint">Could not load requests/codes: '+esc(e.message)+'</p>';
+  }
+};
+})();
 </script>
 </body></html>
