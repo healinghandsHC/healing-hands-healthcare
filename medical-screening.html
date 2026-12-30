@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://healing-hands-api.healinghandstogether.workers.dev; object-src 'none'; base-uri 'none'">
+<title>Medical Screening — Healing Hands Healthcare (Owner Only)</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:linear-gradient(160deg,#e6f7f5,#e8f2fb);color:#073b5c}
+header{background:linear-gradient(90deg,#00a99d,#0077b6);color:#fff;padding:18px 20px}
+header h1{margin:0;font-size:22px}header p{margin:4px 0 0;opacity:.92;font-size:14px}
+main{max-width:900px;margin:0 auto;padding:18px}
+.card{background:#fff;border:1px solid #cfe8e4;border-radius:16px;padding:20px;margin:0 0 16px;box-shadow:0 2px 10px rgba(0,60,80,.06)}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input,select,textarea{width:100%;padding:11px;border:1px solid #b9d8d2;border-radius:10px;font-size:16px}
+.btn{display:inline-block;background:#00a99d;color:#fff;border:0;border-radius:10px;padding:12px 18px;font-size:16px;font-weight:700;cursor:pointer;margin:8px 8px 0 0}
+.btn.ghost{background:#fff;color:#0077b6;border:2px solid #0077b6}
+.btn.danger{background:#c0392b}
+.msg{color:#c0392b;font-weight:600;min-height:20px}
+.hint{color:#456;font-size:14px}
+.check{display:flex;gap:10px;align-items:flex-start;padding:7px 0;font-weight:400}
+.check input{width:auto;margin-top:3px;transform:scale(1.25)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 24px}
+.alert{border-left:6px solid #e67e22;background:#fdf3e7;padding:12px 14px;border-radius:8px;margin:10px 0}
+.alert.urgent{border-color:#c0392b;background:#fdecea}
+.alert.info{border-color:#0077b6;background:#e8f2fb}
+h2{margin-top:0}h3{margin:18px 0 6px}
+.step{font-size:13px;font-weight:700;color:#0077b6;text-transform:uppercase;letter-spacing:.05em}
+.item{display:flex;justify-content:space-between;gap:10px;align-items:center;border:1px solid #d9ece9;border-radius:12px;padding:12px;margin:8px 0}
+.wm{text-align:center;color:#678;font-size:13px;padding:14px}
+[hidden]{display:none!important}
+@media print{header,.noprint{display:none}body{background:#fff}.card{box-shadow:none;border:0}}
+</style></head><body>
+<header><h1>Medical Screening Application</h1><p>Healing Hands Healthcare — owner only. Screening and education only, not diagnosis or prescribing. Emergency: call 911. Mental health crisis: call or text 988.</p></header>
+<main>
+<section class="card" id="lockCard">
+<h2 id="lockTitle">Locked</h2>
+<div id="setupBox" hidden>
+<p class="hint">First time only: sign in with your Healing Hands <b>owner</b> account, then create your screening username and password. Nobody else can claim this account.</p>
+<label>Owner email</label><input id="ownerEmail" type="email" autocomplete="username">
+<label>Owner password</label><input id="ownerPass" type="password" autocomplete="current-password">
+<label>Create screening username</label><input id="newUser" autocomplete="off">
+<label>Create screening password (12+ characters, upper + lower case + number)</label><input id="newPass" type="password" autocomplete="new-password">
+<label>Confirm screening password</label><input id="newPass2" type="password" autocomplete="new-password">
+<button class="btn" id="setupBtn">Create account &amp; unlock</button>
+</div>
+<div id="loginBox" hidden>
+<label>Screening username</label><input id="loginUser" autocomplete="username">
+<label>Screening password</label><input id="loginPass" type="password" autocomplete="current-password">
+<button class="btn" id="loginBtn">Unlock</button>
+</div>
+<p class="msg" id="lockMsg" role="status"></p>
+</section>
+
+<section id="app" hidden>
+<div class="card noprint">
+<h2>Saved screenings</h2>
+<button class="btn" id="newBtn">Start new screening</button>
+<button class="btn ghost" id="lockBtn">Lock program</button>
+<button class="btn ghost" id="pwBtn">Change password</button>
+<div id="pwBox" hidden>
+<label>Current password</label><input id="curPass" type="password">
+<label>New password (12+ characters, upper + lower case + number)</label><input id="chgPass" type="password">
+<button class="btn" id="pwSave">Save new password</button><p class="msg" id="pwMsg"></p>
+</div>
+<div id="list"></div>
+</div>
+<div class="card" id="formCard" hidden></div>
+<div class="card" id="packetCard" hidden></div>
+</section>
+<p class="wm">© 2026 Derrick Collins / Healing Hands Healthcare. Owner-only program. Not a HIPAA-compliance claim — do not enter full SSN, bank, or card numbers.</p>
+</main>
+<script>
+const API="https://healing-hands-api.healinghandstogether.workers.dev";
+let token=sessionStorage.getItem("hh_scr_token")||"";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function api(path,opts={}){
+  const r=await fetch(API+path,{...opts,headers:{"Content-Type":"application/json",...(opts.token?{Authorization:"Bearer "+opts.token}:{}),...(opts.headers||{})}});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error||("Error "+r.status));
+  return d;
+}
+async function init(){
+  if(token){try{await api("/screening/list",{token});return unlock();}catch(e){token="";sessionStorage.removeItem("hh_scr_token");}}
+  try{
+    const s=await api("/screening/status");
+    $("#setupBox").hidden=s.setupDone;$("#loginBox").hidden=!s.setupDone;
+    $("#lockTitle").textContent=s.setupDone?"Owner sign-in":"Create your owner account";
+  }catch(e){$("#lockMsg").textContent="Cannot reach the Healing Hands server. Try again.";}
+}
+$("#setupBtn").onclick=async()=>{
+  const m=$("#lockMsg");m.textContent="";
+  if($("#newPass").value!==$("#newPass2").value){m.textContent="Passwords do not match.";return;}
+  try{
+    const login=await api("/auth/login",{method:"POST",body:JSON.stringify({email:$("#ownerEmail").value.trim(),password:$("#ownerPass").value})});
+    const ownerToken=login.token||login.sessionToken||(login.session&&login.session.token);
+    if(!ownerToken)throw new Error("Owner sign-in did not return a session.");
+    await api("/screening/setup",{method:"POST",token:ownerToken,body:JSON.stringify({username:$("#newUser").value.trim(),password:$("#newPass").value})});
+    const s=await api("/screening/login",{method:"POST",body:JSON.stringify({username:$("#newUser").value.trim(),password:$("#newPass").value})});
+    token=s.token;sessionStorage.setItem("hh_scr_token",token);unlock();
+  }catch(e){m.textContent=e.message;}
+};
+$("#loginBtn").onclick=async()=>{
+  const m=$("#lockMsg");m.textContent="";
+  try{
+    const s=await api("/screening/login",{method:"POST",body:JSON.stringify({username:$("#loginUser").value.trim(),password:$("#loginPass").value})});
+    token=s.token;sessionStorage.setItem("hh_scr_token",token);unlock();
+  }catch(e){m.textContent=e.message;}
+};
+function unlock(){$("#lockCard").hidden=true;$("#app").hidden=false;loadList();}
+$("#lockBtn").onclick=async()=>{try{await api("/screening/logout",{method:"POST",token,body:"{}"});}catch(e){}token="";sessionStorage.removeItem("hh_scr_token");location.reload();};
+$("#pwBtn").onclick=()=>{$("#pwBox").hidden=!$("#pwBox").hidden;};
+$("#pwSave").onclick=async()=>{
+  try{await api("/screening/change-password",{method:"POST",token,body:JSON.stringify({currentPassword:$("#curPass").value,newPassword:$("#chgPass").value})});
+  $("#pwMsg").style.color="#0a7d4f";$("#pwMsg").textContent="Password changed.";}
+  catch(e){$("#pwMsg").style.color="#c0392b";$("#pwMsg").textContent=e.message;}
+};
+async function loadList(){
+  const d=await api("/screening/list",{token});
+  $("#list").innerHTML=d.screenings.length?d.screenings.map(s=>
+    `<div class="item"><div><b>${esc(s.label||"Screening")}</b><br><span class="hint">${new Date(s.created_at).toLocaleString()} ${s.urgency?"· "+esc(s.urgency):""}</span></div>
+     <div><button class="btn ghost" onclick="viewScr('${s.id}')">Open</button><button class="btn danger" onclick="delScr('${s.id}')">Delete</button></div></div>`).join("")
+    :'<p class="hint">No saved screenings yet.</p>';
+}
+window.delScr=async id=>{if(!confirm("Delete this screening?"))return;await api("/screening/delete",{method:"POST",token,body:JSON.stringify({id})});loadList();};
+window.viewScr=async id=>{const d=await api("/screening/get?id="+encodeURIComponent(id),{token});showPacket(d.screening.payload.packet);};
+
+/* ---------- Screening content ---------- */
+const CONDITIONS=["High blood pressure","Diabetes","High cholesterol","Heart disease","Heart failure","Asthma","COPD / emphysema","Kidney disease","Liver disease","Thyroid problem","Arthritis","Chronic pain","Sleep apnea","Obesity","Stroke history","Seizures","Cancer history","Depression","Anxiety","Bipolar disorder","Schizophrenia / psychosis","PTSD","ADHD","Substance use problem","Memory problems"];
+const REDFLAGS=["Chest pain or pressure now","Trouble breathing now","Face/arm/leg weakness or speech trouble","Thoughts of harming yourself","Thoughts of harming someone else","Hearing voices telling you to do things","Severe bleeding","Fainting","Fever over 103°F","Vomiting blood or black stools","Severe headache unlike any before","Confusion or cannot stay awake"];
+const SYMPTOMS=["Shortness of breath with activity","Swollen legs/feet","Frequent urination","Increased thirst","Unexplained weight loss","Unexplained weight gain","Fatigue","Poor sleep","Snoring loudly","Joint pain","Numbness or tingling in feet","Blurred vision","Cough most days","Wheezing","Heart palpitations","Dizziness","Low mood most days","Loss of interest","Panic attacks","Trouble concentrating"];
+const PHQ=["Little interest or pleasure in doing things","Feeling down, depressed, or hopeless","Trouble falling/staying asleep, or sleeping too much","Feeling tired or having little energy","Poor appetite or overeating","Feeling bad about yourself","Trouble concentrating","Moving/speaking slowly, or being restless","Thoughts you would be better off dead, or of hurting yourself"];
+const GAD=["Feeling nervous, anxious, or on edge","Not being able to stop or control worrying","Worrying too much about different things","Trouble relaxing","Being so restless it is hard to sit still","Becoming easily annoyed or irritable","Feeling afraid something awful might happen"];
+const FREQ=["Not at all","Several days","More than half the days","Nearly every day"];
+const EDU={
+"High blood pressure":{e:"High blood pressure strains the heart, brain, kidneys, and eyes, often with no symptoms. Home checks, low salt, walking, and taking medicine every day protect those organs.",r:"Primary care; cardiology if uncontrolled or chest symptoms.",m:"ACE inhibitor or ARB, thiazide-like diuretic, or calcium channel blocker — prescriber chooses based on labs and other conditions."},
+"Diabetes":{e:"Diabetes means blood sugar stays too high and can damage eyes, kidneys, nerves, and feet over time. Checking sugar, foot checks, eye exams, and A1c tests catch problems early.",r:"Primary care or endocrinology; eye exam yearly; podiatry; diabetes education/dietitian.",m:"Metformin first for many people; GLP-1, SGLT2 inhibitor, or insulin depending on A1c, heart, and kidney status."},
+"High cholesterol":{e:"High cholesterol builds plaque in arteries and raises heart attack and stroke risk. Diet, activity, and statin medicine lower that risk.",r:"Primary care; cardiology if chest pain or known heart disease.",m:"Statin medicine is the usual first choice; ezetimibe or PCSK9 inhibitor if still high."},
+"Heart disease":{e:"Heart disease can cause chest pain, shortness of breath, and heart attack. Know the warning signs and never drive yourself with chest pain — call 911.",r:"Cardiology.",m:"Antiplatelet, statin, beta blocker, or ACE inhibitor depending on history — prescriber review needed."},
+"Heart failure":{e:"Heart failure means the heart does not pump strongly enough; fluid can build up in lungs and legs. Daily weights, low salt, and fluid limits matter. Gain of 2–3 lb in a day or 5 lb in a week needs a same-day call.",r:"Cardiology / heart failure clinic.",m:"Diuretic for fluid plus guideline medicines (ARNI/ACE, beta blocker, MRA, SGLT2 inhibitor) as prescribed."},
+"Asthma":{e:"Asthma narrows airways and can flare with colds, smoke, or allergens. A daily controller inhaler prevents flares; a rescue inhaler is for symptoms.",r:"Primary care; pulmonology or allergy if frequent flares.",m:"Inhaled corticosteroid controller; albuterol rescue; add-on inhalers if not controlled."},
+"COPD / emphysema":{e:"COPD makes breathing out hard and flares can need steroids, antibiotics, or hospital care. Quitting smoking is the single biggest help. Vaccines prevent flares.",r:"Pulmonology; pulmonary rehab.",m:"Long-acting bronchodilator inhalers; inhaled steroid for some; rescue inhaler."},
+"Kidney disease":{e:"Kidney disease often has no early symptoms. Blood pressure and diabetes control slow it down. Some pain medicines (NSAIDs like ibuprofen) can harm kidneys.",r:"Nephrology; dietitian for kidney diet.",m:"ACE/ARB and SGLT2 inhibitor often protect kidneys; avoid NSAIDs unless prescriber approves."},
+"Liver disease":{e:"Liver disease can come from alcohol, fatty liver, or hepatitis. Avoid alcohol and ask before taking acetaminophen (Tylenol) or supplements.",r:"Hepatology / gastroenterology.",m:"Treat the cause; antiviral medicine for hepatitis C is curative for most people."},
+"Thyroid problem":{e:"Thyroid hormone controls energy, weight, heart rate, and mood. Blood tests (TSH) guide treatment and doses change slowly.",r:"Primary care or endocrinology.",m:"Levothyroxine for underactive thyroid; antithyroid medicine for overactive — prescriber managed."},
+"Arthritis":{e:"Arthritis causes joint pain and stiffness. Movement, weight control, heat/ice, and physical therapy help; some pain medicines affect stomach, kidneys, and blood pressure.",r:"Primary care; rheumatology if swollen joints or autoimmune signs; physical therapy.",m:"Acetaminophen, topical diclofenac, or NSAIDs with caution; disease-modifying drugs for rheumatoid arthritis."},
+"Chronic pain":{e:"Chronic pain affects sleep, mood, and activity. A plan mixing movement, therapy, sleep, and non-opioid options works better long-term than opioids alone.",r:"Pain clinic; physical therapy; behavioral health.",m:"Non-opioid options first: acetaminophen, NSAIDs/topicals, duloxetine or gabapentin for nerve pain — prescriber review."},
+"Sleep apnea":{e:"Sleep apnea stops breathing during sleep, raising blood pressure and heart risk and causing daytime sleepiness. A sleep study confirms it; CPAP treats it.",r:"Sleep medicine.",m:"CPAP is main treatment; no sleeping pill fixes apnea and sedatives can worsen it."},
+"Obesity":{e:"Extra weight raises risk for diabetes, blood pressure, apnea, and joint pain. Small steady loss (5–10%) already improves health.",r:"Primary care; dietitian; weight-management program; bariatric surgery consult if eligible.",m:"GLP-1 medicines are an option for many adults — prescriber screens for risks first."},
+"Stroke history":{e:"After a stroke, controlling blood pressure, cholesterol, diabetes, and not smoking lowers the chance of another one. Know FAST signs: Face droop, Arm weakness, Speech trouble, Time to call 911.",r:"Neurology; rehab therapies as needed.",m:"Antiplatelet or anticoagulant, statin, blood pressure medicine — depends on stroke type."},
+"Seizures":{e:"Seizures need a safety plan: take medicine on schedule, sleep enough, avoid alcohol withdrawal, and know driving rules in your state.",r:"Neurology.",m:"Anti-seizure medicine chosen by seizure type; never stop suddenly."},
+"Cancer history":{e:"After cancer, follow-up visits and screening for recurrence and new cancers matter, along with heart and bone health from treatment effects.",r:"Oncology follow-up; primary care for screening.",m:"Depends on cancer type; report new lumps, bleeding, or weight loss promptly."},
+"Depression":{e:"Depression is a medical illness, not weakness. Therapy, activity, sleep routine, and antidepressant medicine all help; medicine takes 4–6 weeks for full effect.",r:"Behavioral health / therapy; psychiatry if severe, bipolar signs, or not improving.",m:"SSRI or SNRI antidepressant is usual first choice; prescriber checks interactions and bipolar risk."},
+"Anxiety":{e:"Anxiety can cause racing heart, tension, and poor sleep. Therapy (especially CBT), exercise, and limiting caffeine/alcohol help.",r:"Therapy; psychiatry if severe or panic is frequent.",m:"SSRI/SNRI for ongoing anxiety; buspirone or hydroxyzine options; benzodiazepines carry dependence risk."},
+"Bipolar disorder":{e:"Bipolar disorder cycles between depression and mania (high energy, little sleep, risky choices). Mood stabilizers and regular sleep prevent episodes. Antidepressants alone can trigger mania.",r:"Psychiatry.",m:"Lithium, valproate, lamotrigine, or atypical antipsychotic — labs and prescriber monitoring required."},
+"Schizophrenia / psychosis":{e:"Psychosis can include hearing voices, paranoia, and disorganized thinking. Antipsychotic medicine and support services reduce relapse; stopping medicine suddenly raises relapse risk.",r:"Psychiatry; case management / psychosocial rehab.",m:"Antipsychotic medicine; prescriber monitors weight, sugar, cholesterol, and movement side effects."},
+"PTSD":{e:"PTSD can follow trauma and cause nightmares, avoidance, and being on edge. Trauma-focused therapy is first-line treatment.",r:"Trauma-informed therapy; psychiatry if needed.",m:"SSRI antidepressant can help; prazosin sometimes used for nightmares — prescriber decision."},
+"ADHD":{e:"ADHD affects attention and impulse control in adults too. Structure, sleep, and treatment improve work and relationships.",r:"Psychiatry or primary care with ADHD evaluation.",m:"Stimulant or non-stimulant (atomoxetine, guanfacine) — prescriber screens heart and substance risks."},
+"Substance use problem":{e:"Alcohol and drug use worsen blood pressure, liver, mood, and sleep. Withdrawal from alcohol or benzodiazepines can be dangerous — get medical help to stop safely.",r:"Addiction treatment program; peer support (AA/NA/SMART Recovery).",m:"Naltrexone/acamprosate for alcohol; buprenorphine or methadone for opioid use disorder; naloxone (Narcan) to prevent overdose death."},
+"Memory problems":{e:"Memory changes deserve a workup: thyroid, B12, depression, sleep apnea, and medicines can all mimic dementia and some are reversible.",r:"Primary care; neurology / memory clinic.",m:"Treat reversible causes first; cholinesterase inhibitors only for diagnosed dementia."}
+};
+let step=0,answers={};
+$("#newBtn").onclick=()=>{step=0;answers={label:"",age:"",sex:"",conditions:[],redflags:[],symptoms:[],phq:Array(9).fill(0),gad:Array(7).fill(0),audit:[0,0,0],smoke:"",exercise:"",sleep:"",height:"",weight:"",bpSys:"",bpDia:"",meds:"",allergies:"",barriers:[]};
+$("#packetCard").hidden=true;$("#formCard").hidden=false;renderStep();};
+function checks(name,items,sel){return `<div class="grid">${items.map(i=>`<label class="check"><input type="checkbox" data-g="${name}" value="${esc(i)}" ${sel.includes(i)?"checked":""}>${esc(i)}</label>`).join("")}</div>`;}
+function scale(name,items,vals){return items.map((q,i)=>`<label>${esc(q)}</label><select data-s="${name}" data-i="${i}">${FREQ.map((f,v)=>`<option value="${v}" ${vals[i]==v?"selected":""}>${f}</option>`).join("")}</select>`).join("");}
+function renderStep(){
+  const c=$("#formCard");let h="";
+  if(step===0)h=`<p class="step">Step 1 of 7 · Basics & conditions</p><h2>Who is this screening for?</h2>
+    <label>Label (first name or initials only)</label><input id="f_label" value="${esc(answers.label)}">
+    <div class="grid"><div><label>Age</label><input id="f_age" type="number" min="0" max="120" value="${esc(answers.age)}"></div>
+    <div><label>Sex</label><select id="f_sex">${["","Female","Male","Other"].map(x=>`<option ${answers.sex==x?"selected":""}>${x}</option>`).join("")}</select></div></div>
+    <h3>Medical and mental health problems (check all)</h3>${checks("conditions",CONDITIONS,answers.conditions)}`;
+  if(step===1)h=`<p class="step">Step 2 of 7 · Warning signs</p><h2>Right now, do you have any of these?</h2>
+    <div class="alert urgent">If any are happening now, call 911 (or 988 for thoughts of harming yourself) before finishing this screening.</div>
+    ${checks("redflags",REDFLAGS,answers.redflags)}
+    <h3>Other symptoms lately</h3>${checks("symptoms",SYMPTOMS,answers.symptoms)}`;
+  if(step===2)h=`<p class="step">Step 3 of 7 · Depression (PHQ-9)</p><h2>Over the last 2 weeks, how often have you been bothered by:</h2>${scale("phq",PHQ,answers.phq)}`;
+  if(step===3)h=`<p class="step">Step 4 of 7 · Anxiety (GAD-7)</p><h2>Over the last 2 weeks, how often have you been bothered by:</h2>${scale("gad",GAD,answers.gad)}`;
+  if(step===4)h=`<p class="step">Step 5 of 7 · Alcohol (AUDIT-C)</p>
+    <label>How often do you drink alcohol?</label><select data-s="audit" data-i="0">${["Never","Monthly or less","2–4 times a month","2–3 times a week","4+ times a week"].map((x,v)=>`<option value="${v}" ${answers.audit[0]==v?"selected":""}>${x}</option>`).join("")}</select>
+    <label>How many drinks on a typical drinking day?</label><select data-s="audit" data-i="1">${["1–2","3–4","5–6","7–9","10+"].map((x,v)=>`<option value="${v}" ${answers.audit[1]==v?"selected":""}>${x}</option>`).join("")}</select>
+    <label>How often 6 or more drinks on one occasion?</label><select data-s="audit" data-i="2">${["Never","Less than monthly","Monthly","Weekly","Daily/almost daily"].map((x,v)=>`<option value="${v}" ${answers.audit[2]==v?"selected":""}>${x}</option>`).join("")}</select>`;
+  if(step===5)h=`<p class="step">Step 6 of 7 · Habits & numbers</p>
+    <div class="grid">
+    <div><label>Height (inches)</label><input id="f_height" type="number" value="${esc(answers.height)}"></div>
+    <div><label>Weight (lb)</label><input id="f_weight" type="number" value="${esc(answers.weight)}"></div>
+    <div><label>Blood pressure top number</label><input id="f_bpSys" type="number" value="${esc(answers.bpSys)}"></div>
+    <div><label>Blood pressure bottom number</label><input id="f_bpDia" type="number" value="${esc(answers.bpDia)}"></div></div>
+    <label>Smoking / vaping</label><select id="f_smoke">${["","Never","Former","Current — some days","Current — daily"].map(x=>`<option ${answers.smoke==x?"selected":""}>${x}</option>`).join("")}</select>
+    <label>Exercise per week</label><select id="f_exercise">${["","None","1–2 days","3–4 days","5+ days"].map(x=>`<option ${answers.exercise==x?"selected":""}>${x}</option>`).join("")}</select>
+    <label>Sleep per night</label><select id="f_sleep">${["","Under 5 hours","5–6 hours","7–8 hours","Over 8 hours"].map(x=>`<option ${answers.sleep==x?"selected":""}>${x}</option>`).join("")}</select>`;
+  if(step===6)h=`<p class="step">Step 7 of 7 · Medicines & barriers</p>
+    <label>Current medicines (names only, no doses needed)</label><textarea id="f_meds" rows="3">${esc(answers.meds)}</textarea>
+    <label>Allergies</label><textarea id="f_allergies" rows="2">${esc(answers.allergies)}</textarea>
+    <h3>What makes care hard?</h3>${checks("barriers",["No insurance","Cost of medicine","Transportation","No regular doctor","Work schedule","Housing instability","Food insecurity","Language barrier"],answers.barriers)}`;
+  h+=`<div class="noprint">${step>0?'<button class="btn ghost" id="backBtn">Back</button>':""}
+      <button class="btn" id="nextBtn">${step===6?"Create my education packet":"Next"}</button>
+      <p class="msg" id="formMsg"></p></div>`;
+  c.innerHTML=h;
+  const back=$("#backBtn");if(back)back.onclick=()=>{collect();step--;renderStep();};
+  $("#nextBtn").onclick=async()=>{collect();if(step<6){step++;renderStep();window.scrollTo(0,0);}else finish();};
+}
+function collect(){
+  document.querySelectorAll("[data-g]").forEach(el=>{});
+  ["conditions","redflags","symptoms","barriers"].forEach(g=>{
+    const els=document.querySelectorAll(`[data-g="${g}"]`);
+    if(els.length)answers[g]=[...els].filter(e=>e.checked).map(e=>e.value);
+  });
+  document.querySelectorAll("[data-s]").forEach(el=>{answers[el.dataset.s][+el.dataset.i]=+el.value;});
+  ["label","age","sex","height","weight","bpSys","bpDia","smoke","exercise","sleep","meds","allergies"].forEach(f=>{
+    const el=$("#f_"+f);if(el)answers[f]=el.value;
+  });
+}
+function buildPacket(a){
+  const phq=a.phq.reduce((x,y)=>x+y,0),gad=a.gad.reduce((x,y)=>x+y,0),audit=a.audit.reduce((x,y)=>x+y,0);
+  const bmi=a.height&&a.weight?Math.round(703*a.weight/(a.height*a.height)*10)/10:null;
+  const alerts=[],referrals=new Set(),meds=[],education=[];
+  let urgency="Routine";
+  if(a.redflags.length){urgency="URGENT";alerts.push({t:"urgent",x:"URGENT: You checked warning sign(s): "+a.redflags.join("; ")+". Call 911 now for emergency symptoms, or 988 for thoughts of harming yourself. Do not wait for a routine appointment."});}
+  if(a.phq[8]>0){urgency="URGENT";alerts.push({t:"urgent",x:"URGENT: You reported thoughts of being better off dead or hurting yourself. Call or text 988 (Suicide and Crisis Lifeline) now, or go to the nearest emergency department."});}
+  const bpS=+a.bpSys,bpD=+a.bpDia;
+  if(bpS>=180||bpD>=120){urgency="URGENT";alerts.push({t:"urgent",x:`Blood pressure ${bpS}/${bpD} is in the crisis range. Seek emergency care now, especially with chest pain, shortness of breath, vision change, or weakness.`});}
+  else if(bpS>=140||bpD>=90)alerts.push({t:"warn",x:`Blood pressure ${bpS}/${bpD} is high. Recheck correctly (seated, rested, right cuff size) and contact primary care within days.`});
+  else if(bpS>=130||bpD>=80)alerts.push({t:"info",x:`Blood pressure ${bpS}/${bpD} is above the ideal range. Home monitoring and lifestyle changes are recommended; review at your next visit.`});
+  if(bmi&&bmi>=30)alerts.push({t:"warn",x:`BMI ${bmi} is in the obesity range, raising diabetes, blood pressure, apnea, and joint risk.`});
+  else if(bmi&&bmi>=25)alerts.push({t:"info",x:`BMI ${bmi} is in the overweight range.`});
+  else if(bmi&&bmi<18.5)alerts.push({t:"warn",x:`BMI ${bmi} is underweight. Ask about nutrition, thyroid, stomach/bowel, mood, and cancer screening causes.`});
+  const phqBand=phq>=20?"severe":phq>=15?"moderately severe":phq>=10?"moderate":phq>=5?"mild":"minimal";
+  const gadBand=gad>=15?"severe":gad>=10?"moderate":gad>=5?"mild":"minimal";
+  if(phq>=10){alerts.push({t:"warn",x:`Depression score PHQ-9 ${phq}/27 (${phqBand}). Treatment is recommended — therapy and/or antidepressant discussion.`});referrals.add("Behavioral health / therapy; psychiatry if severe or not improving.");}
+  if(gad>=10){alerts.push({t:"warn",x:`Anxiety score GAD-7 ${gad}/21 (${gadBand}). Treatment is recommended — therapy (CBT) and/or medication discussion.`});referrals.add("Therapy (CBT); psychiatry if severe.");}
+  const auditPos=audit>=(a.sex==="Female"?3:4);
+  if(auditPos){alerts.push({t:"warn",x:`Alcohol screen AUDIT-C ${audit}/12 is positive for risky drinking. Cutting down or stopping, with medical help if withdrawal is a risk, protects liver, blood pressure, mood, and sleep.`});referrals.add("Addiction treatment / primary care alcohol counseling.");}
+  if(a.smoke.startsWith("Current")){alerts.push({t:"warn",x:"Smoking/vaping raises heart, lung, and cancer risk. Quitting help doubles success: quitline 1-800-QUIT-NOW."});referrals.add("Tobacco quit program.");meds.push("Nicotine replacement, varenicline, or bupropion to discuss for quitting smoking.");}
+  if(a.conditions.includes("Diabetes")&&a.symptoms.includes("Numbness or tingling in feet"))alerts.push({t:"warn",x:"Diabetes with foot numbness: check feet daily, never walk barefoot, and report sores the same day."});
+  if(a.conditions.includes("Heart failure")&&a.symptoms.includes("Swollen legs/feet"))alerts.push({t:"warn",x:"Heart failure with leg swelling can mean fluid buildup. Weigh daily and call your clinician promptly about weight gain or worse breathing."});
+  if(a.conditions.includes("Depression")&&a.conditions.includes("Bipolar disorder"))alerts.push({t:"warn",x:"Depression with bipolar disorder: antidepressants alone can trigger mania. Psychiatry should guide medication choices."});
+  if(a.sleep==="Under 5 hours"||a.symptoms.includes("Snoring loudly")){alerts.push({t:"info",x:"Poor sleep/snoring can signal sleep apnea, which worsens blood pressure, mood, and memory."});referrals.add("Sleep medicine / sleep study.");}
+  a.conditions.forEach(cond=>{const d=EDU[cond];if(d){education.push({title:cond,text:d.e});referrals.add(d.r);meds.push(cond+": "+d.m);}});
+  if(phq>=5&&!a.conditions.includes("Depression"))education.push({title:"Depression symptoms",text:EDU["Depression"].e});
+  if(gad>=5&&!a.conditions.includes("Anxiety"))education.push({title:"Anxiety symptoms",text:EDU["Anxiety"].e});
+  if(!education.length)education.push({title:"Staying healthy",text:"Keep up yearly primary care, age-appropriate cancer screening, vaccines (flu, COVID, Tdap, RSV/pneumonia/shingles as eligible), dental care, and 150 minutes a week of moderate activity."});
+  referrals.add("Primary care (medical home) for follow-up of this screening.");
+  if(a.barriers.length)alerts.push({t:"info",x:"Care barriers noted: "+a.barriers.join(", ")+". Ask the clinic about sliding-scale fees, $4 generic lists, 340B pharmacy, transportation benefits, and community health workers / social work referral."});
+  if(a.allergies.trim())alerts.push({t:"info",x:"Allergies on file for medication safety: "+a.allergies.trim()});
+  const lifestyle=["Walk briskly 30 minutes most days, building toward 150 minutes/week as tolerated.",
+    "Fill half the plate with vegetables, choose whole grains, limit salt, sugar drinks, and processed meats.",
+    "Sleep 7–8 hours on a regular schedule; limit caffeine after noon and alcohol near bedtime.",
+    "Take medicines exactly as prescribed; bring all bottles to every visit.",
+    "Keep a home log of blood pressure (and blood sugar/weight if advised) and bring it to visits."];
+  const follow=urgency==="URGENT"?"Now: emergency/crisis help as above. Then primary care within 1 week."
+    :(phq>=10||gad>=10||bpS>=140||bpD>=90)?"Within 1–2 weeks: primary care / behavioral health follow-up."
+    :"Within 1–3 months: routine primary care review, sooner if symptoms change.";
+  return {label:(a.label||"Screening")+" — "+new Date().toLocaleDateString(),urgency,
+    scores:{phq,gad,audit,bmi,bp:(bpS&&bpD)?bpS+"/"+bpD:null},
+    alerts,education,referrals:[...referrals],meds,lifestyle,follow,
+    questions:["What is my biggest health risk right now, and what lowers it most?","Which medicines should I start, stop, or change — and what side effects should I watch for?","What labs or screening tests am I due for?","When should I follow up, and what symptoms mean I should call sooner or go to the ER?"],
+    glossary:"PHQ-9 = depression score (0–27). GAD-7 = anxiety score (0–21). AUDIT-C = alcohol screen (0–12). BMI = body mass index from height and weight. A1c = average blood sugar over about 3 months."};
+}
+async function finish(){
+  const packet=buildPacket(answers);
+  const payload={label:packet.label,urgency:packet.urgency,answers,packet,createdAt:new Date().toISOString()};
+  try{await api("/screening/submit",{method:"POST",token,body:JSON.stringify({payload})});loadList();}
+  catch(e){$("#formMsg").textContent="Packet created but saving failed: "+e.message;}
+  $("#formCard").hidden=true;showPacket(packet);
+}
+function showPacket(p){
+  const c=$("#packetCard");c.hidden=false;
+  c.innerHTML=`<h2>Education packet — ${esc(p.label)}</h2>
+  <p><b>Scores:</b> PHQ-9 ${p.scores.phq}/27 · GAD-7 ${p.scores.gad}/21 · AUDIT-C ${p.scores.audit}/12${p.scores.bmi?" · BMI "+p.scores.bmi:""}${p.scores.bp?" · BP "+esc(p.scores.bp):""}</p>
+  <h3>Risk alerts</h3>${p.alerts.length?p.alerts.map(a=>`<div class="alert ${a.t==="urgent"?"urgent":a.t==="info"?"info":""}">${esc(a.x)}</div>`).join(""):'<p>No alerts from these answers. This does not rule out illness.</p>'}
+  <h3>Learn about your conditions</h3>${p.education.map(e=>`<p><b>${esc(e.title)}.</b> ${esc(e.text)}</p>`).join("")}
+  <h3>Recommended referrals</h3><ul>${p.referrals.map(r=>`<li>${esc(r)}</li>`).join("")}</ul>
+  <h3>Medication options to discuss with a prescriber</h3><p class="hint">Information only — no doses, not a prescription. A prescriber must check allergies, labs, pregnancy, and interactions.</p>
+  ${p.meds.length?`<ul>${p.meds.map(m=>`<li>${esc(m)}</li>`).join("")}</ul>`:"<p>No specific medication classes flagged from these answers.</p>"}
+  <h3>Lifestyle plan</h3><ul>${p.lifestyle.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
+  <h3>Follow-up</h3><p>${esc(p.follow)}</p>
+  <h3>Questions to ask your clinician</h3><ol>${p.questions.map(q=>`<li>${esc(q)}</li>`).join("")}</ol>
+  <p class="hint">${esc(p.glossary)}</p>
+  <p class="hint">Screening and education only. This packet does not diagnose or prescribe. Emergency 911 · Crisis 988.</p>
+  <div class="noprint"><button class="btn" onclick="window.print()">Print / save packet</button>
+  <button class="btn ghost" onclick="document.getElementById('packetCard').hidden=true">Close packet</button></div>`;
+  c.scrollIntoView({behavior:"smooth"});
+}
+init();
+</script></body></html>
