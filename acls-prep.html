@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ACLS Prep Course — Healing Hands Healthcare Resources</title>
+<meta name="description" content="Original ACLS study aid by Derrick Collins, RN — Healing Hands Healthcare.">
+<style>
+:root{--teal:#008f8c;--teal-dark:#006d6b;--green:#12b76a;--blue:#1570ef;--sky:#e6f7f7;--mint:#e8fbf2;--ink:#0b2b33;--muted:#41636b;--amber:#fff4e0;--red:#fff0f0;--line:#c7e8e8;--card:#ffffff}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;color:var(--ink);background:linear-gradient(180deg,#e6f7f7 0,#f4fbff 420px,#ffffff 100%);line-height:1.55}
+body::before{content:"© 2026 Derrick Collins / Healing Hands Healthcare";position:fixed;inset:45% auto auto 50%;transform:translate(-50%,-50%) rotate(-24deg);font-size:clamp(22px,4.5vw,52px);font-weight:800;color:rgba(0,143,140,.07);white-space:nowrap;pointer-events:none;z-index:0}
+header,main,footer{position:relative;z-index:1}
+.hero{background:linear-gradient(120deg,#006d6b,#008f8c 45%,#1570ef);color:#fff;padding:56px 20px 46px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+.eyebrow{letter-spacing:.14em;text-transform:uppercase;font-size:13px;font-weight:800;color:#bff3e2}
+h1{font-size:clamp(34px,6vw,58px);line-height:1.05;margin:10px 0 14px}
+.hero p{max-width:800px;font-size:18px;margin:8px 0}
+.pill{display:inline-block;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.55);border-radius:999px;padding:6px 14px;margin:8px 6px 0 0;font-weight:700;font-size:14px}
+nav{background:#fff;border-bottom:3px solid var(--teal);position:sticky;top:0;z-index:5}
+nav .wrap{display:flex;flex-wrap:wrap;gap:6px;padding-top:10px;padding-bottom:10px}
+nav a{color:var(--teal-dark);text-decoration:none;font-weight:700;padding:6px 10px;border-radius:8px}
+nav a:hover{background:var(--sky)}
+section{padding:34px 0 8px}
+h2{font-size:30px;margin:0 0 6px;color:var(--teal-dark)}
+h3{color:#0b5cad;margin:20px 0 6px}
+.lead{color:var(--muted);max-width:860px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:18px 0}
+.card{background:var(--card);border:1px solid var(--line);border-top:5px solid var(--teal);border-radius:14px;padding:18px;box-shadow:0 6px 18px rgba(0,109,107,.08)}
+.card.blue{border-top-color:var(--blue)} .card.green{border-top-color:var(--green)}
+.card h3{margin-top:0}
+.big{font-size:30px;font-weight:800;color:var(--teal-dark)}
+ul,ol{padding-left:22px} li{margin:6px 0}
+.callout{border-radius:14px;padding:18px 20px;margin:18px 0;border:1px solid var(--line);background:var(--mint)}
+.callout.warn{background:var(--amber);border-color:#f2cf8b}
+.callout.danger{background:var(--red);border-color:#f3b8b8}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:10px;margin:18px 0}
+.step{flex:1 1 160px;background:#fff;border:2px solid var(--teal);border-radius:14px;padding:14px;text-align:center;font-weight:700}
+.arrow{align-self:center;font-size:24px;color:var(--blue);font-weight:800}
+table{width:100%;border-collapse:collapse;background:#fff;margin:16px 0;border-radius:12px;overflow:hidden;box-shadow:0 4px 14px rgba(0,109,107,.08)}
+th{background:linear-gradient(90deg,var(--teal),var(--blue));color:#fff;text-align:left;padding:12px}
+td{padding:11px 12px;border-top:1px solid #e3f0f0;vertical-align:top}
+tr:nth-child(even) td{background:#f6fcfc}
+.table-wrap{overflow-x:auto}
+details{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 20px;margin:14px 0}
+summary{cursor:pointer;font-weight:800;color:var(--teal-dark);font-size:18px}
+.quiz{background:#fff;border:2px solid var(--teal);border-radius:18px;padding:24px;box-shadow:0 10px 26px rgba(0,109,107,.12)}
+.quiz-meta{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.badge{background:var(--sky);color:var(--teal-dark);border-radius:999px;padding:5px 12px;font-weight:800;font-size:14px}
+#qText{font-size:20px;font-weight:700;margin:8px 0 16px}
+.choice{display:block;width:100%;text-align:left;background:#f6fcfc;border:2px solid var(--line);border-radius:12px;padding:13px 16px;margin:9px 0;font-size:16px;cursor:pointer;color:var(--ink)}
+.choice:hover{border-color:var(--teal)}
+.choice.correct{background:#e8fbf2;border-color:var(--green);font-weight:700}
+.choice.wrong{background:#fff0f0;border-color:#e5534b}
+.choice:disabled{cursor:default;opacity:.92}
+#rationale{display:none;border-radius:12px;padding:15px 18px;margin:16px 0;background:var(--mint);border:1px solid #a9e8c8}
+.btn{display:inline-block;background:linear-gradient(90deg,var(--teal),var(--blue));color:#fff;border:0;border-radius:999px;padding:13px 26px;font-size:16px;font-weight:800;cursor:pointer;text-decoration:none;margin:8px 8px 8px 0}
+.btn.secondary{background:#fff;color:var(--teal-dark);border:2px solid var(--teal)}
+#nextBtn{display:none}
+.locked{background:linear-gradient(130deg,#063b4d,#006d6b 55%,#0b5cad);color:#fff;border-radius:20px;padding:34px 28px;margin:26px 0 40px}
+.locked h2{color:#fff}.locked ul{columns:2;column-gap:36px}
+.lock{font-size:44px}
+footer{background:#063b4d;color:#d8f3f1;padding:28px 0;margin-top:30px}
+.small{font-size:14px;color:var(--muted)} .locked .small{color:#cdeeea}
+@media(max-width:640px){.locked ul{columns:1}.arrow{display:none}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Healing Hands Healthcare Resources</div>
+    <h1>ACLS Prep Course</h1>
+    <p><strong>By Derrick Collins, RN.</strong> A plain-English study aid aligned to current American Heart Association (AHA) ACLS guidance — built to help you think through rhythms, drugs, and decisions before your class or renewal.</p>
+    <p><span class="pill">Cardiac arrest</span><span class="pill">Bradycardia</span><span class="pill">Tachycardia</span><span class="pill">Post-ROSC</span><span class="pill">ACS &amp; stroke</span><span class="pill">Adaptive quiz</span></p>
+    <div class="callout warn" style="color:#0b2b33"><strong>Important:</strong> This is an original study aid only. It is <strong>not</strong> an official AHA course, does not replace AHA instruction, and does not grant ACLS certification or a provider card. Always follow your facility protocols, medical control, and the current AHA guidelines.</div>
+  </div>
+</header>
+<nav><div class="wrap">
+  <a href="#bls">BLS quality</a><a href="#arrest">Cardiac arrest</a><a href="#brady">Bradycardia</a><a href="#tachy">Tachycardia</a><a href="#rosc">Post-ROSC</a><a href="#acs-stroke">ACS &amp; stroke</a><a href="#causes">H's &amp; T's</a><a href="#drugs">Drugs</a><a href="#quiz">Quiz</a><a href="#megacode">Megacodes</a><a href="#plan">Study plan</a><a href="#locked">Full course</a>
+</div></nav>
+<main class="wrap">
+
+<section id="bls">
+  <h2>1. BLS &amp; CPR quality — the foundation</h2>
+  <p class="lead">ACLS drugs and shocks cannot work without blood flow. High-quality CPR is the treatment everything else rides on.</p>
+  <div class="grid">
+    <div class="card"><div class="big">100–120</div><h3>Compressions / minute</h3><p>Push hard and fast in the center of the chest.</p></div>
+    <div class="card blue"><div class="big">2–2.4 in</div><h3>Depth (adults)</h3><p>At least 2 inches (5 cm), no more than 2.4 inches (6 cm).</p></div>
+    <div class="card green"><div class="big">&lt; 10 sec</div><h3>Interruptions</h3><p>Minimize pauses. Resume compressions immediately after a shock or pulse check.</p></div>
+    <div class="card"><div class="big">Full recoil</div><h3>Let the chest rise</h3><p>Do not lean. Rotate compressors about every 2 minutes to prevent fatigue.</p></div>
+  </div>
+  <ul>
+    <li><strong>Ventilation without an advanced airway:</strong> 30 compressions to 2 breaths; each breath over 1 second, just enough to see chest rise. Avoid over-ventilation.</li>
+    <li><strong>With an advanced airway:</strong> continuous compressions with 1 breath every 6 seconds (10 breaths/minute).</li>
+    <li><strong>Capnography (ETCO<sub>2</sub>):</strong> a sudden sustained rise can signal ROSC. Persistently low values suggest poor compression quality or poor prognosis — first fix compressions.</li>
+    <li><strong>Defibrillator pads</strong> go on early; charge during compressions when your protocol allows so the pause to shock is as short as possible.</li>
+  </ul>
+</section>
+
+<section id="arrest">
+  <h2>2. Cardiac arrest algorithm</h2>
+  <p class="lead">Confirm unresponsiveness, no normal breathing, no pulse (check no more than 10 seconds). Start CPR, call for help/defibrillator, attach monitor, and identify the rhythm. Then follow one of two paths.</p>
+  <div class="flow">
+    <div class="step">CPR + oxygen + monitor</div><div class="arrow">→</div>
+    <div class="step">Shockable?<br>VF or pulseless VT</div><div class="arrow">→</div>
+    <div class="step">Shock + CPR 2 min</div><div class="arrow">→</div>
+    <div class="step">Epinephrine + antiarrhythmic</div><div class="arrow">→</div>
+    <div class="step">Treat reversible causes</div>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <h3>Shockable: VF / pulseless VT (pVT)</h3>
+      <ol>
+        <li><strong>Defibrillate immediately.</strong> Biphasic: manufacturer dose, typically 120–200 J; if unknown, use maximum available. Second and later shocks: same or higher energy. Monophasic: 360 J.</li>
+        <li>Resume CPR at once for 2 minutes. Do not stop to check a pulse right after the shock.</li>
+        <li><strong>Epinephrine 1 mg IV/IO every 3–5 minutes.</strong></li>
+        <li>For VF/pVT that persists after shocks and epinephrine: <strong>amiodarone 300 mg IV/IO</strong> first dose, then <strong>150 mg</strong> second dose. Lidocaine is an alternative antiarrhythmic.</li>
+        <li>Reassess rhythm every 2 minutes; shock again if VF/pVT persists.</li>
+      </ol>
+    </div>
+    <div class="card blue">
+      <h3>Non-shockable: asystole / PEA</h3>
+      <ol>
+        <li><strong>Do not shock.</strong> CPR is the priority.</li>
+        <li><strong>Epinephrine 1 mg IV/IO every 3–5 minutes</strong> — give it as early as possible.</li>
+        <li>Advanced airway and capnography when they do not interrupt compressions.</li>
+        <li>Hunt hard for reversible causes (H's and T's below) — in PEA, fixing the cause is the treatment.</li>
+        <li>Reassess every 2 minutes. If the rhythm becomes VF/pVT, switch to the shockable path.</li>
+      </ol>
+    </div>
+  </div>
+  <div class="callout danger"><strong>Exam trap:</strong> Asystole is never shocked, and atropine is no longer part of the cardiac arrest algorithm. Epinephrine timing and uninterrupted compressions are what examiners watch.</div>
+  <p><strong>Access:</strong> IV or IO. Give drugs during compressions, follow with a flush, and keep compressing. Consider an advanced airway, but never let airway attempts create long pauses.</p>
+</section>
+
+<section id="brady">
+  <h2>3. Bradycardia (pulse present, rate &lt; 50)</h2>
+  <p class="lead">First question: is the slow rate causing symptoms? Hypotension, altered mental status, chest pain, heart failure, or other signs of shock make it unstable.</p>
+  <div class="grid">
+    <div class="card green"><h3>Stable</h3><p>Monitor, oxygen if hypoxemic, IV access, 12-lead ECG, watch closely, and find the cause. No drug needed just for a number.</p></div>
+    <div class="card"><h3>Unstable — step 1</h3><p><strong>Atropine 1 mg IV</strong>, repeat every 3–5 minutes to a maximum of 3 mg. Atropine may not work in Mobitz type II or third-degree block.</p></div>
+    <div class="card blue"><h3>Unstable — step 2</h3><p>If atropine fails: <strong>transcutaneous pacing</strong> (sedate if time and blood pressure allow) <strong>or</strong> an infusion — <strong>dopamine 5–20 mcg/kg/min</strong> or <strong>epinephrine 2–10 mcg/min</strong>, titrated to response.</p></div>
+  </div>
+  <p>Prepare for transvenous pacing and expert consultation if the patient stays unstable. Review causes: hypoxia, hypothermia, toxins (beta blockers, calcium channel blockers, digoxin), hyperkalemia, and increased vagal tone. Do not delay pacing to keep repeating a drug that is not working.</p>
+</section>
+
+<section id="tachy">
+  <h2>4. Tachycardia with a pulse (rate usually ≥ 150)</h2>
+  <p class="lead">Two questions decide everything: <strong>(1) Stable or unstable?</strong> <strong>(2) Narrow or wide QRS?</strong> Unstable means hypotension, altered mental status, signs of shock, ischemic chest pain, or acute heart failure caused by the fast rate.</p>
+  <div class="card" style="border-top-color:#e5534b">
+    <h3>Unstable tachycardia → synchronized cardioversion</h3>
+    <p>Do not delay for drugs. Sedate if feasible without delaying the shock. Turn the <strong>sync</strong> function on and confirm it marks each QRS; re-sync after every shock. If synchronization fails or the patient deteriorates, use unsynchronized defibrillation.</p>
+    <div class="table-wrap"><table>
+      <tr><th>Rhythm</th><th>Starting energy (biphasic)</th></tr>
+      <tr><td>Narrow complex, regular (e.g., SVT)</td><td>50–100 J</td></tr>
+      <tr><td>Narrow complex, irregular (e.g., atrial fibrillation)</td><td>120–200 J</td></tr>
+      <tr><td>Wide complex, regular (e.g., monomorphic VT)</td><td>100 J</td></tr>
+      <tr><td>Wide complex, irregular (e.g., polymorphic VT)</td><td>Defibrillation dose — do not synchronize</td></tr>
+    </table></div>
+  </div>
+  <div class="grid">
+    <div class="card green">
+      <h3>Stable, narrow QRS</h3>
+      <ol>
+        <li>Vagal maneuvers first.</li>
+        <li><strong>Adenosine 6 mg</strong> rapid IV push with flush and arm elevation; if no conversion, <strong>12 mg</strong> rapid IV push.</li>
+        <li>Continuous ECG recording during adenosine — the response is diagnostic.</li>
+        <li>If it persists, consider beta blocker or calcium channel blocker and expert consultation.</li>
+      </ol>
+    </div>
+    <div class="card blue">
+      <h3>Stable, wide QRS</h3>
+      <ol>
+        <li>Assume VT until proven otherwise.</li>
+        <li>12-lead ECG, IV access, expert consultation.</li>
+        <li>Consider an antiarrhythmic infusion such as amiodarone (e.g., 150 mg IV over 10 minutes) per protocol.</li>
+        <li>Any deterioration → synchronized cardioversion.</li>
+      </ol>
+    </div>
+  </div>
+  <div class="callout warn"><strong>Cautions:</strong> Adenosine needs a fast push close to the heart — a slow push fails. Avoid AV-nodal blockers (adenosine, beta blockers, calcium channel blockers, digoxin) in pre-excited atrial fibrillation (WPW with AF); those patients need expert help and, if unstable, cardioversion.</div>
+</section>
+
+<section id="rosc">
+  <h2>5. Post–cardiac arrest care (after ROSC)</h2>
+  <p class="lead">Getting a pulse back is the halfway point. The next minutes protect the brain and heart.</p>
+  <div class="grid">
+    <div class="card"><h3>Airway &amp; oxygen</h3><p>Confirm airway placement with waveform capnography. Titrate oxygen to <strong>SpO<sub>2</sub> 92–98%</strong> — avoid both hypoxia and prolonged hyperoxia. Ventilate to PaCO<sub>2</sub> about 35–45 mmHg; do not hyperventilate.</p></div>
+    <div class="card blue"><h3>Circulation</h3><p>12-lead ECG promptly. Treat hypotension: fluids and/or vasopressor infusion (e.g., norepinephrine or epinephrine) to keep <strong>MAP ≥ 65 mmHg</strong>.</p></div>
+    <div class="card green"><h3>Find &amp; fix the cause</h3><p>STEMI or suspected cardiac cause → emergent coronary angiography/PCI pathway. Check glucose, electrolytes, and treat reversible causes.</p></div>
+    <div class="card"><h3>Brain protection</h3><p>Temperature control with active fever prevention for comatose patients, treat seizures, avoid hyperglycemia and hypoglycemia, and admit to ICU-level care.</p></div>
+  </div>
+</section>
+
+<section id="acs-stroke">
+  <h2>6. ACS &amp; stroke basics</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>Acute coronary syndrome (ACS)</h3>
+      <ul>
+        <li><strong>12-lead ECG within 10 minutes</strong> of arrival for suspected ACS; repeat if symptoms continue.</li>
+        <li><strong>Aspirin 162–325 mg chewed</strong> unless true allergy or active major bleeding.</li>
+        <li>Oxygen only if SpO<sub>2</sub> &lt; 90% or respiratory distress.</li>
+        <li>Nitroglycerin for ongoing ischemic pain if blood pressure allows — <strong>avoid</strong> with hypotension, right-ventricular infarct, or recent PDE5 inhibitor use.</li>
+        <li>Morphine only for severe refractory pain; use sparingly.</li>
+        <li><strong>STEMI:</strong> primary PCI goal — first medical contact to device <strong>≤ 90 minutes</strong> at a PCI center. If PCI cannot happen within about 120 minutes, fibrinolysis within <strong>30 minutes</strong> of arrival (door-to-needle) if eligible, then transfer.</li>
+      </ul>
+    </div>
+    <div class="card blue">
+      <h3>Stroke</h3>
+      <ul>
+        <li>Establish <strong>last known well</strong> time — every decision hangs on it. Check glucose early (hypoglycemia mimics stroke).</li>
+        <li><strong>Non-contrast head CT</strong> fast to exclude hemorrhage; activate the stroke team.</li>
+        <li><strong>IV thrombolysis</strong> (alteplase/tenecteplase per local protocol) for eligible ischemic stroke, generally within <strong>4.5 hours</strong> of last known well; earlier is better.</li>
+        <li><strong>Mechanical thrombectomy</strong> for large-vessel occlusion in selected patients up to <strong>24 hours</strong>.</li>
+        <li>Do not give aspirin/anticoagulants before hemorrhage is excluded and thrombolysis decisions are made.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="callout warn"><strong>Fibrinolysis cautions (heart and brain):</strong> active bleeding, prior intracranial hemorrhage, recent major surgery or trauma, known bleeding disorder, severe uncontrolled hypertension, and recent stroke are key red flags. Screen carefully, control blood pressure per protocol, and involve specialists — the benefit is time-dependent, but so is the bleeding risk.</div>
+</section>
+
+<section id="causes">
+  <h2>7. Reversible causes — the H's and T's</h2>
+  <div class="table-wrap"><table>
+    <tr><th>Cause</th><th>Clues / quick check</th><th>Fix</th></tr>
+    <tr><td><strong>Hypovolemia</strong></td><td>Bleeding, dehydration, flat neck veins</td><td>Fluids / blood, stop the bleeding</td></tr>
+    <tr><td><strong>Hypoxia</strong></td><td>Airway problem, low SpO<sub>2</sub></td><td>Oxygenate, ventilate, confirm airway</td></tr>
+    <tr><td><strong>Hydrogen ion (acidosis)</strong></td><td>ABG/VBG, prolonged arrest, DKA</td><td>Ventilation, treat cause; bicarbonate only in select cases</td></tr>
+    <tr><td><strong>Hypo-/hyperkalemia</strong></td><td>ECG changes, renal failure, meds</td><td>Calcium, insulin/dextrose, bicarbonate for hyperkalemia; replace potassium if low</td></tr>
+    <tr><td><strong>Hypothermia</strong></td><td>Cold exposure, low core temp</td><td>Active rewarming</td></tr>
+    <tr><td><strong>Tension pneumothorax</strong></td><td>Absent breath sounds, distended neck veins</td><td>Needle/finger decompression, chest tube</td></tr>
+    <tr><td><strong>Tamponade (cardiac)</strong></td><td>PEA, distended neck veins, ultrasound</td><td>Pericardiocentesis</td></tr>
+    <tr><td><strong>Toxins</strong></td><td>Overdose history, med list</td><td>Specific antidotes, poison center, expert help</td></tr>
+    <tr><td><strong>Thrombosis — pulmonary</strong></td><td>Sudden PEA, leg swelling, hypoxia</td><td>Consider fibrinolysis / embolectomy pathway</td></tr>
+    <tr><td><strong>Thrombosis — coronary</strong></td><td>Chest pain, STEMI pattern</td><td>PCI / reperfusion pathway</td></tr>
+  </table></div>
+</section>
+
+<section id="drugs">
+  <h2>8. Core drug table (adults)</h2>
+  <div class="table-wrap"><table>
+    <tr><th>Drug</th><th>Dose</th><th>Used for</th><th>Watch out</th></tr>
+    <tr><td><strong>Epinephrine</strong></td><td>1 mg IV/IO q3–5 min (arrest); 2–10 mcg/min infusion (bradycardia/post-ROSC)</td><td>All arrest rhythms; symptomatic bradycardia; hypotension</td><td>Give early in non-shockable arrest</td></tr>
+    <tr><td><strong>Amiodarone</strong></td><td>300 mg IV/IO, then 150 mg (arrest); 150 mg over 10 min (stable wide tachycardia)</td><td>Refractory VF/pVT; stable wide-complex tachycardia</td><td>Hypotension, bradycardia</td></tr>
+    <tr><td><strong>Atropine</strong></td><td>1 mg IV q3–5 min, max 3 mg</td><td>Symptomatic bradycardia</td><td>Often fails in high-degree block — pace</td></tr>
+    <tr><td><strong>Adenosine</strong></td><td>6 mg rapid IV push, then 12 mg</td><td>Stable regular narrow-complex SVT</td><td>Must be fast push + flush; brief asystole is expected</td></tr>
+    <tr><td><strong>Dopamine</strong></td><td>5–20 mcg/kg/min infusion</td><td>Symptomatic bradycardia if atropine fails</td><td>Arrhythmias; taper slowly</td></tr>
+    <tr><td><strong>Lidocaine</strong></td><td>1–1.5 mg/kg IV/IO, then 0.5–0.75 mg/kg</td><td>Alternative for refractory VF/pVT</td><td>Toxicity with liver failure</td></tr>
+    <tr><td><strong>Magnesium sulfate</strong></td><td>1–2 g IV over ~15 min</td><td>Torsades de pointes</td><td>Hypotension if pushed fast</td></tr>
+    <tr><td><strong>Aspirin</strong></td><td>162–325 mg chewed</td><td>Suspected ACS</td><td>Allergy / active bleeding</td></tr>
+  </table></div>
+  <p class="small">Doses summarized for study. Verify against current AHA guidance and your facility formulary before clinical use.</p>
+</section>
+
+<section id="quiz">
+  <h2>9. Adaptive practice quiz</h2>
+  <p class="lead">Original practice questions written for this course. The quiz adapts: answer correctly and the next question gets harder; miss one and it steps back a level. You will get 12 questions, a rationale after each, and a final score.</p>
+  <div class="quiz" id="quizBox">
+    <div class="quiz-meta">
+      <span class="badge" id="progressBadge">Question 1 of 12</span>
+      <span class="badge" id="levelBadge">Level: Intermediate</span>
+      <span class="badge" id="scoreBadge">Score: 0 / 0</span>
+    </div>
+    <div id="qText"></div>
+    <div id="choices"></div>
+    <div id="rationale" role="status"></div>
+    <button class="btn" id="nextBtn" type="button">Next question</button>
+    <button class="btn secondary" id="restartBtn" type="button">Restart quiz</button>
+    <div id="finalBox" style="display:none"></div>
+  </div>
+</section>
+
+<section id="megacode">
+  <h2>10. Megacode walkthroughs</h2>
+  <p class="lead">Read the stem, commit to your next action out loud, then open the walkthrough and compare.</p>
+  <details>
+    <summary>Megacode 1 — Collapse in the waiting room (VF)</summary>
+    <p><strong>Stem:</strong> A 62-year-old man clutches his chest and collapses. He is unresponsive, not breathing normally, and has no pulse. The monitor shows ventricular fibrillation.</p>
+    <ol>
+      <li><strong>Start CPR</strong> and call for the defibrillator/code team. Pads on, charge during compressions.</li>
+      <li><strong>Shock</strong> (biphasic 120–200 J per manufacturer; unknown device = maximum). Resume CPR immediately for 2 minutes.</li>
+      <li>IV/IO access during compressions. Rhythm still VF at 2 minutes → <strong>shock again</strong> (same or higher energy), resume CPR.</li>
+      <li><strong>Epinephrine 1 mg IV/IO</strong>, repeat every 3–5 minutes.</li>
+      <li>Still VF after further shock → <strong>amiodarone 300 mg IV/IO</strong>; a second 150 mg dose can follow if VF persists.</li>
+      <li>Work the H's and T's, consider advanced airway with capnography without long pauses, rotate compressors.</li>
+      <li>ROSC: 12-lead ECG, titrate O<sub>2</sub> to 92–98%, MAP ≥ 65, STEMI → cath lab, temperature control/fever prevention, ICU.</li>
+    </ol>
+    <p><strong>What the examiner wants:</strong> shock fast, compressions between everything, epi on time, amiodarone after refractory VF, and a clear post-ROSC plan.</p>
+  </details>
+  <details>
+    <summary>Megacode 2 — Slow, dizzy, and hypotensive (unstable bradycardia → tachycardia twist)</summary>
+    <p><strong>Stem:</strong> A 74-year-old woman is dizzy and pale. Monitor: sinus bradycardia at 38/min, BP 78/44, SpO<sub>2</sub> 94% on room air. She is confused.</p>
+    <ol>
+      <li>She is <strong>unstable</strong> (hypotension + altered mentation). Oxygen if needed, IV access, monitor, 12-lead.</li>
+      <li><strong>Atropine 1 mg IV.</strong> No improvement after 3–5 minutes; a second dose also fails.</li>
+      <li>Do not keep repeating atropine. Start <strong>transcutaneous pacing</strong> (confirm electrical <em>and</em> mechanical capture with a pulse) or an <strong>epinephrine 2–10 mcg/min</strong> / <strong>dopamine 5–20 mcg/kg/min</strong> infusion. Sedate for pacing if BP and time allow.</li>
+      <li>Call for expert help; prepare for transvenous pacing. Check potassium, meds (beta blocker?), and other causes.</li>
+      <li><strong>Twist:</strong> After pacing capture, she converts to a regular narrow tachycardia at 180/min and becomes hypotensive again. Now she is <strong>unstable tachycardia</strong> → <strong>synchronized cardioversion 50–100 J</strong>, sedate if feasible, re-sync after each shock.</li>
+      <li>Reassess ABCs, 12-lead, labs, and disposition to a monitored/ICU bed.</li>
+    </ol>
+    <p><strong>What the examiner wants:</strong> name "unstable" out loud, atropine once or twice then escalate, verify capture, and switch algorithms cleanly when the rhythm changes.</p>
+  </details>
+</section>
+
+<section id="plan">
+  <h2>11. A simple 7-day study plan</h2>
+  <div class="table-wrap"><table>
+    <tr><th>Day</th><th>Focus</th><th>Do this</th></tr>
+    <tr><td>1</td><td>BLS quality + arrest paths</td><td>Memorize rate/depth/pause targets and VF/pVT vs asystole/PEA.</td></tr>
+    <tr><td>2</td><td>Drugs</td><td>Flash-card the drug table: epi, amiodarone, atropine, adenosine.</td></tr>
+    <tr><td>3</td><td>Bradycardia</td><td>Say the unstable sequence out loud until it is automatic.</td></tr>
+    <tr><td>4</td><td>Tachycardia</td><td>Stable vs unstable, narrow vs wide, cardioversion energies.</td></tr>
+    <tr><td>5</td><td>Post-ROSC, ACS, stroke</td><td>Targets and time windows: SpO<sub>2</sub>, MAP, 90/30-minute and 4.5-hour rules.</td></tr>
+    <tr><td>6</td><td>Megacodes + quiz</td><td>Run both megacodes out loud; take the adaptive quiz twice.</td></tr>
+    <tr><td>7</td><td>Weak spots</td><td>Re-read only what you missed; one final quiz run.</td></tr>
+  </table></div>
+</section>
+
+<section id="locked">
+  <div class="locked">
+    <div class="lock" aria-hidden="true">🔒</div>
+    <h2>Full ACLS Prep Course — locked</h2>
+    <p>This page is the <strong>free preview</strong>. The full course is locked and is released only after Derrick Collins approves your request.</p>
+    <p>The full course adds:</p>
+    <ul>
+      <li>Complete rhythm-recognition drills</li>
+      <li>Expanded megacode library with timed scenarios</li>
+      <li>Full-length adaptive mock exams</li>
+      <li>Printable drug and algorithm cards</li>
+      <li>ACS and stroke case studies</li>
+      <li>Post-ROSC and airway deep dives</li>
+      <li>Common exam traps, explained</li>
+      <li>Renewal-day checklist</li>
+    </ul>
+    <a class="btn" href="mailto:healinghandstogether@gmail.com?subject=Request%20access%20ACLS%20Prep%20Course">Request access — ACLS Prep Course</a>
+    <p class="small">Access is granted only after Derrick approves. Sending the email does not by itself unlock the course. This prep course is a study aid and does not provide AHA certification.</p>
+  </div>
+</section>
+</main>
+<footer>
+  <div class="wrap">
+    <p><strong>Healing Hands Healthcare Resources</strong> — ACLS Prep Course (free preview)</p>
+    <p>© 2026 Derrick Collins / Healing Hands Healthcare. Original material. Study aid aligned to AHA ACLS guidance; not an official AHA course or certification. Verify all doses and steps against current guidelines and local protocol.</p>
+  </div>
+</footer>
+<script>
+"use strict";
+var QUESTIONS = [
+  {d:1,q:"What is the correct adult compression rate during CPR?",c:["60-80 per minute","80-100 per minute","100-120 per minute","140-160 per minute"],a:2,why:"Adult compressions are 100-120 per minute, at least 2 inches deep, with full recoil and minimal interruptions."},
+  {d:1,q:"Which rhythm is shockable in cardiac arrest?",c:["Asystole","Pulseless electrical activity","Ventricular fibrillation","Sinus bradycardia with a pulse"],a:2,why:"VF and pulseless VT are shockable. Asystole and PEA are treated with CPR, epinephrine, and fixing the cause."},
+  {d:1,q:"What is the epinephrine dose in adult cardiac arrest?",c:["0.5 mg every 10 minutes","1 mg IV/IO every 3-5 minutes","3 mg IV once","0.1 mg every minute"],a:1,why:"Epinephrine 1 mg IV/IO every 3-5 minutes is used in all arrest rhythms."},
+  {d:1,q:"A patient with a pulse has a heart rate of 40, low blood pressure, and confusion. What is the first drug?",c:["Adenosine 6 mg","Amiodarone 300 mg","Atropine 1 mg IV","Aspirin 325 mg"],a:2,why:"Unstable bradycardia: atropine 1 mg IV first, repeated every 3-5 minutes to 3 mg, then pacing or an infusion."},
+  {d:1,q:"What is the first adenosine dose for stable regular narrow-complex SVT?",c:["3 mg slow IV","6 mg rapid IV push","12 mg rapid IV push","20 mg IV over 10 minutes"],a:1,why:"Adenosine 6 mg rapid IV push with flush; if it fails, 12 mg rapid IV push."},
+  {d:1,q:"After ROSC, what oxygen saturation target is recommended?",c:["80-85 percent","88-90 percent","92-98 percent","100 percent at all times"],a:2,why:"Titrate oxygen after ROSC to SpO2 92-98 percent, avoiding hypoxia and prolonged hyperoxia."},
+  {d:2,q:"VF persists after two shocks and epinephrine. What antiarrhythmic dose comes next?",c:["Amiodarone 150 mg first","Amiodarone 300 mg IV/IO","Atropine 1 mg IV","Adenosine 12 mg IV"],a:1,why:"For refractory VF/pVT, amiodarone 300 mg IV/IO first, then 150 mg as the second dose."},
+  {d:2,q:"A stable patient has a regular wide-complex tachycardia at 170. Best next step?",c:["Synchronized cardioversion immediately","Assume VT, get expert help, consider amiodarone 150 mg over 10 minutes","Adenosine and discharge","Atropine 1 mg"],a:1,why:"Stable wide-complex tachycardia is treated as VT: 12-lead, expert consultation, consider an antiarrhythmic infusion. Cardiovert if unstable."},
+  {d:2,q:"Unstable narrow-complex regular tachycardia needs synchronized cardioversion. Starting energy?",c:["10-20 J","50-100 J","200-300 J","360 J monophasic only"],a:1,why:"Narrow regular: 50-100 J biphasic. Narrow irregular 120-200 J, wide regular 100 J."},
+  {d:2,q:"Atropine has failed in unstable bradycardia. Which options are correct?",c:["Transcutaneous pacing or dopamine/epinephrine infusion","Adenosine 6 mg","Defibrillation 200 J","Amiodarone 300 mg"],a:0,why:"Escalate to pacing or an infusion: dopamine 5-20 mcg/kg/min or epinephrine 2-10 mcg/min."},
+  {d:2,q:"A STEMI patient is at a PCI center. The first-medical-contact-to-device goal is:",c:["30 minutes","60 minutes","90 minutes","4.5 hours"],a:2,why:"Primary PCI goal is 90 minutes or less at a PCI center; fibrinolysis door-to-needle is 30 minutes when PCI is not timely."},
+  {d:2,q:"In PEA arrest, which action matters most besides CPR?",c:["Shocking at 200 J","Early epinephrine and finding the reversible cause","Atropine 3 mg","Adenosine 12 mg"],a:1,why:"PEA is non-shockable: CPR, epinephrine 1 mg every 3-5 minutes, and aggressive search of the H's and T's."},
+  {d:3,q:"A patient with WPW and atrial fibrillation is stable with a very fast irregular wide rhythm. Which drug class should be avoided?",c:["AV nodal blockers such as adenosine, beta blockers, and calcium channel blockers","Oxygen","IV fluids","None, all are safe"],a:0,why:"Blocking the AV node in pre-excited AF can speed conduction down the accessory pathway and cause VF. Get expert help; cardiovert if unstable."},
+  {d:3,q:"During CPR, ETCO2 suddenly jumps from 12 to 38 mmHg and stays there. This most likely means:",c:["The airway fell out","Return of spontaneous circulation","Hyperventilation","The monitor is broken"],a:1,why:"A sudden sustained rise in ETCO2 is a classic sign of ROSC. Check for a pulse at the next pause without stopping compressions early."},
+  {d:3,q:"Polymorphic VT with a pulse is unstable and irregular. Correct electrical therapy?",c:["Synchronized cardioversion at 50 J","Unsynchronized defibrillation dose","Pacing","No electricity, drugs only"],a:1,why:"Irregular wide rhythms cannot reliably synchronize. Use an unsynchronized defibrillation dose."},
+  {d:3,q:"A post-ROSC patient has MAP 52 mmHg. Best approach?",c:["Wait and recheck in an hour","Fluids and/or vasopressor infusion to keep MAP at least 65 mmHg","Give adenosine","Hyperventilate to lower CO2"],a:1,why:"Post-ROSC hypotension is treated promptly with fluids and/or vasopressors, targeting MAP 65 mmHg or higher."},
+  {d:3,q:"A stroke patient was last known well 3 hours ago; CT shows no hemorrhage. Which statement is correct?",c:["Too late for any reperfusion therapy","IV thrombolysis may be considered within 4.5 hours if eligible","Give aspirin and heparin immediately","Thrombectomy is never an option after 1 hour"],a:1,why:"Eligible ischemic stroke can receive IV thrombolysis up to 4.5 hours from last known well; thrombectomy for large-vessel occlusion can extend to 24 hours in selected patients."},
+  {d:3,q:"Third-degree heart block with hypotension does not respond to atropine. Why, and what next?",c:["Atropine works below the AV node; pace or start an infusion","Dose was too small; give 10 mg","It is really VF; shock it","Give adenosine to reset the node"],a:0,why:"Atropine acts at the AV node and often fails in Mobitz II or third-degree block. Move to pacing or a dopamine/epinephrine infusion."}
+];
+var TOTAL = 12;
+var level = 2, asked = 0, score = 0, used = {}, current = null, answered = false;
+var levelNames = {1:"Foundation",2:"Intermediate",3:"Advanced"};
+function pickQuestion(){
+  var pool = QUESTIONS.filter(function(item, idx){ return !used[idx] && item.d === level; });
+  if (!pool.length) {
+    var order = [level, 2, 1, 3];
+    for (var i = 0; i < order.length; i++) {
+      pool = QUESTIONS.filter(function(item, idx){ return !used[idx] && item.d === order[i]; });
+      if (pool.length) { level = order[i]; break; }
+    }
+  }
+  if (!pool.length) return null;
+  var chosen = pool[Math.floor(Math.random() * pool.length)];
+  used[QUESTIONS.indexOf(chosen)] = true;
+  return chosen;
+}
+function render(){
+  answered = false;
+  current = pickQuestion();
+  var qText = document.getElementById("qText");
+  var choices = document.getElementById("choices");
+  var rationale = document.getElementById("rationale");
+  var nextBtn = document.getElementById("nextBtn");
+  rationale.style.display = "none";
+  nextBtn.style.display = "none";
+  document.getElementById("finalBox").style.display = "none";
+  if (!current) { showFinal(); return; }
+  document.getElementById("progressBadge").textContent = "Question " + (asked + 1) + " of " + TOTAL;
+  document.getElementById("levelBadge").textContent = "Level: " + levelNames[current.d];
+  document.getElementById("scoreBadge").textContent = "Score: " + score + " / " + asked;
+  qText.textContent = current.q;
+  choices.innerHTML = "";
+  current.c.forEach(function(text, idx){
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "choice";
+    btn.textContent = String.fromCharCode(65 + idx) + ". " + text;
+    btn.addEventListener("click", function(){ answer(idx, btn); });
+    choices.appendChild(btn);
+  });
+}
+function answer(idx, btn){
+  if (answered) return;
+  answered = true;
+  asked += 1;
+  var correct = idx === current.a;
+  if (correct) { score += 1; level = Math.min(3, level + 1); }
+  else { level = Math.max(1, level - 1); }
+  var buttons = document.querySelectorAll(".choice");
+  buttons.forEach(function(b, i){
+    b.disabled = true;
+    if (i === current.a) b.classList.add("correct");
+    else if (b === btn) b.classList.add("wrong");
+  });
+  var rationale = document.getElementById("rationale");
+  rationale.innerHTML = "<strong>" + (correct ? "Correct." : "Not quite.") + "</strong> " + current.why;
+  rationale.style.display = "block";
+  document.getElementById("scoreBadge").textContent = "Score: " + score + " / " + asked;
+  var nextBtn = document.getElementById("nextBtn");
+  nextBtn.textContent = asked >= TOTAL ? "See final score" : "Next question";
+  nextBtn.style.display = "inline-block";
+}
+function showFinal(){
+  document.getElementById("qText").textContent = "Quiz complete.";
+  document.getElementById("choices").innerHTML = "";
+  document.getElementById("rationale").style.display = "none";
+  document.getElementById("nextBtn").style.display = "none";
+  document.getElementById("progressBadge").textContent = "Finished";
+  document.getElementById("scoreBadge").textContent = "Score: " + score + " / " + asked;
+  var pct = asked ? Math.round(score / asked * 100) : 0;
+  var msg = pct >= 85 ? "Strong work. Review the rationales you missed and run the megacodes out loud." :
+            pct >= 65 ? "Good base. Re-read the sections behind your misses, then retake." :
+                        "Keep going. Revisit BLS quality, the arrest paths, and the drug table, then retake.";
+  var finalBox = document.getElementById("finalBox");
+  finalBox.innerHTML = "<h3>Final score: " + score + " / " + asked + " (" + pct + "%)</h3><p>" + msg + "</p>";
+  finalBox.style.display = "block";
+}
+document.getElementById("nextBtn").addEventListener("click", function(){
+  if (asked >= TOTAL) showFinal(); else render();
+});
+document.getElementById("restartBtn").addEventListener("click", function(){
+  level = 2; asked = 0; score = 0; used = {};
+  render();
+});
+render();
+</script>
+</body>
+</html>

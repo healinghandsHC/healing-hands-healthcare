@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CEN Prep Course — Healing Hands Healthcare Resources</title>
+<style>
+:root{--teal:#0d9488;--teal2:#14b8a6;--green:#16a34a;--blue:#2563eb;--sky:#e0f2fe;--mint:#ccfbf1;--ink:#0f172a;--muted:#475569;--card:#ffffff;--line:#bae6fd}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink);background:linear-gradient(180deg,#ecfeff,#f0fdf4 45%,#eff6ff);line-height:1.6}
+a{color:var(--blue)}
+header{background:linear-gradient(120deg,#0f766e,#14b8a6 45%,#2563eb);color:#fff;padding:56px 20px 44px;text-align:center;position:relative;overflow:hidden}
+header::after{content:"© 2026 Derrick Collins / Healing Hands Healthcare";position:absolute;right:14px;bottom:10px;font-size:12px;opacity:.85}
+.badge{display:inline-block;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.5);padding:6px 14px;border-radius:999px;font-weight:700;font-size:13px;letter-spacing:.04em;text-transform:uppercase}
+h1{font-size:clamp(34px,6vw,58px);margin:16px 0 8px;line-height:1.05}
+.sub{font-size:clamp(17px,2.5vw,22px);max-width:820px;margin:0 auto}
+.notice{max-width:900px;margin:24px auto 0;background:#fff;color:var(--ink);border-radius:16px;padding:16px 20px;text-align:left;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+main{max-width:1100px;margin:0 auto;padding:28px 18px 60px}
+section{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:28px;margin:22px 0;box-shadow:0 6px 24px rgba(13,148,136,.08)}
+h2{color:#0f766e;font-size:30px;margin:0 0 14px}
+h3{color:#1d4ed8;margin:20px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.card{background:linear-gradient(180deg,#f0fdfa,#eff6ff);border:1px solid var(--line);border-radius:16px;padding:18px}
+.card h3{margin-top:0}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px}
+th{background:linear-gradient(90deg,var(--teal),var(--blue));color:#fff;text-align:left;padding:12px}
+td{border-bottom:1px solid #e2e8f0;padding:12px;vertical-align:top}
+tr:nth-child(even) td{background:#f8fafc}
+details{border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin:10px 0;background:#f8fffe}
+summary{cursor:pointer;font-weight:800;color:#0f766e;font-size:17px}
+.btn{display:inline-block;background:linear-gradient(90deg,var(--teal2),var(--blue));color:#fff!important;text-decoration:none;font-weight:800;padding:14px 24px;border-radius:999px;border:0;cursor:pointer;font-size:16px}
+.btn:hover{filter:brightness(1.08)}
+.btn.secondary{background:#fff;color:#0f766e!important;border:2px solid var(--teal)}
+.small{color:var(--muted);font-size:14px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:18px 0}
+.fact{background:var(--mint);border-radius:16px;padding:18px;text-align:center}
+.fact b{display:block;font-size:28px;color:#0f766e}
+#quizBox{background:linear-gradient(180deg,#ecfeff,#f0fdf4);border:2px solid var(--teal2);border-radius:18px;padding:22px}
+#qMeta{font-weight:800;color:#0f766e;text-transform:uppercase;font-size:13px;letter-spacing:.05em}
+#qText{font-size:20px;font-weight:700;margin:12px 0}
+.opt{display:block;width:100%;text-align:left;margin:10px 0;padding:14px 16px;border-radius:12px;border:2px solid #99f6e4;background:#fff;cursor:pointer;font-size:16px}
+.opt:hover{border-color:var(--teal)}
+.opt.correct{background:#dcfce7;border-color:var(--green)}
+.opt.wrong{background:#fee2e2;border-color:#dc2626}
+#feedback{margin:16px 0;padding:16px;border-radius:12px;display:none}
+#feedback.good{background:#dcfce7}
+#feedback.bad{background:#fee2e2}
+.progress{height:12px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin:12px 0}
+#bar{height:100%;width:0;background:linear-gradient(90deg,var(--teal2),var(--blue));transition:width .3s}
+.locked{text-align:center;background:linear-gradient(135deg,#0f766e,#2563eb);color:#fff;border:0}
+.locked h2{color:#fff}
+.locked .btn{background:#fff;color:#0f766e!important}
+footer{text-align:center;color:var(--muted);padding:28px;font-size:14px}
+.watermark{position:fixed;inset:auto 12px 10px auto;font-size:11px;color:rgba(15,118,110,.55);pointer-events:none;z-index:5;background:rgba(255,255,255,.7);padding:3px 8px;border-radius:999px}
+@media(max-width:640px){section{padding:20px}th,td{padding:9px}}
+</style>
+</head>
+<body>
+<div class="watermark">© 2026 Derrick Collins / Healing Hands Healthcare</div>
+<header>
+<span class="badge">Healing Hands Healthcare Resources</span>
+<h1>CEN Prep Course</h1>
+<p class="sub">Certified Emergency Nurse exam preparation — clear, plain-English, high-yield review for emergency nurses, by Derrick Collins, RN.</p>
+<div class="notice">
+<strong>Please read:</strong> This is an independent <strong>study aid only</strong>. It is <strong>not affiliated with, endorsed by, or sponsored by BCEN or ENA</strong>. It contains <strong>no real exam items</strong> — every practice question here is original, written for learning. Always follow your facility policy, provider orders, and current clinical guidelines in real patient care.
+</div>
+</header>
+<main>
+
+<section>
+<h2>The CEN Exam at a Glance</h2>
+<p>Approximate facts — always confirm current details, eligibility, fees, and the passing standard directly with BCEN before you register, because requirements can change.</p>
+<div class="facts">
+<div class="fact"><b>175</b>questions total</div>
+<div class="fact"><b>3 hours</b>testing time</div>
+<div class="fact"><b>Computer-based</b>at a testing center</div>
+<div class="fact"><b>~125 / 150</b>approx. passing on scored items*</div>
+</div>
+<p class="small">*Approximately 150 of the 175 questions are scored (the rest are unscored pretest items), and passing is approximately 125 correct out of 150 scored — check BCEN for the current official standard. Pace yourself: 175 questions in 180 minutes is about one minute per question. Flag hard items, move on, and return if time allows.</p>
+<h3>How to use this free preview</h3>
+<ol>
+<li>Review each content area below, one system at a time.</li>
+<li>Memorize the ESI table and the key scales — triage and assessment show up everywhere.</li>
+<li>Open each high-yield emergency card and say the first actions out loud.</li>
+<li>Take the adaptive quiz. It gets harder when you are right and easier when you miss, so it finds your true level.</li>
+<li>Follow the study plan, then request the locked full course.</li>
+</ol>
+</section>
+
+<section>
+<h2>Content Areas</h2>
+<div class="grid">
+<div class="card"><h3>🫀 Cardiovascular</h3><p>ACS/MI, heart failure, dysrhythmias, hypertensive emergency, aortic dissection, pericarditis/tamponade, shock, ECG basics, STEMI care and reperfusion.</p></div>
+<div class="card"><h3>🫁 Respiratory</h3><p>Asthma, COPD, pneumonia, pulmonary embolism, pneumothorax, ARDS, airway management, oxygen and ventilation, ABG interpretation.</p></div>
+<div class="card"><h3>🧠 Neurologic</h3><p>Stroke (ischemic/hemorrhagic), seizure, increased intracranial pressure, head injury, meningitis, altered mental status, GCS and NIHSS.</p></div>
+<div class="card"><h3>🩺 GI / GU / GYN</h3><p>GI bleed, appendicitis, pancreatitis, ectopic pregnancy, ovarian torsion, testicular torsion, kidney stones, urinary retention, pelvic pain.</p></div>
+<div class="card"><h3>🦴 Orthopedic &amp; Trauma</h3><p>Primary survey (ABCDE), hemorrhage control, fractures, compartment syndrome, burns, spinal injury, multisystem trauma, TXA and blood products.</p></div>
+<div class="card"><h3>💬 Psychiatric</h3><p>Suicidal and homicidal risk, agitation and de-escalation, psychosis, substance use and withdrawal, safety checks, therapeutic communication.</p></div>
+<div class="card"><h3>🧒 Pediatrics</h3><p>Pediatric assessment triangle, respiratory distress, fever, dehydration, croup, bronchiolitis, weight-based dosing, family-centered care.</p></div>
+<div class="card"><h3>👵 Geriatrics</h3><p>Atypical presentations, polypharmacy, falls, delirium vs. dementia, elder abuse, frailty, anticoagulant risks.</p></div>
+<div class="card"><h3>🚑 Triage / ESI</h3><p>Emergency Severity Index levels 1–5, resource prediction, danger-zone vitals, rapid assessment, reassessment, disaster triage basics.</p></div>
+<div class="card"><h3>⚖️ Legal &amp; Ethics</h3><p>EMTALA, consent and refusal, confidentiality, mandatory reporting, chain of custody, documentation, patient rights, ethical dilemmas.</p></div>
+</div>
+</section>
+
+<section>
+<h2>ESI Triage Levels</h2>
+<p>The Emergency Severity Index (ESI) sorts patients by acuity first, then by expected resources. Level 1 is most urgent; Level 5 is least urgent.</p>
+<table>
+<tr><th>Level</th><th>Meaning</th><th>Key Question</th><th>Examples</th></tr>
+<tr><td><strong>ESI 1</strong></td><td>Immediate, life-saving intervention needed now</td><td>Will they die without immediate care?</td><td>Cardiac arrest, unresponsive with no pulse, severe respiratory failure, major trauma with uncontrolled bleeding</td></tr>
+<tr><td><strong>ESI 2</strong></td><td>High risk, confused/lethargic, or severe pain/distress</td><td>Should they wait? No.</td><td>Chest pain suspicious for ACS, stroke symptoms, suicidal with plan, severe asthma, altered mental status</td></tr>
+<tr><td><strong>ESI 3</strong></td><td>Stable, needs 2+ resources</td><td>How many resources? Two or more</td><td>Abdominal pain needing labs + imaging + IV meds; moderate dehydration needing IV fluids and labs</td></tr>
+<tr><td><strong>ESI 4</strong></td><td>Stable, needs 1 resource</td><td>One resource only</td><td>Simple laceration needing sutures; ankle sprain needing one X-ray; prescription refill with one intervention</td></tr>
+<tr><td><strong>ESI 5</strong></td><td>Stable, needs 0 resources</td><td>No resources beyond exam</td><td>Minor sore throat exam only, suture removal, simple dressing check</td></tr>
+</table>
+<p><strong>Resources count:</strong> labs, IV fluids/meds, imaging, specialty consult, complex procedures. <strong>Not resources:</strong> oral meds, simple wound care, point-of-care tests like urine dip or fingerstick glucose (per ESI guidance). Always re-triage if the patient changes, and check danger-zone vital signs for ESI 3 patients — abnormal vitals may move them to ESI 2.</p>
+</section>
+
+<section>
+<h2>Key Scales You Must Know</h2>
+<h3>Glasgow Coma Scale (GCS) — total 3 to 15</h3>
+<table>
+<tr><th>Component</th><th>Scoring</th></tr>
+<tr><td><strong>Eye opening (1–4)</strong></td><td>4 spontaneous · 3 to voice · 2 to pain · 1 none</td></tr>
+<tr><td><strong>Verbal response (1–5)</strong></td><td>5 oriented · 4 confused · 3 inappropriate words · 2 sounds · 1 none</td></tr>
+<tr><td><strong>Motor response (1–6)</strong></td><td>6 obeys · 5 localizes pain · 4 withdraws · 3 flexion (decorticate) · 2 extension (decerebrate) · 1 none</td></tr>
+</table>
+<p>GCS 13–15 mild, 9–12 moderate, 8 or less severe brain injury — think airway protection. Always report the three parts, not just the total (for example, E3 V4 M5 = 12).</p>
+
+<h3>NIH Stroke Scale (NIHSS) — basics</h3>
+<p>An 11-item scored neurologic exam for stroke severity, total 0–42. It tests level of consciousness, gaze, vision, facial movement, arm and leg strength, coordination, sensation, language, speech clarity, and neglect. Higher score = more severe stroke. Rough guide: 0 no deficit, 1–4 minor, 5–15 moderate, 16–20 moderate-to-severe, 21–42 severe. In the ED, the key actions are: last-known-well time, glucose check, rapid CT, NIHSS by a trained scorer, and thrombolytic/thrombectomy eligibility screening without delay.</p>
+
+<h3>Pain scales</h3>
+<div class="grid">
+<div class="card"><h3>Numeric 0–10</h3><p>Adults who can self-report. 0 = no pain, 10 = worst pain imaginable. Reassess after every intervention.</p></div>
+<div class="card"><h3>Wong-Baker FACES</h3><p>Children (about age 3+) and patients who struggle with numbers. Point to the face that matches the pain.</p></div>
+<div class="card"><h3>FLACC</h3><p>Infants and nonverbal children: Face, Legs, Activity, Cry, Consolability — each 0–2, total 0–10.</p></div>
+<div class="card"><h3>Behavioral cues</h3><p>Nonverbal adults: grimacing, guarding, restlessness, vital-sign changes. Believe the patient’s report when they can give one.</p></div>
+</div>
+</section>
+
+<section>
+<h2>High-Yield Emergencies by System</h2>
+<p>Open each card. For every emergency, know: how it presents, the first actions, and the red flags that change priority.</p>
+
+<details><summary>Cardiovascular — ACS, dissection, tamponade, shock</summary>
+<p><strong>ACS/MI:</strong> chest pressure, radiation to arm/jaw, diaphoresis, nausea. First: monitor, 12-lead ECG within 10 minutes, IV access, aspirin if ordered and no allergy, troponin, prepare for reperfusion for STEMI. <strong>Aortic dissection:</strong> sudden tearing chest/back pain, unequal pulses/BP — avoid delay, large-bore IVs, type &amp; cross, urgent imaging and surgery consult; control heart rate/BP as ordered. <strong>Tamponade:</strong> hypotension, muffled heart sounds, distended neck veins (Beck triad) — prepare for pericardiocentesis. <strong>Shock:</strong> find the type (hypovolemic, cardiogenic, distributive, obstructive), large-bore access, fluids/blood/pressors as ordered, reassess perfusion.</p></details>
+
+<details><summary>Respiratory — asthma, PE, pneumothorax, airway</summary>
+<p><strong>Severe asthma:</strong> wheezing, accessory muscles, speaking in words; silent chest is ominous. Bronchodilators, steroids, magnesium as ordered; prepare for advanced airway if tiring. <strong>Pulmonary embolism:</strong> sudden dyspnea, pleuritic pain, tachycardia, hypoxia — oxygen, monitor, anticoagulation workup as ordered. <strong>Tension pneumothorax:</strong> absent breath sounds, tracheal deviation, hypotension — immediate decompression, do not wait for X-ray. <strong>Airway first, always:</strong> position, suction, oxygen, bag-mask, adjuncts, then definitive airway.</p></details>
+
+<details><summary>Neurologic — stroke, seizure, ICP, meningitis</summary>
+<p><strong>Stroke:</strong> FAST/BE-FAST signs, last-known-well, glucose, CT head fast, NIHSS, thrombolytic window screening. <strong>Status epilepticus:</strong> protect airway, time the seizure, benzodiazepine as ordered, check glucose, look for cause. <strong>Increased ICP:</strong> headache, vomiting, unequal pupils, Cushing response (rising BP, slow pulse, irregular breathing) — head of bed up, avoid stimulation, urgent provider notification. <strong>Meningitis:</strong> fever, neck stiffness, photophobia, rash — droplet precautions, cultures and antibiotics fast, do not delay antibiotics for imaging when ordered.</p></details>
+
+<details><summary>GI / GU / GYN — bleeding, torsion, ectopic</summary>
+<p><strong>GI bleed:</strong> hematemesis, melena, orthostatics — large-bore IVs, type &amp; cross, monitor, NPO, prepare for transfusion/endoscopy. <strong>Ectopic pregnancy:</strong> pelvic pain, missed period, positive pregnancy test, shoulder pain, hypotension — ruptured ectopic is a surgical emergency. <strong>Testicular / ovarian torsion:</strong> sudden severe pain — time-sensitive, urgent ultrasound and surgery consult; do not let analgesia delay evaluation. <strong>Appendicitis:</strong> RLQ pain, fever, anorexia — NPO, IV fluids, surgical consult.</p></details>
+
+<details><summary>Orthopedic &amp; Trauma — primary survey, compartment syndrome, burns</summary>
+<p><strong>Primary survey:</strong> A airway with C-spine, B breathing, C circulation with hemorrhage control, D disability (GCS/pupils/glucose), E exposure/environment. Tourniquet for life-threatening limb bleeding; TXA and blood products as ordered. <strong>Compartment syndrome:</strong> pain out of proportion, pain with passive stretch, tense compartment — remove constriction, elevate to heart level, urgent surgery consult. <strong>Burns:</strong> stop the burning, airway watch for inhalation injury, estimate %TBSA, fluids per formula/orders, cover with clean dry sheets, pain control, tetanus.</p></details>
+
+<details><summary>Psychiatric — suicide risk, agitation, withdrawal</summary>
+<p><strong>Suicide risk:</strong> ask directly, assess plan/means/intent, constant observation, remove hazards, safe room, psychiatric evaluation. <strong>Agitation:</strong> de-escalate verbally first, keep exits clear, least-restrictive measures, meds/restraints only as ordered with monitoring and documentation. <strong>Alcohol withdrawal:</strong> tremor, tachycardia, hypertension, hallucinations, seizure risk — CIWA scoring, benzodiazepines as ordered, thiamine, seizure precautions.</p></details>
+
+<details><summary>Pediatrics — assessment triangle, dehydration, croup</summary>
+<p><strong>Pediatric Assessment Triangle:</strong> appearance, work of breathing, circulation to skin — a 30-second first impression. <strong>Dehydration:</strong> sunken fontanelle, dry mucous membranes, no tears, delayed capillary refill — weight-based fluids as ordered. <strong>Croup:</strong> barking cough, stridor — keep child calm with caregiver, nebulized epinephrine/steroids as ordered. Always use weight-based dosing and double-check calculations.</p></details>
+
+<details><summary>Geriatrics — atypical presentation, delirium, falls</summary>
+<p>Older adults often present <strong>without</strong> classic signs: MI without chest pain, infection without fever. New confusion = delirium until proven otherwise — look for infection, meds, dehydration, hypoxia. Review anticoagulants after any fall or head strike. Screen for elder abuse and unsafe home situations; involve social work early.</p></details>
+
+<details><summary>Triage, Legal &amp; Ethics — EMTALA, consent, reporting</summary>
+<p><strong>EMTALA:</strong> everyone who comes to the ED gets a medical screening exam and stabilizing treatment regardless of ability to pay. <strong>Consent/refusal:</strong> competent adults may refuse care after informed discussion — document thoroughly. <strong>Mandatory reporting:</strong> child/elder abuse, certain wounds and infectious diseases per state law. <strong>Chain of custody:</strong> label, seal, and document evidence hand-offs. Document objectively: what you saw, did, and reassessed.</p></details>
+</section>
+
+<section>
+<h2>Adaptive Practice Quiz</h2>
+<p>Original questions only — no real exam items. The quiz adapts: <strong>answer correctly and the next question gets harder; miss one and it gets easier.</strong> Read every rationale. 15 questions per run.</p>
+<div id="quizBox">
+<div id="qMeta">Ready?</div>
+<div class="progress"><div id="bar"></div></div>
+<div id="qText">Press Start to begin. Difficulty adjusts to you as you go.</div>
+<div id="opts"></div>
+<div id="feedback"></div>
+<p><strong>Score:</strong> <span id="score">0 / 0</span> &nbsp;|&nbsp; <strong>Current difficulty:</strong> <span id="diff">Medium</span></p>
+<button class="btn" id="startBtn" onclick="startQuiz()">Start Quiz</button>
+<button class="btn secondary" id="nextBtn" onclick="nextQ()" style="display:none">Next Question</button>
+<button class="btn secondary" id="restartBtn" onclick="startQuiz()" style="display:none">Restart Quiz</button>
+</div>
+</section>
+
+<section>
+<h2>Study Plan</h2>
+<div class="grid">
+<div class="card"><h3>Weeks 1–2: Foundations</h3><p>Triage/ESI, primary survey, shock, airway, ECG basics. One system per study session; end each session with 15 quiz questions.</p></div>
+<div class="card"><h3>Weeks 3–4: Core Systems</h3><p>Cardiovascular, respiratory, neuro. Learn GCS, NIHSS, and stroke/STEMI timelines cold. Write first actions from memory.</p></div>
+<div class="card"><h3>Weeks 5–6: The Rest</h3><p>GI/GU/GYN, ortho/trauma, psych, peds, geriatrics, legal/ethics. Focus on time-sensitive diagnoses: torsion, ectopic, compartment syndrome.</p></div>
+<div class="card"><h3>Final Week: Test Mode</h3><p>Timed mixed sets at one minute per question. Review every miss by topic, re-read that card, and retake until rationales feel obvious. Sleep well before exam day.</p></div>
+</div>
+<p><strong>Daily rhythm that works:</strong> 45 minutes review → 15 adaptive questions → read every rationale → write down 3 facts you missed → stop. Short and daily beats long and rare.</p>
+</section>
+
+<section class="locked">
+<h2>🔒 Full Course — Locked</h2>
+<p>This page is the <strong>free preview</strong>. The full CEN Prep Course — complete system-by-system lessons, expanded question bank with rationales, timed practice exams, and printable quick-reference sheets — is <strong>locked</strong>.</p>
+<p>Access is granted <strong>only after Derrick approves</strong> your request. No payment or sign-up on this page.</p>
+<p><a class="btn" href="mailto:healinghandstogether@gmail.com?subject=Request%20access%20CEN%20Prep%20Course">Request Access — CEN Prep Course</a></p>
+<p class="small" style="color:#e0f2fe">Email: healinghandstogether@gmail.com · Subject: Request access CEN Prep Course</p>
+</section>
+
+</main>
+<footer>
+Healing Hands Healthcare Resources · CEN Prep Course (free preview)<br>
+© 2026 Derrick Collins / Healing Hands Healthcare. Original material only. Not affiliated with BCEN or ENA. Study aid only — not a substitute for current guidelines, facility policy, or provider orders.
+</footer>
+
+<script>
+// Original practice questions. difficulty: 1=easy, 2=medium, 3=hard
+var BANK = [
+{d:1,sys:"Triage / ESI",q:"A patient arrives in cardiac arrest with no pulse and CPR in progress. What ESI level is this?",o:["ESI 1","ESI 2","ESI 3","ESI 5"],a:0,r:"ESI 1 requires an immediate life-saving intervention. Cardiac arrest is the classic ESI 1."},
+{d:1,sys:"Cardiovascular",q:"Which finding is most concerning in a patient with chest pressure?",o:["Pain after a large meal","Radiation to the jaw with diaphoresis","Pain that improves with rest only","Mild heartburn for years"],a:1,r:"Radiation to jaw/arm with sweating suggests ACS. Get a 12-lead ECG within 10 minutes and monitor the patient."},
+{d:1,sys:"Neurologic",q:"What does a GCS score of 8 or less generally indicate?",o:["Mild injury","Severe brain injury — think airway protection","Normal finding","Only a verbal problem"],a:1,r:"GCS ≤8 is severe. Airway protection is a priority because protective reflexes may be lost."},
+{d:1,sys:"Respiratory",q:"A child with a barking cough and stridor most likely has:",o:["Croup","Appendicitis","A kidney stone","Cellulitis"],a:0,r:"Barking cough plus stridor is classic croup. Keep the child calm with the caregiver."},
+{d:1,sys:"Legal & Ethics",q:"Under EMTALA, the ED must provide which of the following to everyone who comes in?",o:["Free follow-up care forever","A medical screening exam and stabilizing treatment","A private room","Elective surgery"],a:1,r:"EMTALA requires a medical screening exam and stabilization regardless of ability to pay."},
+{d:1,sys:"Psychiatric",q:"A patient says they want to die. The nurse's best first action is to:",o:["Leave them alone to calm down","Ask directly about plan, means, and intent and ensure safety/observation","Promise secrecy no matter what","Offer discharge paperwork"],a:1,r:"Ask directly, assess plan/means/intent, remove hazards, and maintain observation. Never promise secrecy about safety."},
+{d:2,sys:"Triage / ESI",q:"A stable patient needs labs, IV fluids, and a CT scan. What ESI level fits best?",o:["ESI 2","ESI 3","ESI 4","ESI 5"],a:1,r:"Stable plus two or more resources (labs, IV, imaging) equals ESI 3, assuming vitals are not in the danger zone."},
+{d:2,sys:"Cardiovascular",q:"Sudden tearing chest pain radiating to the back with unequal arm blood pressures suggests:",o:["GERD","Aortic dissection","Panic attack","Costochondritis"],a:1,r:"Tearing pain to the back with pulse/BP differences is aortic dissection until proven otherwise — urgent imaging and consults."},
+{d:2,sys:"Respiratory",q:"Absent breath sounds, tracheal deviation away from the affected side, and hypotension indicate:",o:["Simple pneumothorax","Tension pneumothorax — decompress immediately","Pneumonia","Asthma"],a:1,r:"Tension pneumothorax is a clinical diagnosis. Decompress immediately; do not wait for an X-ray."},
+{d:2,sys:"Neurologic",q:"Before thrombolytic therapy for stroke, which bedside test must be checked right away because it can mimic stroke?",o:["Temperature","Blood glucose","Urine output","Pain score"],a:1,r:"Hypoglycemia mimics stroke. Check glucose immediately in every suspected stroke."},
+{d:2,sys:"GI / GU / GYN",q:"Sudden severe testicular pain with nausea in an adolescent is most concerning for:",o:["Epididymitis only","Testicular torsion — time-sensitive","A hernia that can wait weeks","Constipation"],a:1,r:"Torsion threatens the testicle within hours. Urgent ultrasound and surgery consult; analgesia must not delay evaluation."},
+{d:2,sys:"Orthopedic & Trauma",q:"Pain out of proportion with pain on passive stretch after a leg fracture suggests:",o:["Normal healing","Compartment syndrome","A sprain","Cellulitis"],a:1,r:"Pain out of proportion and with passive stretch are early compartment syndrome signs. Remove constriction and get an urgent surgery consult."},
+{d:2,sys:"Pediatrics",q:"Which set of findings best indicates moderate dehydration in an infant?",o:["Tears present, moist mouth","Sunken fontanelle, dry mucous membranes, no tears","Normal capillary refill","Playful and feeding well"],a:1,r:"Sunken fontanelle, dry membranes, and absent tears point to dehydration needing prompt fluid resuscitation as ordered."},
+{d:2,sys:"Geriatrics",q:"An older adult with new confusion and no fever most likely needs evaluation for:",o:["Normal aging only","Delirium from causes like infection, meds, or dehydration","Dementia that started today","Nothing — send home"],a:1,r:"Acute confusion is delirium until proven otherwise. Older adults often have infection without fever."},
+{d:3,sys:"Cardiovascular",q:"Hypotension, muffled heart sounds, and distended neck veins after chest trauma indicate:",o:["Cardiac tamponade (Beck triad)","Simple rib fracture","GERD","Anxiety"],a:0,r:"Beck triad signals tamponade. Prepare for pericardiocentesis and surgical involvement; fluids are only a bridge."},
+{d:3,sys:"Neurologic",q:"Rising blood pressure, slowing pulse, and irregular respirations in a head-injured patient indicate:",o:["Improving status","Cushing response from increased intracranial pressure","Dehydration","Hypoglycemia"],a:1,r:"The Cushing response is a late, ominous sign of increased ICP. Elevate head of bed, minimize stimulation, notify provider urgently."},
+{d:3,sys:"Respiratory",q:"An asthmatic who was wheezing loudly now has a silent chest and is drowsy. This means:",o:["The asthma resolved","Severe obstruction with fatigue — prepare for advanced airway support","Discharge is safe","Only reassurance is needed"],a:1,r:"A silent chest means almost no air movement. Drowsiness signals CO2 retention and impending respiratory failure."},
+{d:3,sys:"GI / GU / GYN",q:"Pelvic pain, missed period, positive pregnancy test, shoulder pain, and hypotension suggest:",o:["Normal pregnancy","Ruptured ectopic pregnancy — surgical emergency","UTI only","Ovulation pain"],a:1,r:"Shoulder pain plus hypotension suggests blood irritating the diaphragm from a ruptured ectopic. Large-bore IVs, type & cross, urgent surgery."},
+{d:3,sys:"Orthopedic & Trauma",q:"In the primary survey, after airway and breathing, the next priority is:",o:["Detailed history","Circulation with hemorrhage control","Splinting every fracture","Tetanus status"],a:1,r:"ABCDE: circulation with hemorrhage control comes third. Life-threatening bleeding is controlled before secondary-survey details."},
+{d:3,sys:"Psychiatric",q:"Tremor, tachycardia, hypertension, and hallucinations 48 hours after the last drink suggest:",o:["Alcohol withdrawal — assess CIWA, seizure precautions","Simple anxiety","Hypothyroidism","Migraine"],a:0,r:"This is alcohol withdrawal, which can progress to seizures and delirium tremens. CIWA scoring and benzodiazepines as ordered."},
+{d:3,sys:"Triage / ESI",q:"A stable ESI 3 candidate has danger-zone vital signs. The triage nurse should:",o:["Keep ESI 3 no matter what","Consider upgrading to ESI 2","Downgrade to ESI 5","Skip reassessment"],a:1,r:"Danger-zone vitals in a would-be ESI 3 should prompt consideration of ESI 2 and closer monitoring."}
+];
+var TOTAL = 15;
+var level = 2, asked = 0, correct = 0, used = {}, current = null, answered = false;
+var diffNames = {1:"Easy",2:"Medium",3:"Hard"};
+function pickQuestion(){
+  var pool = BANK.filter(function(item,i){ return !used[i] && item.d === level; });
+  if(pool.length === 0){ pool = BANK.filter(function(item,i){ return !used[i]; }); }
+  if(pool.length === 0){ return null; }
+  var chosen = pool[Math.floor(Math.random()*pool.length)];
+  used[BANK.indexOf(chosen)] = true;
+  return chosen;
+}
+function render(){
+  document.getElementById("score").textContent = correct + " / " + asked;
+  document.getElementById("diff").textContent = diffNames[level];
+  document.getElementById("bar").style.width = (asked/TOTAL*100) + "%";
+}
+function startQuiz(){
+  level = 2; asked = 0; correct = 0; used = {}; answered = false;
+  document.getElementById("startBtn").style.display = "none";
+  document.getElementById("restartBtn").style.display = "none";
+  document.getElementById("nextBtn").style.display = "none";
+  showNext();
+}
+function showNext(){
+  if(asked >= TOTAL){ finish(); return; }
+  current = pickQuestion();
+  if(!current){ finish(); return; }
+  answered = false;
+  document.getElementById("feedback").style.display = "none";
+  document.getElementById("nextBtn").style.display = "none";
+  document.getElementById("qMeta").textContent = "Question " + (asked+1) + " of " + TOTAL + " · " + current.sys + " · " + diffNames[current.d];
+  document.getElementById("qText").textContent = current.q;
+  var box = document.getElementById("opts");
+  box.innerHTML = "";
+  current.o.forEach(function(text,i){
+    var b = document.createElement("button");
+    b.className = "opt";
+    b.textContent = String.fromCharCode(65+i) + ". " + text;
+    b.onclick = function(){ answer(i,b); };
+    box.appendChild(b);
+  });
+  render();
+}
+function answer(i,btn){
+  if(answered) return;
+  answered = true;
+  asked++;
+  var fb = document.getElementById("feedback");
+  var opts = document.querySelectorAll(".opt");
+  opts[current.a].classList.add("correct");
+  if(i === current.a){
+    correct++;
+    fb.className = "good";
+    fb.innerHTML = "<strong>Correct.</strong> " + current.r + "<br><em>Next question will be harder.</em>";
+    level = Math.min(3, level+1);
+  } else {
+    btn.classList.add("wrong");
+    fb.className = "bad";
+    fb.innerHTML = "<strong>Not quite.</strong> " + current.r + "<br><em>Next question will be easier so you can rebuild.</em>";
+    level = Math.max(1, level-1);
+  }
+  fb.style.display = "block";
+  document.getElementById("nextBtn").style.display = "inline-block";
+  document.getElementById("nextBtn").textContent = (asked >= TOTAL) ? "See Results" : "Next Question";
+  render();
+}
+function nextQ(){ showNext(); }
+function finish(){
+  document.getElementById("qMeta").textContent = "Quiz complete";
+  var pct = TOTAL ? Math.round(correct/TOTAL*100) : 0;
+  var msg = pct >= 80 ? "Strong work — you are thinking like a CEN." : (pct >= 60 ? "Solid base. Review the rationales you missed and run it again." : "Good start. Re-read the system cards, then retake — the quiz will meet you at your level.");
+  document.getElementById("qText").textContent = "You scored " + correct + " / " + TOTAL + " (" + pct + "%). " + msg;
+  document.getElementById("opts").innerHTML = "";
+  document.getElementById("feedback").style.display = "none";
+  document.getElementById("nextBtn").style.display = "none";
+  document.getElementById("restartBtn").style.display = "inline-block";
+  document.getElementById("bar").style.width = "100%";
+  render();
+}
+</script>
+</body>
+</html>

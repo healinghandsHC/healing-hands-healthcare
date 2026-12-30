@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NCLEX Prep Program | Healing Hands Healthcare Resources</title>
+<meta name="description" content="Original NCLEX preparation study aid by Derrick Collins, RN — Healing Hands Healthcare. Adaptive practice quiz, lab values, clinical judgment, and study plan.">
+<style>
+  :root{
+    --teal:#0d9488; --teal-dark:#0f766e; --green:#16a34a; --green-bright:#22c55e;
+    --blue:#0284c7; --blue-deep:#075985; --sky:#e0f2fe; --mint:#ccfbf1; --pale:#f0fdfa;
+    --ink:#12303a; --muted:#4b6470; --line:#bae6fd; --card:#ffffff;
+    --amber:#b45309; --amber-bg:#fef3c7; --red:#b91c1c; --red-bg:#fee2e2;
+    --good:#15803d; --good-bg:#dcfce7; --radius:16px;
+    --shadow:0 10px 30px rgba(2,132,199,.14);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:linear-gradient(180deg,#ecfeff 0%,#f0fdf4 45%,#eff6ff 100%);line-height:1.6}
+  .watermark{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:50;overflow:hidden}
+  .watermark span{transform:rotate(-24deg);font-size:clamp(22px,4.5vw,54px);font-weight:800;letter-spacing:.04em;color:rgba(13,148,136,.07);white-space:nowrap;text-align:center}
+  a{color:var(--blue-deep)}
+  header.topbar{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.94);backdrop-filter:blur(6px);border-bottom:3px solid var(--teal)}
+  .topbar-inner{max-width:1120px;margin:0 auto;padding:10px 20px;display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;justify-content:space-between}
+  .brand{font-weight:800;color:var(--teal-dark);font-size:1.05rem}
+  .brand small{display:block;font-weight:600;color:var(--muted);font-size:.78rem}
+  nav{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.92rem}
+  nav a{text-decoration:none;font-weight:600}
+  nav a:hover{text-decoration:underline}
+  .hero{background:linear-gradient(120deg,var(--teal-dark) 0%,var(--teal) 38%,var(--green) 68%,var(--blue) 100%);color:#fff;padding:56px 20px 48px}
+  .hero-inner{max-width:1120px;margin:0 auto}
+  .eyebrow{text-transform:uppercase;letter-spacing:.16em;font-size:.8rem;font-weight:700;opacity:.92;margin:0 0 8px}
+  h1{margin:0 0 14px;font-size:clamp(2rem,5vw,3.2rem);line-height:1.12}
+  .hero p.lead{font-size:1.13rem;max-width:780px;margin:0 0 22px}
+  .stat-pills{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 24px;padding:0;list-style:none}
+  .stat-pills li{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.55);border-radius:999px;padding:7px 16px;font-weight:700;font-size:.95rem}
+  .btn{display:inline-block;border:0;cursor:pointer;text-decoration:none;font-weight:800;border-radius:999px;padding:13px 26px;font-size:1rem;transition:transform .12s ease,box-shadow .12s ease}
+  .btn:hover{transform:translateY(-1px)}
+  .btn-light{background:#fff;color:var(--teal-dark);box-shadow:0 6px 18px rgba(0,0,0,.18)}
+  .btn-primary{background:linear-gradient(90deg,var(--teal),var(--blue));color:#fff;box-shadow:var(--shadow)}
+  .btn-ghost{background:#fff;color:var(--blue-deep);border:2px solid var(--blue)}
+  .btn[disabled]{opacity:.55;cursor:not-allowed;transform:none}
+  main{max-width:1120px;margin:0 auto;padding:34px 20px 60px}
+  section{margin:0 0 34px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:28px}
+  h2{margin:0 0 6px;font-size:1.65rem;color:var(--teal-dark)}
+  h2 .kicker{display:block;font-size:.78rem;text-transform:uppercase;letter-spacing:.15em;color:var(--blue)}
+  h3{color:var(--blue-deep);margin:22px 0 8px}
+  .sub{color:var(--muted);margin-top:0}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+  .mini{background:var(--pale);border:1px solid var(--mint);border-left:6px solid var(--teal);border-radius:12px;padding:16px 18px}
+  .mini h3{margin-top:0}
+  .mini p{margin:0}
+  .callout{background:var(--sky);border:1px solid var(--line);border-left:6px solid var(--blue);border-radius:12px;padding:16px 18px;margin:18px 0}
+  .callout.warn{background:var(--amber-bg);border-color:#fde68a;border-left-color:var(--amber)}
+  ul.tight li,ol.tight li{margin-bottom:6px}
+  .type-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:12px;padding:0;list-style:none;margin:16px 0 0}
+  .type-grid li{background:linear-gradient(135deg,#f0fdfa,#eff6ff);border:1px solid var(--line);border-radius:12px;padding:13px 15px}
+  .type-grid strong{color:var(--teal-dark);display:block}
+  .type-grid span{font-size:.92rem;color:var(--muted)}
+  .steps{counter-reset:step;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;padding:0;list-style:none;margin:18px 0 0}
+  .steps li{position:relative;background:#fff;border:1px solid var(--mint);border-radius:12px;padding:18px 18px 14px 66px}
+  .steps li::before{counter-increment:step;content:counter(step);position:absolute;left:16px;top:16px;width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--green-bright),var(--blue));color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}
+  .steps strong{color:var(--teal-dark)}
+  .steps p{margin:4px 0 0;font-size:.95rem}
+  .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;margin-top:16px}
+  table{border-collapse:collapse;width:100%;min-width:560px;background:#fff}
+  caption{text-align:left;font-weight:700;color:var(--blue-deep);padding:12px 14px 4px}
+  th{background:linear-gradient(90deg,var(--teal),var(--blue));color:#fff;text-align:left;padding:11px 14px}
+  td{padding:9px 14px;border-top:1px solid #e2e8f0}
+  tbody tr:nth-child(even){background:#f0fdfa}
+  td.range{font-weight:700;color:var(--teal-dark);white-space:nowrap}
+  /* Quiz */
+  .quiz-shell{border:2px solid var(--teal)}
+  .quiz-meta{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;justify-content:space-between;background:var(--pale);border:1px solid var(--mint);border-radius:12px;padding:14px 18px;margin:16px 0}
+  .quiz-meta .stat{font-size:.95rem}
+  .quiz-meta .stat strong{color:var(--teal-dark)}
+  .badge{display:inline-block;background:linear-gradient(90deg,var(--green),var(--blue));color:#fff;font-weight:800;border-radius:999px;padding:3px 14px;font-size:.88rem}
+  .meter-wrap{min-width:210px;flex:1;max-width:340px}
+  .meter-label{display:flex;justify-content:space-between;font-size:.85rem;font-weight:700;color:var(--muted)}
+  .meter{height:14px;background:#e2e8f0;border-radius:999px;overflow:hidden;border:1px solid var(--line)}
+  .meter-fill{height:100%;width:50%;background:linear-gradient(90deg,var(--green-bright),var(--teal),var(--blue));border-radius:999px;transition:width .45s ease}
+  .progress-track{height:8px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin:4px 0 18px}
+  .progress-fill{height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--blue));transition:width .35s ease}
+  .q-category{text-transform:uppercase;letter-spacing:.12em;font-size:.78rem;font-weight:800;color:var(--blue);margin:0}
+  .q-stem{font-size:1.12rem;font-weight:600;margin:6px 0 16px}
+  .options{display:grid;gap:10px}
+  .option{display:flex;gap:12px;align-items:flex-start;background:#fff;border:2px solid #cbd5e1;border-radius:12px;padding:13px 16px;cursor:pointer}
+  .option:hover{border-color:var(--teal)}
+  .option input{margin-top:4px;width:18px;height:18px;accent-color:var(--teal)}
+  .option.chosen{border-color:var(--teal);background:var(--pale)}
+  .option.correct{border-color:var(--good);background:var(--good-bg)}
+  .option.incorrect{border-color:var(--red);background:var(--red-bg)}
+  .calc-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .calc-row input{font-size:1.1rem;padding:12px 14px;border:2px solid #cbd5e1;border-radius:12px;width:190px}
+  .calc-row input:focus{outline:3px solid var(--mint);border-color:var(--teal)}
+  .feedback{border-radius:12px;padding:16px 18px;margin-top:18px;display:none}
+  .feedback.show{display:block}
+  .feedback.good{background:var(--good-bg);border:1px solid #86efac}
+  .feedback.bad{background:var(--red-bg);border:1px solid #fca5a5}
+  .feedback h3{margin:0 0 6px}
+  .feedback p{margin:6px 0}
+  .quiz-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
+  .hidden{display:none !important}
+  .summary-score{font-size:2.4rem;font-weight:800;color:var(--teal-dark);margin:8px 0}
+  /* Locked */
+  .locked{background:linear-gradient(135deg,#082f3a,#0f766e 55%,#075985);color:#fff;border:0}
+  .locked h2{color:#fff}
+  .locked h2 .kicker{color:#a5f3fc}
+  .locked .sub{color:#dbeafe}
+  .lock-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:20px 0}
+  .lock-card{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.4);border-radius:12px;padding:18px;position:relative}
+  .lock-card h3{color:#fff;margin:10px 0 6px}
+  .lock-card p{margin:0;color:#e0f2fe;font-size:.95rem}
+  .lock-icon{width:34px;height:34px}
+  .free-tag{display:inline-block;background:var(--green-bright);color:#052e16;font-weight:800;border-radius:999px;padding:2px 12px;font-size:.82rem}
+  .lock-tag{display:inline-block;background:#fbbf24;color:#451a03;font-weight:800;border-radius:999px;padding:2px 12px;font-size:.82rem}
+  footer{background:#082f3a;color:#cffafe;padding:34px 20px;text-align:center}
+  footer .fine{max-width:860px;margin:10px auto 0;font-size:.9rem;color:#a5f3fc}
+  @media (max-width:640px){.card{padding:20px}.hero{padding:40px 18px 36px}.meter-wrap{max-width:none}}
+  @media print{.watermark span{color:rgba(13,148,136,.14)}header.topbar,.quiz-actions{display:none}}
+</style>
+</head>
+<body>
+<div class="watermark" aria-hidden="true"><span>© 2026 Derrick Collins / Healing Hands Healthcare</span></div>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">Healing Hands Healthcare<small>Resources · NCLEX Prep Program</small></div>
+    <nav aria-label="Page sections">
+      <a href="#cat">How CAT Works</a>
+      <a href="#judgment">Clinical Judgment</a>
+      <a href="#labs">Lab Values</a>
+      <a href="#quiz">Adaptive Quiz</a>
+      <a href="#study-plan">Study Plan</a>
+      <a href="#full-course">Full Course</a>
+    </nav>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="hero-inner">
+    <p class="eyebrow">Healing Hands Healthcare Resources</p>
+    <h1>NCLEX Prep Program</h1>
+    <p class="lead">Original study material written by <strong>Derrick Collins, RN</strong>, built the way the real exam actually works: an adaptive test that gets harder when you answer correctly and easier when you miss. Practice below, learn the clinical-judgment thinking behind every question, and walk in knowing exactly what the computer is doing.</p>
+    <ul class="stat-pills">
+      <li>85–150 questions</li>
+      <li>Up to 5 hours</li>
+      <li>Computer Adaptive Testing (CAT)</li>
+      <li>Next Generation NCLEX (NGN) item types</li>
+    </ul>
+    <a class="btn btn-light" href="#quiz">Start the free adaptive practice quiz</a>
+  </div>
+</div>
+
+<main>
+
+  <!-- ============ HOW CAT WORKS ============ -->
+  <section class="card" id="cat">
+    <h2><span class="kicker">Know the test</span>How the True NCLEX CAT Works</h2>
+    <p class="sub">The NCLEX is not a fixed paper exam. It is a <strong>Computer Adaptive Test (CAT)</strong>: the computer chooses each next question based on how you answered the ones before it.</p>
+    <div class="grid">
+      <div class="mini">
+        <h3>85 to 150 questions</h3>
+        <p>Every candidate answers a minimum of <strong>85 questions</strong> and a maximum of <strong>150 questions</strong>. The test ends when the computer is confident — with 95% certainty — that your ability is clearly above or clearly below the passing standard, or when you reach 150 items or run out of time.</p>
+      </div>
+      <div class="mini">
+        <h3>5 hours total</h3>
+        <p>You have <strong>5 hours</strong> for the whole appointment, including the tutorial, the exam itself, and any breaks you take. Breaks do not stop the clock, so pace yourself and take the optional breaks when they are offered if you need them.</p>
+      </div>
+      <div class="mini">
+        <h3>Adaptive difficulty</h3>
+        <p>Answer a question <strong>correctly</strong> and the next one is a little <strong>harder</strong>. Answer <strong>incorrectly</strong> and the next one is a little <strong>easier</strong>. The computer keeps homing in on your true ability level, which is why two candidates sitting side by side never see the same exam.</p>
+      </div>
+      <div class="mini">
+        <h3>You cannot go back</h3>
+        <p>Once you confirm an answer, it is final — there is no returning to earlier questions. That is by design: each answer tells the computer where to aim next. Read carefully, commit, and move on.</p>
+      </div>
+    </div>
+    <div class="callout">
+      <strong>What this means for you:</strong> getting harder questions is a <em>good</em> sign — it means you are answering correctly. A string of easier questions means the computer is checking whether you are below the standard. Do not panic about the number of questions: the test can stop at 85 for a clear pass or a clear fail. Focus on one question at a time, because every single answer moves your ability estimate.
+    </div>
+
+    <h3>Next Generation NCLEX (NGN) Question Types</h3>
+    <p>The current exam mixes classic items with NGN items that measure clinical judgment. You may see any of these:</p>
+    <ul class="type-grid">
+      <li><strong>Multiple choice</strong><span>One best answer out of four options.</span></li>
+      <li><strong>Select-all-that-apply (SATA)</strong><span>Choose every option that applies; scored with partial credit on NGN items.</span></li>
+      <li><strong>Select-N</strong><span>Choose exactly the number of options the question asks for (for example, select 3).</span></li>
+      <li><strong>Grouping</strong><span>Select answers within grouped categories, such as findings for each body system.</span></li>
+      <li><strong>Drop-down cloze</strong><span>Complete a sentence by choosing from drop-down menus.</span></li>
+      <li><strong>Drop-down rationale</strong><span>Complete a "because" statement: the action and the reason for it.</span></li>
+      <li><strong>Drag-and-drop</strong><span>Move options into boxes, such as actions to take or findings to report.</span></li>
+      <li><strong>Ordered response</strong><span>Place steps in the correct order, such as the sequence of a procedure.</span></li>
+      <li><strong>Highlight</strong><span>Click the words or phrases in a note that need follow-up.</span></li>
+      <li><strong>Matrix / grid</strong><span>Mark one choice per row, such as indicated, contraindicated, or nonessential.</span></li>
+      <li><strong>Bow-tie</strong><span>One condition in the center, actions to take on one side, parameters to monitor on the other.</span></li>
+      <li><strong>Trend</strong><span>Interpret data over time — vital signs or labs across several hours.</span></li>
+      <li><strong>Calculation</strong><span>Dosage and IV-rate math; type the number, no options given.</span></li>
+      <li><strong>Exhibit</strong><span>Open tabs with orders, labs, and notes to find the data you need.</span></li>
+      <li><strong>Hot spot</strong><span>Click the correct location on an image, such as an auscultation site.</span></li>
+      <li><strong>Unfolding case studies</strong><span>One patient story across 6 linked questions that evolves as the case develops.</span></li>
+    </ul>
+  </section>
+
+  <!-- ============ CLINICAL JUDGMENT ============ -->
+  <section class="card" id="judgment">
+    <h2><span class="kicker">Think like a nurse</span>The 6 Steps of Clinical Judgment</h2>
+    <p class="sub">NGN questions are built on the NCSBN Clinical Judgment Measurement Model. Every case study walks you through these six steps — practice naming the step you are on and the questions get much easier.</p>
+    <ol class="steps">
+      <li><strong>Recognize cues</strong><p>What matters here? Filter the chart for relevant, important findings — abnormal vitals, new symptoms, changing labs — and ignore the noise.</p></li>
+      <li><strong>Analyze cues</strong><p>What do the cues mean together? Link findings to a condition or complication. Which cues support it, and which argue against it?</p></li>
+      <li><strong>Prioritize hypotheses</strong><p>What is most likely, and what is most dangerous? Rank explanations by urgency and risk — airway, breathing, circulation, then safety.</p></li>
+      <li><strong>Generate solutions</strong><p>What can you do? List expected actions, what to avoid, and what needs an order. Match interventions to the priority hypothesis.</p></li>
+      <li><strong>Take action</strong><p>Do the highest-priority action first. In the exam, choose the action that addresses the most urgent problem right now.</p></li>
+      <li><strong>Evaluate outcomes</strong><p>Did it work? Compare new findings with what you expected. Improving, unchanged, or declining — and what comes next?</p></li>
+    </ol>
+    <div class="callout">
+      <strong>Bedside shortcut:</strong> Ask three questions on every item — <em>What is happening? What is the worst thing it could be? What do I do first?</em> That habit carries you through bow-tie, trend, and unfolding case questions.
+    </div>
+  </section>
+
+  <!-- ============ TEST PLAN ============ -->
+  <section class="card" id="test-plan">
+    <h2><span class="kicker">What is tested</span>Test-Plan Content Areas</h2>
+    <p class="sub">Questions are drawn from the NCLEX-RN test plan. Use these areas to organize your studying and to log your practice-test misses by category.</p>
+    <div class="grid">
+      <div class="mini"><h3>Safe &amp; Effective Care Environment</h3><p><strong>Management of care</strong> — delegation, prioritization, advocacy, legal and ethical practice, continuity of care. <strong>Safety &amp; infection control</strong> — precautions, fall and injury prevention, safe equipment and medication handling.</p></div>
+      <div class="mini"><h3>Health Promotion &amp; Maintenance</h3><p>Growth and development, health screening, immunizations, disease prevention, and teaching across the lifespan.</p></div>
+      <div class="mini"><h3>Psychosocial Integrity</h3><p>Coping, crisis intervention, therapeutic communication, mental-health disorders, substance use, and end-of-life care.</p></div>
+      <div class="mini"><h3>Physiological Integrity</h3><p><strong>Basic care &amp; comfort</strong> (nutrition, mobility, hygiene), <strong>pharmacological &amp; parenteral therapies</strong> (medications, IV therapy, calculations), <strong>reduction of risk potential</strong> (labs, diagnostics, complication prevention), and <strong>physiological adaptation</strong> (acute and chronic illness, fluid and electrolyte balance, emergencies).</p></div>
+    </div>
+    <p>Integrated processes run through every area: the nursing process, caring, communication and documentation, and teaching and learning. Always confirm the current test plan for your exam date, since categories and emphasis are reviewed periodically.</p>
+  </section>
+
+  <!-- ============ LAB VALUES ============ -->
+  <section class="card" id="labs">
+    <h2><span class="kicker">Memorize these</span>Core Lab Values</h2>
+    <p class="sub">Know these cold — the exam expects you to recognize abnormal values without a reference range in front of you. Ranges vary slightly by laboratory; the values below are the commonly taught adult ranges.</p>
+    <div class="table-wrap">
+      <table>
+        <caption>Common adult laboratory reference ranges</caption>
+        <thead><tr><th scope="col">Test</th><th scope="col">Normal range</th><th scope="col">Why it matters on the exam</th></tr></thead>
+        <tbody>
+          <tr><td>Sodium (Na⁺)</td><td class="range">136–145 mEq/L</td><td>Low: confusion, seizures. High: thirst, dry mucous membranes.</td></tr>
+          <tr><td>Potassium (K⁺)</td><td class="range">3.5–5.0 mEq/L</td><td>Both extremes cause dangerous cardiac dysrhythmias; check before digoxin and insulin.</td></tr>
+          <tr><td>Calcium (Ca²⁺)</td><td class="range">8.5–10.5 mg/dL</td><td>Low: tetany, Chvostek/Trousseau signs. High: weakness, kidney stones.</td></tr>
+          <tr><td>Magnesium (Mg²⁺)</td><td class="range">1.3–2.1 mEq/L</td><td>Low often travels with low potassium and low calcium; watch reflexes with magnesium sulfate.</td></tr>
+          <tr><td>Phosphorus</td><td class="range">3.0–4.5 mg/dL</td><td>Moves opposite to calcium.</td></tr>
+          <tr><td>Glucose (fasting)</td><td class="range">70–99 mg/dL</td><td>Below 70 is hypoglycemia — treat fast if the client can swallow.</td></tr>
+          <tr><td>BUN</td><td class="range">10–20 mg/dL</td><td>Rises with dehydration and kidney injury.</td></tr>
+          <tr><td>Creatinine</td><td class="range">0.6–1.2 mg/dL</td><td>Best everyday marker of kidney function; check before contrast and nephrotoxic drugs.</td></tr>
+          <tr><td>WBC</td><td class="range">5,000–10,000 /mm³</td><td>High suggests infection; very low neutrophils mean neutropenic precautions.</td></tr>
+          <tr><td>Hemoglobin</td><td class="range">Female 12–16 g/dL · Male 14–18 g/dL</td><td>Low: anemia, bleeding. Watch trends after surgery or hemorrhage.</td></tr>
+          <tr><td>Hematocrit</td><td class="range">Female 37–47% · Male 42–52%</td><td>Roughly three times the hemoglobin value.</td></tr>
+          <tr><td>Platelets</td><td class="range">150,000–400,000 /mm³</td><td>Low: bleeding precautions — soft toothbrush, electric razor, no IM injections.</td></tr>
+          <tr><td>pH (arterial)</td><td class="range">7.35–7.45</td><td>Below 7.35 acidosis; above 7.45 alkalosis.</td></tr>
+          <tr><td>PaCO₂</td><td class="range">35–45 mmHg</td><td>Respiratory component; high PaCO₂ pushes pH down.</td></tr>
+          <tr><td>HCO₃⁻ (bicarbonate)</td><td class="range">22–26 mEq/L</td><td>Metabolic component; low HCO₃⁻ pushes pH down.</td></tr>
+          <tr><td>PaO₂ / SaO₂</td><td class="range">80–100 mmHg / 95–100%</td><td>Oxygenation; interpret with the client's baseline and work of breathing.</td></tr>
+          <tr><td>aPTT</td><td class="range">30–40 seconds</td><td>Monitors heparin; therapeutic is roughly 1.5–2.5 times the control.</td></tr>
+          <tr><td>PT / INR</td><td class="range">11–12.5 sec / 0.8–1.1</td><td>Monitors warfarin; therapeutic INR is usually 2.0–3.0.</td></tr>
+          <tr><td>Digoxin level</td><td class="range">0.5–2.0 ng/mL</td><td>Toxicity: nausea, vision changes, bradycardia — worse with low potassium.</td></tr>
+          <tr><td>Lithium level</td><td class="range">0.6–1.2 mEq/L</td><td>Narrow range; dehydration and low sodium raise toxicity risk.</td></tr>
+          <tr><td>Phenytoin level</td><td class="range">10–20 mcg/mL</td><td>Toxicity: nystagmus, ataxia, slurred speech.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============ ADAPTIVE QUIZ ============ -->
+  <section class="card quiz-shell" id="quiz">
+    <h2><span class="kicker">Free preview · Original questions</span>Adaptive Practice Quiz</h2>
+    <p class="sub">This works like the real CAT. You will answer <strong>15 questions</strong> drawn from a bank of 20 original items across five difficulty levels. Answer <strong>correctly</strong> and the next question gets <strong>harder</strong>; answer <strong>incorrectly</strong> and the next gets <strong>easier</strong>. Watch your ability indicator move as the quiz homes in on your level. Includes select-all-that-apply and calculation items, with a rationale after every question.</p>
+
+    <div class="quiz-meta" aria-live="polite">
+      <div class="stat">Progress<br><strong id="qProgress">Question 1 of 15</strong></div>
+      <div class="stat">Difficulty<br><span class="badge" id="qDifficulty">Level 2 · Building</span></div>
+      <div class="meter-wrap">
+        <div class="meter-label"><span>Ability estimate</span><span id="abilityText">50 · Approaching standard</span></div>
+        <div class="meter" role="meter" aria-label="Ability estimate" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" id="abilityMeter">
+          <div class="meter-fill" id="abilityFill"></div>
+        </div>
+      </div>
+      <div class="stat">Score<br><strong id="qScore">0 correct</strong></div>
+    </div>
+    <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="progressFill"></div></div>
+
+    <div id="quizBody">
+      <p class="q-category" id="qCategory"></p>
+      <p class="q-stem" id="qStem"></p>
+      <div id="qOptions"></div>
+      <div class="feedback" id="qFeedback" aria-live="polite"></div>
+      <div class="quiz-actions">
+        <button type="button" class="btn btn-primary" id="submitBtn">Submit answer</button>
+        <button type="button" class="btn btn-primary hidden" id="nextBtn">Next question</button>
+        <button type="button" class="btn btn-ghost" id="restartBtn">Restart quiz</button>
+      </div>
+    </div>
+
+    <div id="quizSummary" class="hidden" aria-live="polite"></div>
+  </section>
+
+  <!-- ============ STUDY PLAN ============ -->
+  <section class="card" id="study-plan">
+    <h2><span class="kicker">Your roadmap</span>Six-Week Study Plan</h2>
+    <p class="sub">A realistic plan for a working nurse or recent graduate. Adjust the calendar to your test date — keep the rhythm: learn, practice adaptively, review every miss.</p>
+    <div class="grid">
+      <div class="mini"><h3>Week 1 — Foundations</h3><p>Test-plan areas, lab values, infection control, safety, and prioritization frameworks (ABCs, Maslow, acute vs. chronic). 50 practice questions with rationale review.</p></div>
+      <div class="mini"><h3>Week 2 — Pharmacology</h3><p>Drug classes, suffixes, high-alert medications, antidotes, and dosage calculations every day until the math is automatic.</p></div>
+      <div class="mini"><h3>Week 3 — Adult Health</h3><p>Cardiac, respiratory, endocrine, renal, and neuro — focus on recognizing complications and first actions.</p></div>
+      <div class="mini"><h3>Week 4 — Specialty Areas</h3><p>Maternity, pediatrics, mental health, and community health, with SATA and case-study practice.</p></div>
+      <div class="mini"><h3>Week 5 — CAT Simulation</h3><p>Two full adaptive simulations under timed conditions. Log every miss by content area and clinical-judgment step.</p></div>
+      <div class="mini"><h3>Week 6 — Polish</h3><p>Targeted review of your weakest areas, lab-value drills, one final simulation early in the week, then light review and rest before test day.</p></div>
+    </div>
+    <h3>Daily habits that work</h3>
+    <ul class="tight">
+      <li><strong>Review rationales for right answers too</strong> — confirm your reasoning, not just your luck.</li>
+      <li><strong>Keep a miss log:</strong> content area, why you missed it (knowledge, reading, or judgment), and the one-line rule you learned.</li>
+      <li><strong>Practice in CAT mode</strong> at least twice a week so changing difficulty feels normal, not alarming.</li>
+      <li><strong>Say the clinical-judgment step out loud</strong> before answering case questions.</li>
+      <li><strong>Protect sleep</strong> the two nights before the exam; a rested brain recognizes cues faster.</li>
+    </ul>
+  </section>
+
+  <!-- ============ LOCKED FULL COURSE ============ -->
+  <section class="card locked" id="full-course">
+    <h2><span class="kicker">Healing Hands Healthcare</span>Full NCLEX Prep Program</h2>
+    <p><span class="free-tag">Free preview: this page</span> &nbsp;<span class="lock-tag">Full program: locked</span></p>
+    <p class="sub">Everything above — the CAT guide, clinical-judgment steps, lab values, adaptive quiz, and study plan — is your free preview. The complete program is locked and available by access request only.</p>
+    <div class="lock-grid">
+      <div class="lock-card">
+        <svg class="lock-icon" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        <h3>Full CAT Simulation</h3>
+        <p>A complete adaptive simulation modeled on the real exam — 85 to 150 questions, timed, with an ability report at the end.</p>
+      </div>
+      <div class="lock-card">
+        <svg class="lock-icon" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        <h3>123+ Practice Questions</h3>
+        <p>The full original question bank with rationales, spanning every test-plan area and difficulty level.</p>
+      </div>
+      <div class="lock-card">
+        <svg class="lock-icon" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        <h3>Unfolding Case Studies</h3>
+        <p>NGN-style bow-tie, trend, matrix, and six-question unfolding cases that train all six clinical-judgment steps.</p>
+      </div>
+      <div class="lock-card">
+        <svg class="lock-icon" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        <h3>Guided Review &amp; Drills</h3>
+        <p>Lab-value drills, pharmacology review, calculation practice, and a personalized miss-log review.</p>
+      </div>
+    </div>
+    <p>Access is granted only after <strong>Derrick Collins, RN</strong> personally approves your request. Send the email below with your name, your exam date if you have one, and a line about where you are in your preparation.</p>
+    <a class="btn btn-light" href="mailto:healinghandstogether@gmail.com?subject=Request%20access%20NCLEX%20Prep%20Program">Request access to the full program</a>
+  </section>
+
+</main>
+
+<footer>
+  <div><strong>© 2026 Derrick Collins / Healing Hands Healthcare</strong> · Original material — please do not copy or redistribute.</div>
+  <p class="fine"><strong>Disclaimer:</strong> This page is a study aid for educational purposes only. It is not affiliated with, sponsored by, or endorsed by NCSBN, and it contains no real NCLEX exam items. All questions, rationales, and explanations are original work created for Healing Hands Healthcare Resources. Always confirm current exam details, test-plan content, and reference ranges with official sources and your facility's policies.</p>
+</footer>
+
+<script>
+"use strict";
+
+/* ============================================================
+   Original question bank — 20 items, difficulty levels 1 (easiest)
+   to 5 (hardest). Types: "single", "sata" (select all that apply),
+   "calc" (numeric calculation).
+   ============================================================ */
+var BANK = [
+  /* ---- Level 1 ---- */
+  { d:1, c:"Safety & Infection Control", t:"single",
+    q:"Which action is the single most effective way for a nurse to prevent healthcare-associated infections?",
+    o:["Wearing gloves for all client contact","Performing hand hygiene before and after client contact","Wearing a mask in every client room","Using sterile technique for all procedures"], a:1,
+    r:"Hand hygiene before and after client contact is the most effective measure against healthcare-associated infections. Gloves and masks help in specific situations but never replace hand hygiene." },
+  { d:1, c:"Physiological Adaptation", t:"single",
+    q:"A healthy adult client is resting comfortably. Which pulse oximetry reading is expected?",
+    o:["88%","91%","96%","100% only after exercise"], a:2,
+    r:"A healthy adult at rest typically has an SpO2 of 95% to 100%. Readings of 88% and 91% indicate hypoxemia and need follow-up." },
+  { d:1, c:"Pharmacological Therapies · Calculation", t:"calc",
+    q:"The provider orders 750 mg of a medication by mouth. The tablets available are 250 mg each. How many tablets should the nurse administer?",
+    a:3, unit:"tablets", tol:0,
+    r:"750 mg divided by 250 mg per tablet equals 3 tablets." },
+  { d:1, c:"Reduction of Risk Potential · Select All That Apply", t:"sata",
+    q:"A nurse is assessing a surgical incision. Which findings suggest infection? Select all that apply.",
+    o:["Increasing redness around the incision","Warmth at the incision site","Swelling that is getting worse","A small amount of clear drainage on day 1 that is decreasing","Fever of 101.4°F (38.6°C)","Pain that improves each day"], a:[0,1,2,4],
+    r:"Increasing redness, warmth, worsening swelling, and fever are classic signs of infection. Decreasing clear drainage and improving pain are expected in normal healing." },
+
+  /* ---- Level 2 ---- */
+  { d:2, c:"Pharmacological Therapies · Calculation", t:"calc",
+    q:"An IV infusion of 1,000 mL of normal saline is ordered to run over 8 hours. At how many mL per hour should the nurse set the pump?",
+    a:125, unit:"mL/hr", tol:0,
+    r:"1,000 mL divided by 8 hours equals 125 mL/hr." },
+  { d:2, c:"Health Promotion & Maintenance", t:"single",
+    q:"A client with heart failure is taught daily weights. Which change should the client report to the provider the same day?",
+    o:["A gain of 3 lb (1.4 kg) overnight","A loss of 1 lb (0.5 kg) over a week","No change for three days","A gain of 0.5 lb (0.2 kg) after a large meal"], a:0,
+    r:"A gain of 2 to 3 lb in a day (or 5 lb in a week) signals fluid retention and worsening heart failure and should be reported promptly." },
+  { d:2, c:"Safety & Infection Control · Select All That Apply", t:"sata",
+    q:"Which interventions help prevent falls for an older adult client in the hospital? Select all that apply.",
+    o:["Keep the call bell within reach","Use nonskid footwear","Keep the bed in the lowest position with wheels locked","Apply restraints routinely at night","Keep the room completely dark so the client sleeps","Encourage the client to call for help before getting up"], a:[0,1,2,5],
+    r:"Call bell access, nonskid footwear, a low locked bed, and teaching the client to call for help all reduce falls. Routine restraints and total darkness increase fall risk." },
+  { d:2, c:"Pharmacological Therapies", t:"single",
+    q:"A conscious client with diabetes is shaky, sweaty, and has a blood glucose of 58 mg/dL. What should the nurse do first?",
+    o:["Give the scheduled insulin dose","Give 15 g of a fast-acting carbohydrate, such as 4 oz of juice","Encourage the client to walk to raise the glucose","Recheck the glucose in 2 hours"], a:1,
+    r:"For a conscious client who can swallow, treat hypoglycemia with 15 g of fast-acting carbohydrate and recheck in 15 minutes. Insulin would lower the glucose further." },
+
+  /* ---- Level 3 ---- */
+  { d:3, c:"Physiological Adaptation", t:"single",
+    q:"A client's potassium level is 6.1 mEq/L and the ECG shows tall, peaked T waves. What is the nurse's priority action?",
+    o:["Encourage foods high in potassium","Place the client on cardiac monitoring and notify the provider","Give the scheduled potassium supplement","Encourage the client to ambulate"], a:1,
+    r:"Hyperkalemia with ECG changes can progress to lethal dysrhythmias. Cardiac monitoring and prompt provider notification are the priority; potassium intake must stop, not increase." },
+  { d:3, c:"Pharmacological Therapies", t:"single",
+    q:"Before giving digoxin, the nurse finds the client's pulse is 52 beats/min and the client reports nausea and yellow-tinted vision. What should the nurse do?",
+    o:["Give the dose with food","Hold the dose and notify the provider","Give half the dose","Give the dose and recheck the pulse in 4 hours"], a:1,
+    r:"Bradycardia, nausea, and vision changes suggest digoxin toxicity. Hold the medication and notify the provider; expect a digoxin level and potassium check." },
+  { d:3, c:"Physiological Adaptation", t:"single",
+    q:"Two hours after abdominal surgery, a client is pale and restless, heart rate 128 beats/min, blood pressure 88/54 mmHg, and the dressing is saturated with blood. What is the priority nursing action?",
+    o:["Offer oral fluids to raise the blood pressure","Ambulate the client to improve circulation","Assess the bleeding and notify the surgeon immediately","Document the findings and reassess in 1 hour"], a:2,
+    r:"Tachycardia, hypotension, pallor, restlessness, and a saturated dressing indicate hemorrhage and possible hypovolemic shock. Assess and notify the surgeon immediately." },
+  { d:3, c:"Pharmacological Therapies", t:"single",
+    q:"Which statement about insulin glargine is correct?",
+    o:["It has a sharp peak 2 to 4 hours after injection","It is a long-acting insulin with no pronounced peak and must not be mixed with other insulins","It is given intravenously for diabetic ketoacidosis","It is taken by mouth with meals"], a:1,
+    r:"Glargine is a long-acting, essentially peakless basal insulin given subcutaneously, and it should not be mixed in the same syringe with other insulins." },
+
+  /* ---- Level 4 ---- */
+  { d:4, c:"Physiological Adaptation", t:"single",
+    q:"Arterial blood gas results: pH 7.28, PaCO2 58 mmHg, HCO3- 24 mEq/L. How should the nurse interpret these values?",
+    o:["Metabolic acidosis, compensated","Respiratory acidosis, uncompensated","Respiratory alkalosis, uncompensated","Metabolic alkalosis, compensated"], a:1,
+    r:"The pH is low (acidosis), the PaCO2 is high (respiratory cause), and the bicarbonate is still normal, so there is no metabolic compensation yet: uncompensated respiratory acidosis." },
+  { d:4, c:"Reduction of Risk Potential", t:"single",
+    q:"A client with suspected sepsis has orders for blood cultures, a lactate level, IV fluids, and broad-spectrum antibiotics. Which sequence is correct?",
+    o:["Give antibiotics first, then draw cultures whenever convenient","Draw blood cultures before antibiotics, then start antibiotics promptly without delay","Wait for culture results before giving any antibiotics","Give oral fluids and reassess in the morning"], a:1,
+    r:"Cultures should be drawn before antibiotics so the organism can be identified, but antibiotics must then start promptly — treatment is never delayed while waiting for results." },
+  { d:4, c:"Physiological Adaptation", t:"single",
+    q:"A client at 34 weeks of pregnancy has a blood pressure of 168/112 mmHg, a severe headache, blurred vision, and right-upper-quadrant pain. What is the priority nursing action?",
+    o:["Encourage the client to rest at home and recheck tomorrow","Notify the provider immediately and institute seizure precautions","Give an oral analgesic and reassess in 4 hours","Encourage increased oral fluid intake"], a:1,
+    r:"These are severe features of preeclampsia with risk of seizure and organ injury. Notify the provider immediately, institute seizure precautions, and prepare for magnesium sulfate and delivery planning." },
+  { d:4, c:"Pharmacological Therapies", t:"single",
+    q:"A client receiving a heparin infusion has an aPTT of 95 seconds (control 32 seconds) and bleeding gums. What should the nurse do?",
+    o:["Increase the infusion rate","Hold the infusion and notify the provider","Give vitamin K","Encourage vigorous tooth brushing"], a:1,
+    r:"The aPTT is well above the therapeutic range and the client is bleeding. Hold the heparin and notify the provider; protamine sulfate is the antidote if ordered. Vitamin K reverses warfarin, not heparin." },
+
+  /* ---- Level 5 ---- */
+  { d:5, c:"Physiological Adaptation", t:"single",
+    q:"A client in diabetic ketoacidosis has a potassium level of 3.2 mEq/L. An insulin infusion is ordered. What is the priority nursing action?",
+    o:["Start the insulin infusion immediately","Hold the insulin, notify the provider, and anticipate potassium replacement first","Give a potassium-rich meal and start insulin","Decrease the IV fluid rate"], a:1,
+    r:"Insulin drives potassium into the cells, so starting insulin when potassium is already low can cause life-threatening hypokalemia and dysrhythmias. Potassium must be replaced and the provider notified first." },
+  { d:5, c:"Physiological Adaptation", t:"single",
+    q:"A client with a head injury now has a blood pressure of 178/62 mmHg, heart rate 48 beats/min, and irregular respirations. What is the priority nursing action?",
+    o:["Lay the client flat to improve cerebral perfusion","Elevate the head of the bed to 30 degrees with the head midline and notify the provider immediately","Suction the airway repeatedly","Encourage the client to cough and deep-breathe vigorously"], a:1,
+    r:"Widening pulse pressure, bradycardia, and irregular respirations (Cushing's triad) signal increased intracranial pressure. Elevate the head of the bed 30 degrees, keep the head midline, minimize stimulation, and notify the provider immediately." },
+  { d:5, c:"Reduction of Risk Potential", t:"single",
+    q:"During a blood transfusion, a client develops fever, chills, flank pain, and hypotension. What is the nurse's first action?",
+    o:["Slow the transfusion and give an antipyretic","Stop the transfusion, keep the vein open with normal saline through new tubing, and notify the provider and blood bank","Finish the unit quickly so the client gets the full benefit","Remove the IV catheter entirely"], a:1,
+    r:"These signs suggest an acute hemolytic transfusion reaction. Stop the transfusion immediately, keep IV access open with normal saline and new tubing, notify the provider and blood bank, and save the bag and tubing for investigation." },
+  { d:5, c:"Safety & Infection Control", t:"single",
+    q:"A client receiving chemotherapy has an absolute neutrophil count of 400/mm3 and a temperature of 101.3°F (38.5°C). What is the priority nursing action?",
+    o:["Take a rectal temperature to confirm the reading","Notify the provider, obtain blood cultures, and anticipate prompt broad-spectrum antibiotics","Give an intramuscular antipyretic injection","Place fresh flowers in the room to lift the client's mood"], a:1,
+    r:"Fever in severe neutropenia is an emergency because the client cannot fight infection. Notify the provider, draw cultures, and start broad-spectrum antibiotics promptly. Avoid rectal temperatures, IM injections, and fresh flowers, which add infection and bleeding risk." }
+];
+
+var TOTAL_QUESTIONS = 15;
+var LEVEL_NAMES = {1:"Level 1 · Foundation",2:"Level 2 · Building",3:"Level 3 · Application",4:"Level 4 · Analysis",5:"Level 5 · Advanced"};
+
+var state = null;
+
+function $(id){ return document.getElementById(id); }
+function clamp(n, lo, hi){ return Math.max(lo, Math.min(hi, n)); }
+function shuffle(arr){
+  var a = arr.slice();
+  for (var i = a.length - 1; i > 0; i--){
+    var j = Math.floor(Math.random() * (i + 1));
+    var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+  }
+  return a;
+}
+function abilityLabel(v){
+  if (v < 35) return "Developing";
+  if (v < 50) return "Approaching standard";
+  if (v < 65) return "At the passing standard";
+  return "Above the passing standard";
+}
+
+function startQuiz(){
+  state = {
+    pool: shuffle(BANK),          /* shuffled so ties break differently each run */
+    used: [],
+    current: null,
+    targetDifficulty: 2,          /* CAT starts near the middle */
+    ability: 50,
+    score: 0,
+    answered: 0,
+    locked: false
+  };
+  $("quizSummary").classList.add("hidden");
+  $("quizBody").classList.remove("hidden");
+  nextQuestion();
+}
+
+function pickQuestion(){
+  var best = null, bestGap = Infinity;
+  for (var i = 0; i < state.pool.length; i++){
+    var q = state.pool[i];
+    if (state.used.indexOf(q) !== -1) continue;
+    var gap = Math.abs(q.d - state.targetDifficulty);
+    if (gap < bestGap){ bestGap = gap; best = q; }
+  }
+  return best;
+}
+
+function updateMeta(){
+  var shown = Math.min(state.answered + 1, TOTAL_QUESTIONS);
+  $("qProgress").textContent = "Question " + shown + " of " + TOTAL_QUESTIONS;
+  if (state.current) $("qDifficulty").textContent = LEVEL_NAMES[state.current.d];
+  $("qScore").textContent = state.score + " correct of " + state.answered + " answered";
+  $("abilityText").textContent = Math.round(state.ability) + " · " + abilityLabel(state.ability);
+  $("abilityFill").style.width = state.ability + "%";
+  $("abilityMeter").setAttribute("aria-valuenow", Math.round(state.ability));
+  $("progressFill").style.width = (state.answered / TOTAL_QUESTIONS * 100) + "%";
+}
+
+function nextQuestion(){
+  state.current = pickQuestion();
+  state.locked = false;
+  var q = state.current;
+  $("qCategory").textContent = q.c;
+  $("qStem").textContent = q.q;
+  var box = $("qOptions");
+  box.innerHTML = "";
+
+  if (q.t === "calc"){
+    var row = document.createElement("div");
+    row.className = "calc-row";
+    var input = document.createElement("input");
+    input.type = "number"; input.step = "any"; input.id = "calcInput";
+    input.setAttribute("aria-label", "Your calculated answer in " + q.unit);
+    input.placeholder = "Type your answer";
+    var unit = document.createElement("span");
+    unit.textContent = q.unit;
+    row.appendChild(input); row.appendChild(unit);
+    box.appendChild(row);
+  } else {
+    var wrap = document.createElement("div");
+    wrap.className = "options";
+    var inputType = (q.t === "sata") ? "checkbox" : "radio";
+    q.o.forEach(function(text, idx){
+      var label = document.createElement("label");
+      label.className = "option";
+      var input = document.createElement("input");
+      input.type = inputType; input.name = "qopt"; input.value = idx;
+      input.addEventListener("change", function(){
+        var labels = wrap.querySelectorAll(".option");
+        labels.forEach(function(l){
+          var inp = l.querySelector("input");
+          l.classList.toggle("chosen", inp.checked);
+        });
+      });
+      var span = document.createElement("span");
+      span.textContent = text;
+      label.appendChild(input); label.appendChild(span);
+      wrap.appendChild(label);
+    });
+    box.appendChild(wrap);
+  }
+
+  var fb = $("qFeedback");
+  fb.className = "feedback"; fb.innerHTML = "";
+  $("submitBtn").classList.remove("hidden");
+  $("nextBtn").classList.add("hidden");
+  updateMeta();
+}
+
+function correctAnswerText(q){
+  if (q.t === "calc") return q.a + " " + q.unit;
+  if (q.t === "sata") return q.a.map(function(i){ return q.o[i]; }).join("; ");
+  return q.o[q.a];
+}
+
+function submitAnswer(){
+  if (!state || state.locked) return;
+  var q = state.current;
+  var correct = false;
+
+  if (q.t === "calc"){
+    var raw = $("calcInput").value.trim();
+    if (raw === ""){ alert("Please type your calculated answer before submitting."); return; }
+    var val = parseFloat(raw);
+    correct = !isNaN(val) && Math.abs(val - q.a) <= (q.tol || 0);
+  } else if (q.t === "sata"){
+    var checked = Array.prototype.slice.call(document.querySelectorAll('input[name="qopt"]:checked'))
+      .map(function(i){ return parseInt(i.value, 10); }).sort(function(a,b){ return a-b; });
+    if (checked.length === 0){ alert("Please select at least one answer before submitting."); return; }
+    var expected = q.a.slice().sort(function(a,b){ return a-b; });
+    correct = checked.length === expected.length &&
+              checked.every(function(v, i){ return v === expected[i]; });
+  } else {
+    var sel = document.querySelector('input[name="qopt"]:checked');
+    if (!sel){ alert("Please choose an answer before submitting."); return; }
+    correct = parseInt(sel.value, 10) === q.a;
+  }
+
+  state.locked = true;
+  state.used.push(q);
+  state.answered += 1;
+  if (correct) state.score += 1;
+
+  /* Adaptive step: correct -> harder, incorrect -> easier */
+  var nextTarget = clamp(q.d + (correct ? 1 : -1), 1, 5);
+  state.targetDifficulty = nextTarget;
+  state.ability = clamp(state.ability + (correct ? (4 + q.d * 2) : -(9 - q.d)), 3, 97);
+
+  /* Mark options and lock inputs */
+  var inputs = document.querySelectorAll('#qOptions input');
+  inputs.forEach(function(inp){ inp.disabled = true; });
+  if (q.t !== "calc"){
+    var labels = document.querySelectorAll("#qOptions .option");
+    labels.forEach(function(label, idx){
+      var isCorrectOption = (q.t === "sata") ? q.a.indexOf(idx) !== -1 : idx === q.a;
+      var wasChosen = label.querySelector("input").checked;
+      if (isCorrectOption) label.classList.add("correct");
+      else if (wasChosen) label.classList.add("incorrect");
+    });
+  }
+
+  var fb = $("qFeedback");
+  fb.className = "feedback show " + (correct ? "good" : "bad");
+  var heading = correct ? "Correct — nice work." : "Not quite — here is the reasoning.";
+  var adaptNote = (state.answered >= TOTAL_QUESTIONS)
+    ? "That was the final question."
+    : (correct
+        ? "Because you answered correctly, your next question steps up to " + LEVEL_NAMES[nextTarget] + "."
+        : "Because that one was missed, your next question steps down to " + LEVEL_NAMES[nextTarget] + " so the quiz can find your level.");
+  fb.innerHTML = "";
+  var h = document.createElement("h3"); h.textContent = heading;
+  var p1 = document.createElement("p");
+  p1.innerHTML = "<strong>Correct answer:</strong> ";
+  p1.appendChild(document.createTextNode(correctAnswerText(q)));
+  var p2 = document.createElement("p");
+  p2.innerHTML = "<strong>Rationale:</strong> ";
+  p2.appendChild(document.createTextNode(q.r));
+  var p3 = document.createElement("p"); p3.textContent = adaptNote;
+  fb.appendChild(h); fb.appendChild(p1); fb.appendChild(p2); fb.appendChild(p3);
+
+  $("submitBtn").classList.add("hidden");
+  var nb = $("nextBtn");
+  nb.textContent = (state.answered >= TOTAL_QUESTIONS) ? "See my results" : "Next question";
+  nb.classList.remove("hidden");
+  updateMeta();
+}
+
+function finishQuiz(){
+  $("quizBody").classList.add("hidden");
+  var pct = Math.round(state.score / TOTAL_QUESTIONS * 100);
+  var msg;
+  if (state.ability >= 65) msg = "Your ability estimate finished above the passing standard, and you handled the harder questions well. Keep practicing in CAT mode to stay sharp.";
+  else if (state.ability >= 50) msg = "Your ability estimate finished at the passing standard. Review the rationales for the questions you missed, then run the quiz again to push higher.";
+  else if (state.ability >= 35) msg = "You are approaching the standard. Focus your review on the content areas you missed, use the study plan above, and retake the quiz in a few days.";
+  else msg = "This is a starting point, not a verdict. Work through the lab values and clinical-judgment steps on this page, follow the study plan, and retake the quiz — adaptive practice is how the level rises.";
+
+  var s = $("quizSummary");
+  s.innerHTML = "";
+  var h = document.createElement("h3"); h.textContent = "Quiz complete";
+  var big = document.createElement("div"); big.className = "summary-score";
+  big.textContent = state.score + " / " + TOTAL_QUESTIONS + " correct (" + pct + "%)";
+  var p1 = document.createElement("p");
+  p1.textContent = "Final ability estimate: " + Math.round(state.ability) + " — " + abilityLabel(state.ability) +
+                   ". Final difficulty reached: " + LEVEL_NAMES[state.targetDifficulty] + ".";
+  var p2 = document.createElement("p"); p2.textContent = msg;
+  var p3 = document.createElement("p");
+  p3.textContent = "Remember: on the real NCLEX, harder questions mean you are answering correctly. Ready for the full CAT simulation and 123+ question bank? Request access to the full program below.";
+  var btn = document.createElement("button");
+  btn.type = "button"; btn.className = "btn btn-primary"; btn.textContent = "Restart quiz";
+  btn.addEventListener("click", startQuiz);
+  s.appendChild(h); s.appendChild(big); s.appendChild(p1); s.appendChild(p2); s.appendChild(p3); s.appendChild(btn);
+  s.classList.remove("hidden");
+  $("progressFill").style.width = "100%";
+  $("qProgress").textContent = "Complete — " + TOTAL_QUESTIONS + " of " + TOTAL_QUESTIONS;
+}
+
+$("submitBtn").addEventListener("click", submitAnswer);
+$("nextBtn").addEventListener("click", function(){
+  if (state.answered >= TOTAL_QUESTIONS) finishQuiz();
+  else nextQuestion();
+});
+$("restartBtn").addEventListener("click", startQuiz);
+
+startQuiz();
+</script>
+</body>
+</html>

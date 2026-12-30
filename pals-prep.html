@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PALS Prep Course — Healing Hands Healthcare Resources</title>
+<meta name="description" content="Original PALS preparation study aid by Derrick Collins, RN. Aligned to AHA PALS guidance. Not an official AHA course or certification.">
+<style>
+:root{
+  --teal:#00a99d; --teal-dark:#007f76; --green:#22c55e; --green-dark:#15803d;
+  --blue:#0284c7; --blue-dark:#075985; --sky:#e0f2fe; --mint:#dcfce7; --aqua:#ccfbf1;
+  --ink:#0f2a33; --muted:#47636d; --card:#ffffff; --line:#bfe8e2; --warn:#fff7ed; --warn-line:#fdba74;
+  --red:#dc2626; --radius:18px; --shadow:0 10px 30px rgba(2,132,199,.14);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:linear-gradient(180deg,#ecfeff 0%,#f0fdf4 45%,#eff6ff 100%);line-height:1.6}
+a{color:var(--blue-dark)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px 64px}
+/* Watermark */
+.watermark{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
+.watermark span{position:absolute;white-space:nowrap;font-weight:800;letter-spacing:.04em;color:rgba(0,127,118,.07);transform:rotate(-24deg);font-size:26px}
+.watermark span:nth-child(1){top:12%;left:-4%}
+.watermark span:nth-child(2){top:38%;left:28%}
+.watermark span:nth-child(3){top:64%;left:-2%}
+.watermark span:nth-child(4){top:86%;left:34%}
+/* Hero */
+.hero{background:linear-gradient(135deg,var(--teal) 0%,var(--green) 52%,var(--blue) 100%);color:#fff;border-radius:0 0 32px 32px;padding:56px 20px 48px;text-align:center;box-shadow:var(--shadow)}
+.hero .eyebrow{text-transform:uppercase;letter-spacing:.18em;font-weight:800;font-size:13px;opacity:.95}
+.hero h1{font-size:clamp(34px,6vw,58px);line-height:1.05;margin:12px 0 10px}
+.hero p{max-width:780px;margin:0 auto 14px;font-size:clamp(16px,2.4vw,20px)}
+.hero .byline{font-weight:700}
+.notice{max-width:860px;margin:22px auto 0;background:rgba(255,255,255,.96);color:var(--ink);border-radius:var(--radius);padding:16px 20px;text-align:left;border-left:8px solid var(--blue)}
+.notice strong{color:var(--blue-dark)}
+.pills{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:22px}
+.pill{background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.55);color:#fff;padding:7px 14px;border-radius:999px;font-weight:700;font-size:14px}
+/* Nav */
+nav.toc{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:2px solid var(--line);padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+nav.toc a{text-decoration:none;font-weight:700;font-size:14px;padding:7px 12px;border-radius:999px;background:var(--aqua);color:var(--teal-dark)}
+nav.toc a:hover{background:var(--mint);color:var(--green-dark)}
+/* Sections */
+section{margin-top:34px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:28px}
+h2{font-size:clamp(24px,3.6vw,34px);line-height:1.15;margin:0 0 8px;color:var(--teal-dark)}
+h2 .tag{display:inline-block;vertical-align:middle;font-size:12px;text-transform:uppercase;letter-spacing:.12em;background:var(--sky);color:var(--blue-dark);padding:4px 10px;border-radius:999px;margin-left:8px}
+h3{color:var(--blue-dark);margin:22px 0 6px;font-size:20px}
+h4{color:var(--green-dark);margin:16px 0 4px}
+p{margin:8px 0}
+.lead{font-size:18px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:16px}
+.mini{background:linear-gradient(180deg,#f0fdfa,#f0fdf4);border:1px solid var(--line);border-radius:14px;padding:18px}
+.mini h3,.mini h4{margin-top:0}
+ul,ol{margin:8px 0 8px 20px;padding:0}
+li{margin:5px 0}
+.flow{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;margin:16px 0}
+.step{flex:1 1 160px;background:linear-gradient(135deg,var(--teal),var(--blue));color:#fff;border-radius:14px;padding:16px;text-align:center;font-weight:800}
+.step small{display:block;font-weight:600;opacity:.95;margin-top:4px}
+.arrow{align-self:center;font-size:24px;color:var(--teal-dark);font-weight:900}
+.callout{border-radius:14px;padding:16px 18px;margin:16px 0;border:1px solid var(--line);background:var(--aqua)}
+.callout.blue{background:var(--sky)}
+.callout.green{background:var(--mint)}
+.callout.warn{background:var(--warn);border-color:var(--warn-line)}
+table{width:100%;border-collapse:collapse;margin:16px 0;font-size:15px;overflow:hidden;border-radius:12px}
+th{background:linear-gradient(90deg,var(--teal),var(--blue));color:#fff;text-align:left;padding:11px 12px}
+td{padding:10px 12px;border-bottom:1px solid var(--line);background:#fff}
+tr:nth-child(even) td{background:#f0fdfa}
+.table-scroll{overflow-x:auto}
+.kbd{font-weight:800;color:var(--teal-dark)}
+/* Calculator */
+.calc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin-top:16px}
+label{font-weight:800;display:block;margin-bottom:6px}
+input[type=number]{width:100%;padding:14px;font-size:20px;border:2px solid var(--teal);border-radius:12px;color:var(--ink)}
+.btn{display:inline-block;border:0;cursor:pointer;text-decoration:none;font-weight:800;font-size:16px;padding:13px 22px;border-radius:999px;color:#fff;background:linear-gradient(90deg,var(--teal),var(--green) 55%,var(--blue));box-shadow:var(--shadow);transition:transform .12s ease,filter .12s ease}
+.btn:hover{filter:brightness(1.06);transform:translateY(-1px)}
+.btn.secondary{background:#fff;color:var(--teal-dark);border:2px solid var(--teal);box-shadow:none}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.results{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:18px}
+.result{border:2px solid var(--line);border-radius:14px;padding:16px;background:linear-gradient(180deg,#fff,#f0fdfa)}
+.result .name{font-weight:900;color:var(--blue-dark)}
+.result .dose{font-size:26px;font-weight:900;color:var(--teal-dark);line-height:1.2;margin:4px 0}
+.result .detail{color:var(--muted);font-size:14px}
+.cap{color:var(--red);font-weight:800}
+/* Quiz */
+.quiz-head{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:8px}
+.badge{display:inline-block;padding:5px 12px;border-radius:999px;font-weight:800;font-size:13px;background:var(--sky);color:var(--blue-dark)}
+.badge.diff-1{background:var(--mint);color:var(--green-dark)}
+.badge.diff-2{background:#fef9c3;color:#854d0e}
+.badge.diff-3{background:#fee2e2;color:#991b1b}
+.progress{height:12px;background:var(--sky);border-radius:999px;overflow:hidden;margin:12px 0 18px}
+.progress>div{height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--green),var(--blue));transition:width .3s ease}
+.question{font-size:20px;font-weight:800;margin:6px 0 14px}
+.choices{display:grid;gap:10px}
+.choice{text-align:left;width:100%;padding:14px 16px;border:2px solid var(--line);border-radius:12px;background:#fff;font-size:16px;cursor:pointer;color:var(--ink)}
+.choice:hover{border-color:var(--teal)}
+.choice.correct{border-color:var(--green);background:var(--mint);font-weight:800}
+.choice.wrong{border-color:var(--red);background:#fef2f2}
+.choice:disabled{cursor:default;opacity:1}
+.rationale{margin-top:16px;border-radius:12px;padding:16px;display:none}
+.rationale.show{display:block}
+.rationale.good{background:var(--mint);border:1px solid var(--green)}
+.rationale.bad{background:#fef2f2;border:1px solid #fca5a5}
+.quiz-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}
+/* Megacode */
+details{border:1px solid var(--line);border-radius:14px;padding:6px 18px 14px;margin:14px 0;background:#f0fdfa}
+summary{cursor:pointer;font-weight:900;font-size:18px;color:var(--teal-dark);padding:12px 0}
+.timeline{counter-reset:mc;list-style:none;margin-left:0}
+.timeline li{counter-increment:mc;position:relative;padding:10px 0 10px 52px;border-bottom:1px dashed var(--line)}
+.timeline li:last-child{border-bottom:0}
+.timeline li::before{content:counter(mc);position:absolute;left:0;top:8px;width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--teal),var(--blue));color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center}
+/* Locked */
+.locked{background:linear-gradient(135deg,#0f2a33,#075985 55%,#007f76);color:#fff;border-radius:24px;padding:36px 28px;text-align:center;box-shadow:var(--shadow)}
+.locked h2{color:#fff}
+.locked .lock{font-size:52px;line-height:1}
+.locked ul{text-align:left;max-width:640px;margin:14px auto}
+.locked .btn{background:linear-gradient(90deg,var(--green),var(--teal));margin-top:14px}
+footer{margin-top:40px;text-align:center;color:var(--muted);font-size:14px;padding:24px 16px;border-top:2px solid var(--line)}
+.small{font-size:14px;color:var(--muted)}
+@media (max-width:640px){.card{padding:20px}.arrow{transform:rotate(90deg)}}
+@media print{nav.toc,.quiz-actions,.btn{display:none}.watermark span{color:rgba(0,127,118,.12)}}
+</style>
+</head>
+<body>
+<div class="watermark" aria-hidden="true">
+  <span>© 2026 Derrick Collins / Healing Hands Healthcare</span>
+  <span>© 2026 Derrick Collins / Healing Hands Healthcare</span>
+  <span>© 2026 Derrick Collins / Healing Hands Healthcare</span>
+  <span>© 2026 Derrick Collins / Healing Hands Healthcare</span>
+</div>
+
+<header class="hero">
+  <div class="eyebrow">Healing Hands Healthcare Resources</div>
+  <h1>PALS Prep Course</h1>
+  <p>Pediatric Advanced Life Support preparation — systematic assessment, respiratory and shock emergencies, rhythm recognition, weight-based dosing, megacode practice, and an adaptive quiz.</p>
+  <p class="byline">Original study material by Derrick Collins, RN</p>
+  <div class="pills">
+    <span class="pill">Systematic Approach</span><span class="pill">Dose Calculator</span>
+    <span class="pill">Adaptive Quiz</span><span class="pill">Megacode Walkthroughs</span><span class="pill">Free Preview</span>
+  </div>
+  <div class="notice">
+    <strong>Please read:</strong> This page is an original <strong>study aid aligned to American Heart Association (AHA) PALS guidance</strong>. It is <strong>not</strong> an official AHA course, does not replace an AHA PALS Provider course, and does not award AHA certification or a provider card. Always follow current AHA guidelines, your facility protocols, and the direction of the treating provider. Verify every dose before giving it.
+  </div>
+</header>
+
+<nav class="toc" aria-label="Course sections">
+  <a href="#approach">Systematic Approach</a><a href="#respiratory">Respiratory</a><a href="#shock">Shock</a>
+  <a href="#rhythms">Arrhythmias</a><a href="#arrest">Cardiac Arrest</a><a href="#postarrest">Post-Arrest</a>
+  <a href="#hts">H’s &amp; T’s</a><a href="#vitals">Vitals by Age</a><a href="#calculator">Dose Calculator</a>
+  <a href="#quiz">Adaptive Quiz</a><a href="#megacode">Megacode</a><a href="#plan">Study Plan</a><a href="#locked">Full Course 🔒</a>
+</nav>
+
+<main class="wrap">
+
+<!-- 1. SYSTEMATIC APPROACH -->
+<section id="approach" class="card">
+  <h2>1. The Systematic Approach <span class="tag">Start Here</span></h2>
+  <p class="lead">PALS is a loop, not a straight line. You evaluate, you name the problem, you act — then you evaluate again to see if it worked.</p>
+  <div class="flow">
+    <div class="step">EVALUATE<small>Look, listen, measure</small></div><div class="arrow">→</div>
+    <div class="step">IDENTIFY<small>Name the problem</small></div><div class="arrow">→</div>
+    <div class="step">INTERVENE<small>Treat, then re-evaluate</small></div>
+  </div>
+  <div class="grid">
+    <div class="mini"><h3>Initial Impression — the PAT</h3>
+      <p>The <span class="kbd">Pediatric Assessment Triangle</span> takes seconds, from the doorway, before you touch the child:</p>
+      <ul>
+        <li><strong>Appearance</strong> — tone, interactiveness, consolability, look/gaze, speech/cry. An abnormal appearance often means the brain is not getting enough oxygen or perfusion.</li>
+        <li><strong>Work of Breathing</strong> — position, retractions, nasal flaring, abnormal sounds (stridor, grunting, wheeze), apnea.</li>
+        <li><strong>Circulation to Skin</strong> — pallor, mottling, cyanosis, flushing.</li>
+      </ul>
+      <p>One abnormal side = unstable until proven otherwise. Two or more = act now while you keep assessing.</p>
+    </div>
+    <div class="mini"><h3>Primary Assessment — ABCDE</h3>
+      <ul>
+        <li><strong>A — Airway:</strong> patent? maintainable? obstruction, secretions, positioning.</li>
+        <li><strong>B — Breathing:</strong> rate, effort, air entry, chest rise, SpO<sub>2</sub>, capnography.</li>
+        <li><strong>C — Circulation:</strong> heart rate, pulses, capillary refill, skin color/temperature, blood pressure.</li>
+        <li><strong>D — Disability:</strong> AVPU or GCS, pupils, blood glucose.</li>
+        <li><strong>E — Exposure:</strong> temperature, rash, bleeding, injury — then keep the child warm.</li>
+      </ul>
+    </div>
+    <div class="mini"><h3>Then: Secondary + Diagnostics</h3>
+      <ul>
+        <li><strong>SAMPLE</strong> history: Signs/symptoms, Allergies, Medications, Past history, Last meal, Events.</li>
+        <li>Focused exam, continuous ECG / SpO<sub>2</sub> / BP monitoring.</li>
+        <li>Diagnostics as indicated: glucose, blood gas, lactate, electrolytes, chest X-ray, 12-lead ECG.</li>
+      </ul>
+      <p><strong>Rule:</strong> treat a life-threat the moment you find it. Do not finish the alphabet first.</p>
+    </div>
+  </div>
+  <div class="callout"><strong>Identify the category:</strong> respiratory distress vs. respiratory failure; compensated vs. hypotensive shock; bradycardia, tachycardia, or arrest rhythm. The category picks the algorithm — and reassessment tells you if you picked right.</div>
+</section>
+
+<!-- 2. RESPIRATORY -->
+<section id="respiratory" class="card">
+  <h2>2. Respiratory Emergencies</h2>
+  <p class="lead">Most pediatric arrests begin as breathing problems. Fix oxygenation and ventilation early and many children never reach arrest.</p>
+  <div class="grid">
+    <div class="mini"><h3>Distress vs. Failure</h3>
+      <ul>
+        <li><strong>Respiratory distress:</strong> increased work of breathing, tachypnea, retractions, nasal flaring, abnormal sounds — but oxygenation/ventilation still maintained.</li>
+        <li><strong>Respiratory failure:</strong> inadequate oxygenation or ventilation — poor air entry, bradypnea or apnea, altered mental status, cyanosis despite oxygen, falling heart rate.</li>
+      </ul>
+      <p>Bradycardia in a hypoxic child is a breathing emergency first: oxygenate and ventilate.</p>
+    </div>
+    <div class="mini"><h3>Upper Airway Obstruction</h3>
+      <ul>
+        <li>Clues: stridor, barky cough, drooling, tripod position.</li>
+        <li>Keep the child calm and upright with the caregiver; avoid agitating procedures.</li>
+        <li>Examples: croup (nebulized epinephrine, steroids per protocol), foreign body, anaphylaxis (IM epinephrine — do not delay).</li>
+      </ul>
+    </div>
+    <div class="mini"><h3>Lower Airway &amp; Lung Tissue</h3>
+      <ul>
+        <li>Clues: wheezing, prolonged expiration, crackles, grunting.</li>
+        <li>Examples: bronchiolitis, asthma (bronchodilators, steroids, magnesium per protocol), pneumonia.</li>
+        <li>Watch for fatigue: a “quieting” wheeze with poor air entry can mean failure, not improvement.</li>
+      </ul>
+    </div>
+    <div class="mini"><h3>Disordered Control of Breathing</h3>
+      <ul>
+        <li>Clues: slow, irregular, or absent effort with a clear airway.</li>
+        <li>Examples: head injury, seizures, poisoning/opioid effect, increased intracranial pressure.</li>
+        <li>Support ventilation with bag-mask; treat the cause (e.g., glucose check, naloxone per protocol).</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Bag-Mask Ventilation Essentials</h3>
+  <ul>
+    <li>Position the airway (sniffing position; shoulder roll for infants), suction secretions, use an oral/nasal airway if needed and trained.</li>
+    <li>Two-person technique seals better: one holds the mask with an E-C clamp, one squeezes.</li>
+    <li>Squeeze only enough to see chest rise — over-ventilation hurts. With a pulse and inadequate breathing: about <strong>1 breath every 2–3 seconds</strong> (20–30/min). During CPR with an advanced airway: about <strong>1 breath every 2–3 seconds</strong> without pausing compressions.</li>
+    <li>Confirm with chest rise, SpO<sub>2</sub>, and waveform capnography when available.</li>
+  </ul>
+  <div class="callout warn"><strong>Watch out:</strong> SpO<sub>2</sub> can look acceptable while ventilation fails and CO<sub>2</sub> climbs. Effort, air entry, mental status, and capnography complete the picture.</div>
+</section>
+
+<!-- 3. SHOCK -->
+<section id="shock" class="card">
+  <h2>3. Shock — Recognize It Before the Pressure Falls</h2>
+  <p class="lead">Shock is inadequate oxygen delivery to tissues. Children compensate with tachycardia and vasoconstriction, so blood pressure can stay normal until late. Hypotension is a late, ominous sign.</p>
+  <div class="table-scroll"><table>
+    <tr><th>Type</th><th>What Goes Wrong</th><th>Typical Clues</th><th>First Moves*</th></tr>
+    <tr><td><strong>Hypovolemic</strong></td><td>Fluid/blood loss (vomiting, diarrhea, hemorrhage, burns)</td><td>Tachycardia, dry mucous membranes, poor skin turgor, delayed cap refill, cool extremities</td><td>Isotonic fluid bolus 10–20 mL/kg, reassess; blood for hemorrhage</td></tr>
+    <tr><td><strong>Distributive</strong></td><td>Vasodilation / maldistribution (sepsis, anaphylaxis, neurogenic)</td><td>Warm or cool shock in sepsis; urticaria, angioedema, wheeze in anaphylaxis</td><td>Fluids + early vasoactive support; IM epinephrine immediately for anaphylaxis</td></tr>
+    <tr><td><strong>Cardiogenic</strong></td><td>Pump failure (myocarditis, congenital heart disease, arrhythmia)</td><td>Gallop, hepatomegaly, crackles, poor perfusion; fluids can worsen it</td><td>Small, cautious boluses (5–10 mL/kg) with reassessment; inotrope/vasoactive support, expert help</td></tr>
+    <tr><td><strong>Obstructive</strong></td><td>Blocked flow (tamponade, tension pneumothorax, ductal-dependent lesion, PE)</td><td>Distended neck veins, muffled heart sounds, unequal breath sounds, severe distress</td><td>Relieve the obstruction (decompression, pericardiocentesis, prostaglandin per specialist direction)</td></tr>
+  </table></div>
+  <p class="small">*First moves are study summaries — follow current AHA guidance, local protocol, and provider orders.</p>
+  <div class="grid">
+    <div class="mini"><h3>Compensated vs. Hypotensive</h3>
+      <ul>
+        <li><strong>Compensated:</strong> tachycardia, delayed cap refill, cool/mottled skin, weak peripheral pulses — BP still normal.</li>
+        <li><strong>Hypotensive:</strong> BP below the age threshold (see vitals table), altered mental status, weak central pulses. Act fast — arrest can follow.</li>
+      </ul>
+    </div>
+    <div class="mini"><h3>Fluid Resuscitation Loop</h3>
+      <ol>
+        <li>Give isotonic crystalloid <strong>10–20 mL/kg</strong> IV/IO (smaller, slower if cardiogenic).</li>
+        <li>Reassess: heart rate, pulses, cap refill, mental status, lung sounds, liver edge.</li>
+        <li>Repeat as needed; add vasoactive/inotropic support early if shock persists.</li>
+        <li>Check glucose; treat hypoglycemia. Consider antibiotics early in septic shock per protocol.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- 4. ARRHYTHMIAS -->
+<section id="rhythms" class="card">
+  <h2>4. Arrhythmias — Bradycardia &amp; Tachycardia</h2>
+  <p class="lead">First question for every rhythm: is there a pulse, and is perfusion adequate? Treat the child, not just the monitor.</p>
+
+  <h3>Bradycardia (with a pulse)</h3>
+  <ul>
+    <li>Usually hypoxia in children. <strong>Oxygenate and ventilate first</strong>, attach monitor/defibrillator, get IV/IO access.</li>
+    <li>If heart rate <strong>&lt; 60/min with poor perfusion</strong> despite oxygenation/ventilation → start <strong>chest compressions</strong>.</li>
+    <li><strong>Epinephrine IV/IO 0.01 mg/kg</strong> (0.1 mL/kg of 0.1 mg/mL), repeat every 3–5 minutes.</li>
+    <li>Consider <strong>atropine 0.02 mg/kg IV/IO</strong> (minimum 0.1 mg, maximum 0.5 mg) for increased vagal tone or primary AV block; consider pacing / expert help.</li>
+    <li>Search for causes: hypoxia, hypothermia, toxins, heart block, increased intracranial pressure.</li>
+  </ul>
+
+  <h3>Tachycardia — Narrow Complex</h3>
+  <ul>
+    <li>Decide: <strong>sinus tachycardia</strong> (gradual onset, variable rate, P waves present, usually &lt;220/min in infants and &lt;180/min in children, identifiable cause like fever/pain/shock) vs. <strong>SVT</strong> (abrupt onset, fixed rate, P waves absent/abnormal, usually ≥220/min infants, ≥180/min children).</li>
+    <li>Sinus tach: treat the cause (fluids, fever, pain, oxygen).</li>
+    <li>SVT with adequate perfusion: vagal maneuvers, then <strong>adenosine 0.1 mg/kg rapid IV/IO</strong> (max 6 mg); second dose <strong>0.2 mg/kg</strong> (max 12 mg). Give fast, followed by a rapid flush and arm elevation.</li>
+    <li>SVT with poor perfusion / hypotension: <strong>synchronized cardioversion 0.5–1 J/kg</strong>, then 2 J/kg if needed; sedate if possible without delaying.</li>
+  </ul>
+
+  <h3>Tachycardia — Wide Complex</h3>
+  <ul>
+    <li>Assume <strong>ventricular tachycardia</strong> until proven otherwise.</li>
+    <li>Poor perfusion / hypotension → <strong>synchronized cardioversion 0.5–1 J/kg</strong>, then 2 J/kg.</li>
+    <li>Adequate perfusion → expert consultation; options per guidance include <strong>amiodarone 5 mg/kg IV/IO over 20–60 minutes</strong> or procainamide — not both together, and avoid verapamil in infants.</li>
+    <li>If pulseless at any point → move to the cardiac arrest algorithm and defibrillate.</li>
+  </ul>
+  <div class="callout blue"><strong>Memory hook:</strong> narrow + stable = vagal/adenosine; narrow or wide + unstable = synchronized cardioversion; wide + stable = expert help and a slow antiarrhythmic infusion; no pulse = CPR + defibrillation pathway.</div>
+</section>
+
+<!-- 5. CARDIAC ARREST -->
+<section id="arrest" class="card">
+  <h2>5. Cardiac Arrest Algorithm Basics</h2>
+  <p class="lead">High-quality CPR is the treatment everything else supports. Minimize interruptions; switch compressors about every 2 minutes.</p>
+  <div class="flow">
+    <div class="step">RECOGNIZE<small>Unresponsive, no normal breathing, no pulse ≤10 sec</small></div><div class="arrow">→</div>
+    <div class="step">CPR + MONITOR<small>Compressions, oxygen, attach defibrillator</small></div><div class="arrow">→</div>
+    <div class="step">RHYTHM CHECK<small>Shockable or not?</small></div>
+  </div>
+  <div class="grid">
+    <div class="mini"><h3>High-Quality CPR</h3>
+      <ul>
+        <li>Rate <strong>100–120/min</strong>; depth about <strong>1/3 of chest depth</strong> (≈4 cm infants, ≈5 cm children).</li>
+        <li>Full recoil, minimal pauses (&lt;10 seconds), avoid over-ventilation.</li>
+        <li>Ratio without advanced airway: <strong>15:2</strong> (two rescuers) / 30:2 (single rescuer). With advanced airway: continuous compressions, breath every 2–3 seconds.</li>
+        <li>IV/IO access early; IO is acceptable and fast.</li>
+      </ul>
+    </div>
+    <div class="mini"><h3>Shockable: VF / Pulseless VT</h3>
+      <ol>
+        <li><strong>Defibrillate 2 J/kg</strong> → resume CPR immediately for 2 minutes.</li>
+        <li>Next shock <strong>4 J/kg</strong> → CPR; give <strong>epinephrine 0.01 mg/kg IV/IO</strong>, repeat every 3–5 min.</li>
+        <li>Subsequent shocks ≥4 J/kg (max 10 J/kg or adult dose).</li>
+        <li>Consider <strong>amiodarone 5 mg/kg IV/IO</strong> (max 300 mg) or lidocaine per guidance for refractory VF/pVT.</li>
+        <li>Treat reversible causes (H’s &amp; T’s) throughout.</li>
+      </ol>
+    </div>
+    <div class="mini"><h3>Non-Shockable: Asystole / PEA</h3>
+      <ol>
+        <li>CPR + <strong>epinephrine 0.01 mg/kg IV/IO as soon as possible</strong>, repeat every 3–5 min.</li>
+        <li>No shock — rhythm check every 2 minutes.</li>
+        <li>Hunt the cause aggressively: hypoxia and hypovolemia lead the list in children.</li>
+        <li>Advanced airway and capnography help confirm CPR quality and detect ROSC (sudden EtCO<sub>2</sub> rise).</li>
+      </ol>
+    </div>
+  </div>
+  <div class="callout warn"><strong>Epinephrine concentration check:</strong> IV/IO dose is <strong>0.01 mg/kg = 0.1 mL/kg of 0.1 mg/mL</strong> (the 1 mg/10 mL concentration). Say the concentration out loud and verify with a second clinician before pushing.</div>
+</section>
+
+<!-- 6. POST-ARREST -->
+<section id="postarrest" class="card">
+  <h2>6. Post–Cardiac Arrest Care</h2>
+  <p class="lead">ROSC is the start of the next resuscitation. Protect the brain, heart, and lungs while you find and treat the cause.</p>
+  <div class="grid">
+    <div class="mini"><h3>Oxygenation &amp; Ventilation</h3>
+      <ul>
+        <li>Titrate oxygen to avoid both hypoxemia and prolonged hyperoxemia (commonly SpO<sub>2</sub> 94–99% once reliably measured).</li>
+        <li>Target normocapnia; confirm airway placement with waveform capnography; secure the tube; chest X-ray.</li>
+      </ul>
+    </div>
+    <div class="mini"><h3>Hemodynamics</h3>
+      <ul>
+        <li>Continuous ECG and frequent/continuous BP; treat hypotension promptly with fluids and vasoactive/inotropic infusions.</li>
+        <li>12-lead ECG; labs including glucose, electrolytes, blood gas, lactate.</li>
+        <li>Avoid and treat fever; targeted temperature management per current guidance and specialist direction.</li>
+      </ul>
+    </div>
+    <div class="mini"><h3>Neuroprotection &amp; Monitoring</h3>
+      <ul>
+        <li>Treat seizures; monitor glucose and correct hypoglycemia.</li>
+        <li>Reassess ABCDE continuously; watch for rearrest.</li>
+        <li>Transfer to a pediatric critical-care setting; communicate a clear handover (events, rhythms, shocks, drugs, ROSC time).</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 7. H's and T's -->
+<section id="hts" class="card">
+  <h2>7. Reversible Causes — The H’s and T’s</h2>
+  <div class="grid">
+    <div class="mini"><h3>The H’s</h3>
+      <ul>
+        <li><strong>Hypovolemia</strong> — fluids / blood</li>
+        <li><strong>Hypoxia</strong> — oxygenate, ventilate, confirm airway</li>
+        <li><strong>Hydrogen ion (acidosis)</strong> — ventilation, perfusion, treat cause</li>
+        <li><strong>Hypoglycemia</strong> — check glucose, give dextrose per protocol</li>
+        <li><strong>Hypo-/Hyperkalemia</strong> — check electrolytes, treat per protocol</li>
+        <li><strong>Hypothermia</strong> — warm the child</li>
+      </ul>
+    </div>
+    <div class="mini"><h3>The T’s</h3>
+      <ul>
+        <li><strong>Tension pneumothorax</strong> — decompress</li>
+        <li><strong>Tamponade (cardiac)</strong> — pericardiocentesis</li>
+        <li><strong>Toxins</strong> — antidotes, poison center, expert help</li>
+        <li><strong>Thrombosis — pulmonary</strong> (PE)</li>
+        <li><strong>Thrombosis — coronary</strong> (rare in children, consider in context)</li>
+      </ul>
+    </div>
+  </div>
+  <p class="small">Run this list out loud during every arrest and every unexplained deterioration. Assign one team member to own it.</p>
+</section>
+
+<!-- 8. VITALS -->
+<section id="vitals" class="card">
+  <h2>8. Vitals by Age — Reference Table</h2>
+  <p class="lead">Approximate awake ranges for study reference. A child’s trend and perfusion matter more than any single number.</p>
+  <div class="table-scroll"><table>
+    <tr><th>Age</th><th>Heart Rate (awake, /min)</th><th>Respiratory Rate (/min)</th><th>Hypotension Threshold — Systolic BP</th><th>Typical Weight*</th></tr>
+    <tr><td>Newborn (0–1 mo)</td><td>100–180</td><td>30–60</td><td>&lt; 60 mmHg</td><td>~3–4 kg</td></tr>
+    <tr><td>Infant (1–12 mo)</td><td>100–160</td><td>30–50</td><td>&lt; 70 mmHg</td><td>~5–10 kg</td></tr>
+    <tr><td>Toddler (1–2 yr)</td><td>90–150</td><td>24–40</td><td>&lt; 70 + (2 × age in years)</td><td>~10–13 kg</td></tr>
+    <tr><td>Preschool (3–5 yr)</td><td>80–140</td><td>22–34</td><td>&lt; 70 + (2 × age in years)</td><td>~14–19 kg</td></tr>
+    <tr><td>School age (6–12 yr)</td><td>70–120</td><td>18–30</td><td>&lt; 70 + (2 × age in years)</td><td>~20–40 kg</td></tr>
+    <tr><td>Adolescent (≥13 yr)</td><td>60–100</td><td>12–20</td><td>&lt; 90 mmHg</td><td>~45–70 kg</td></tr>
+  </table></div>
+  <p class="small">*Weights are rough orientation only — always use the child’s actual measured weight (or a length-based tape) for dosing. Hypotension formula for ages 1–10 years: systolic BP &lt; 70 + (2 × age in years) mmHg.</p>
+  <div class="callout green"><strong>Quick checks:</strong> capillary refill &gt;2 seconds, weak peripheral pulses, cool/mottled skin, and altered mental status signal poor perfusion even when BP reads “normal.”</div>
+</section>
+
+<!-- 9. CALCULATOR -->
+<section id="calculator" class="card">
+  <h2>9. Weight-Based Dose Calculator <span class="tag">Interactive</span></h2>
+  <p class="lead">Enter the child’s weight in kilograms. Doses update instantly and are capped at standard maximums.</p>
+  <div class="calc-grid">
+    <div>
+      <label for="weightKg">Weight (kg)</label>
+      <input type="number" id="weightKg" min="1" max="150" step="0.1" value="20" inputmode="decimal" aria-describedby="calcNote">
+      <p class="small" id="calcNote">Use actual measured weight when available. If weight is estimated (e.g., length-based tape), say so out loud to the team.</p>
+      <p><button class="btn secondary" type="button" id="presetBtn">Try a 10 kg example</button></p>
+    </div>
+    <div class="callout warn" style="margin:0">
+      <strong>Verify before you give.</strong> This calculator is a study aid. Independently verify every dose, concentration, route, and maximum against current AHA guidance, your facility formulary, and provider orders. Capped doses are flagged below.
+    </div>
+  </div>
+  <div class="results" id="calcResults" aria-live="polite"></div>
+  <p class="small">Formulas used: epinephrine IV/IO 0.01 mg/kg = 0.1 mL/kg of 0.1 mg/mL (max 1 mg / 10 mL) · adenosine 0.1 mg/kg (max 6 mg), then 0.2 mg/kg (max 12 mg) · amiodarone 5 mg/kg (max 300 mg) · defibrillation 2 J/kg, then 4 J/kg (max 10 J/kg or adult dose; display capped at 200 J) · fluid bolus 10–20 mL/kg isotonic crystalloid.</p>
+</section>
+
+<!-- 10. QUIZ -->
+<section id="quiz" class="card">
+  <h2>10. Adaptive Practice Quiz <span class="tag">Interactive</span></h2>
+  <p class="lead">12 questions. Answer correctly and the next question gets harder; miss one and it eases back — just like a good preceptor. Every answer includes a rationale.</p>
+  <div class="quiz-head">
+    <span class="badge" id="quizProgressLabel">Question 1 of 12</span>
+    <span class="badge diff-1" id="quizDifficulty">Difficulty: Foundation</span>
+    <span class="badge" id="quizScore">Score: 0 / 0</span>
+  </div>
+  <div class="progress"><div id="quizBar"></div></div>
+  <div id="quizBody"></div>
+  <div class="quiz-actions">
+    <button class="btn" type="button" id="quizNext" disabled>Next question →</button>
+    <button class="btn secondary" type="button" id="quizRestart">↻ Restart quiz</button>
+  </div>
+</section>
+
+<!-- 11. MEGACODE -->
+<section id="megacode" class="card">
+  <h2>11. Megacode Scenario Walkthroughs</h2>
+  <p class="lead">Talk through each step out loud, in role, as if you are leading the team. Expand a scenario to walk it step by step.</p>
+
+  <details open>
+    <summary>Scenario A — 8-month-old, poor feeding, now limp and bradycardic</summary>
+    <p><strong>Setup:</strong> 8 kg infant, 2 days of vomiting/diarrhea. On arrival: lethargic, mottled, capillary refill 4 seconds, HR 68/min, RR 12/min and shallow, SpO<sub>2</sub> 88% on room air, weak pulses. BP 62/40.</p>
+    <ol class="timeline">
+      <li><strong>Initial impression (PAT):</strong> abnormal appearance, abnormal work of breathing (too slow/shallow), abnormal circulation to skin (mottled). Unstable — call for help, monitor/defibrillator, oxygen.</li>
+      <li><strong>Airway/Breathing:</strong> position airway, suction if needed, start bag-mask ventilation with 100% oxygen — 1 breath every 2–3 seconds, only enough for chest rise.</li>
+      <li><strong>Circulation:</strong> HR is 68 and perfusion is poor. Ventilation is the first treatment for hypoxic bradycardia — reassess after effective ventilation.</li>
+      <li><strong>Reassess:</strong> SpO<sub>2</sub> rises to 96%, but HR falls to 54/min with weak pulses. HR &lt;60 with poor perfusion despite oxygenation/ventilation → <strong>start chest compressions</strong> (15:2, two rescuers).</li>
+      <li><strong>Access + drug:</strong> IO access placed. <strong>Epinephrine 0.01 mg/kg = 0.08 mg = 0.8 mL of 0.1 mg/mL IV/IO</strong>. Continue CPR; repeat epinephrine every 3–5 minutes if needed.</li>
+      <li><strong>Identify the cause:</strong> hypovolemic shock from GI losses, with hypoxia. Give <strong>isotonic fluid bolus 10–20 mL/kg = 80–160 mL</strong> rapidly; check glucose and treat if low.</li>
+      <li><strong>Reassess:</strong> HR 128/min, stronger pulses, cap refill 2 seconds, infant cries and moves. Compressions stopped; continue oxygen, monitoring, repeat bolus assessment (lungs, liver edge), labs, and PICU transfer.</li>
+      <li><strong>Debrief points:</strong> ventilation before drugs for bradycardia; compressions at HR &lt;60 with poor perfusion; weight-based math said out loud; treat the cause (volume) while supporting ABCs.</li>
+    </ol>
+  </details>
+
+  <details>
+    <summary>Scenario B — 6-year-old collapses; monitor shows a wide-complex rhythm, no pulse</summary>
+    <p><strong>Setup:</strong> 22 kg child, sudden collapse at school. Unresponsive, apneic, no palpable pulse. Monitor shows a rapid wide-complex rhythm consistent with pulseless VT.</p>
+    <ol class="timeline">
+      <li><strong>Recognize &amp; start:</strong> shout for help/AED-defibrillator, begin high-quality CPR (100–120/min, ~5 cm depth, full recoil), apply pads, give oxygen by bag-mask.</li>
+      <li><strong>Rhythm identified — shockable:</strong> pulseless VT. Clear the patient and <strong>defibrillate 2 J/kg ≈ 44 J</strong> (round to the device’s available setting per protocol).</li>
+      <li><strong>Resume CPR immediately</strong> for 2 minutes — do not pause to check a pulse. Establish IV/IO access during compressions.</li>
+      <li><strong>Rhythm check:</strong> still pulseless VT. <strong>Defibrillate 4 J/kg ≈ 88 J</strong>, resume CPR, give <strong>epinephrine 0.01 mg/kg = 0.22 mg = 2.2 mL of 0.1 mg/mL IV/IO</strong>.</li>
+      <li><strong>Next cycle:</strong> persistent VF/pVT → shock ≥4 J/kg, CPR, and <strong>amiodarone 5 mg/kg = 110 mg IV/IO</strong> (max 300 mg). Run the H’s and T’s out loud; consider toxins, electrolyte problems, and congenital causes.</li>
+      <li><strong>ROSC:</strong> organized rhythm, palpable pulse, BP 96/58, SpO<sub>2</sub> 98% on oxygen. Stop compressions; support airway/breathing, titrate oxygen (avoid prolonged hyperoxemia), 12-lead ECG, glucose/labs, treat hypotension if it develops, avoid fever.</li>
+      <li><strong>Handover:</strong> report collapse time, rhythms, shock energies, drugs/doses, ROSC time, and current ABCDE to the receiving critical-care team. Arrange cardiology evaluation for the underlying cause.</li>
+      <li><strong>Debrief points:</strong> shock early for VF/pVT; CPR quality and minimal pauses; epinephrine timing; amiodarone for refractory shockable rhythms; post-arrest care starts the second ROSC is recognized.</li>
+    </ol>
+  </details>
+  <div class="callout blue"><strong>Practice tip:</strong> re-run each scenario with a different weight and recalculate every dose and shock energy out loud using the calculator above. Speed comes from repetition.</div>
+</section>
+
+<!-- 12. STUDY PLAN -->
+<section id="plan" class="card">
+  <h2>12. Two-Week Study Plan</h2>
+  <div class="table-scroll"><table>
+    <tr><th>Days</th><th>Focus</th><th>Do This</th></tr>
+    <tr><td>1–2</td><td>Systematic approach</td><td>PAT + ABCDE from memory; vitals-by-age table until hypotension thresholds are automatic.</td></tr>
+    <tr><td>3–4</td><td>Respiratory emergencies</td><td>Distress vs. failure; bag-mask steps; upper vs. lower airway clues. Take the quiz once.</td></tr>
+    <tr><td>5–6</td><td>Shock</td><td>Four shock types, compensated vs. hypotensive, fluid loop. Practice bolus math at 5, 10, 20, 40 kg.</td></tr>
+    <tr><td>7–8</td><td>Arrhythmias</td><td>Bradycardia pathway; sinus tach vs. SVT; narrow vs. wide; adenosine and cardioversion doses.</td></tr>
+    <tr><td>9–10</td><td>Cardiac arrest</td><td>CPR quality numbers, shockable vs. non-shockable pathways, epinephrine timing, H’s &amp; T’s out loud.</td></tr>
+    <tr><td>11–12</td><td>Megacode practice</td><td>Walk both scenarios in role, timed, with a partner calling out rhythm changes. Retake the quiz; aim to reach and hold the hardest level.</td></tr>
+    <tr><td>13–14</td><td>Post-arrest + review</td><td>Post-ROSC priorities; review every missed quiz rationale; one final full quiz and dose-calculation drill.</td></tr>
+  </table></div>
+  <ul>
+    <li><strong>Daily 10-minute drill:</strong> pick a random weight; state epinephrine (mg and mL), adenosine doses, amiodarone, both shock energies, and fluid bolus range without looking.</li>
+    <li><strong>Teach it back:</strong> explaining an algorithm out loud exposes gaps faster than re-reading.</li>
+    <li><strong>Course day:</strong> bring your questions, arrive rested, and volunteer early for megacode roles — leading once teaches more than watching three times.</li>
+  </ul>
+</section>
+
+<!-- 13. LOCKED -->
+<section id="locked">
+  <div class="locked">
+    <div class="lock" aria-hidden="true">🔒</div>
+    <h2>Full PALS Prep Course — Locked</h2>
+    <p><strong>This page is the free preview.</strong> The complete Healing Hands Healthcare PALS Prep Course is locked and available only with approval.</p>
+    <ul>
+      <li>Full lesson modules for every PALS topic area</li>
+      <li>Expanded megacode scenario library with team-role scripts</li>
+      <li>Large adaptive question bank with detailed rationales</li>
+      <li>Printable dose cards, vitals charts, and study checklists</li>
+      <li>Guided two-week and crash-course study tracks</li>
+    </ul>
+    <p>Access is granted <strong>only after Derrick Collins approves your request</strong>. No payment or account is created by requesting access.</p>
+    <a class="btn" href="mailto:healinghandstogether@gmail.com?subject=Request%20access%20PALS%20Prep%20Course">✉️ Request Access — PALS Prep Course</a>
+    <p class="small" style="color:#dbeafe;margin-top:14px">Email: healinghandstogether@gmail.com · Subject: “Request access PALS Prep Course”</p>
+  </div>
+</section>
+
+<footer>
+  <p><strong>© 2026 Derrick Collins / Healing Hands Healthcare.</strong> Original material. All rights reserved.</p>
+  <p>Healing Hands Healthcare Resources · PALS Prep Course (free preview). This study aid is aligned to AHA PALS guidance and is not an official AHA course or certification. AHA and PALS are trademarks of the American Heart Association; no affiliation or endorsement is implied. Always verify doses and follow current guidelines and local protocol.</p>
+</footer>
+</main>
+
+<script>
+"use strict";
+/* ---------- Weight-based dose calculator ---------- */
+(function () {
+  var input = document.getElementById("weightKg");
+  var results = document.getElementById("calcResults");
+  var preset = document.getElementById("presetBtn");
+
+  function fmt(n, places) {
+    var p = Math.pow(10, places);
+    return String(Math.round(n * p) / p);
+  }
+  function capped(value, max) { return Math.min(value, max); }
+  function capNote(raw, max) {
+    return raw > max ? ' <span class="cap">(capped at max ' + max + ')</span>' : "";
+  }
+  function card(name, dose, detail) {
+    return '<div class="result"><div class="name">' + name + '</div>' +
+           '<div class="dose">' + dose + '</div>' +
+           '<div class="detail">' + detail + '</div></div>';
+  }
+
+  function render() {
+    var kg = parseFloat(input.value);
+    if (!isFinite(kg) || kg <= 0) {
+      results.innerHTML = '<div class="result"><div class="name">Enter a weight</div>' +
+        '<div class="detail">Type a weight in kilograms above to see weight-based doses.</div></div>';
+      return;
+    }
+    var epiMgRaw = 0.01 * kg, epiMg = capped(epiMgRaw, 1);
+    var epiMlRaw = 0.1 * kg, epiMl = capped(epiMlRaw, 10);
+    var ad1Raw = 0.1 * kg, ad1 = capped(ad1Raw, 6);
+    var ad2Raw = 0.2 * kg, ad2 = capped(ad2Raw, 12);
+    var amioRaw = 5 * kg, amio = capped(amioRaw, 300);
+    var defib1Raw = 2 * kg, defib1 = capped(defib1Raw, 200);
+    var defib2Raw = 4 * kg, defib2 = capped(defib2Raw, 200);
+    var fluidLow = 10 * kg, fluidHigh = 20 * kg;
+
+    results.innerHTML =
+      card("Epinephrine IV/IO",
+           fmt(epiMg, 3) + " mg = " + fmt(epiMl, 2) + " mL",
+           "0.01 mg/kg = 0.1 mL/kg of 0.1 mg/mL concentration. Repeat every 3–5 min in arrest/bradycardia pathway." +
+           capNote(epiMgRaw, 1)) +
+      card("Adenosine — 1st dose",
+           fmt(ad1, 2) + " mg",
+           "0.1 mg/kg rapid IV/IO push + rapid flush, arm elevated." + capNote(ad1Raw, 6)) +
+      card("Adenosine — 2nd dose",
+           fmt(ad2, 2) + " mg",
+           "0.2 mg/kg rapid IV/IO push + rapid flush, arm elevated." + capNote(ad2Raw, 12)) +
+      card("Amiodarone IV/IO",
+           fmt(amio, 1) + " mg",
+           "5 mg/kg. In arrest: IV/IO bolus pathway. With a pulse (wide-complex tachycardia): infuse over 20–60 min per guidance." +
+           capNote(amioRaw, 300)) +
+      card("Defibrillation — 1st shock",
+           fmt(defib1, 0) + " J",
+           "2 J/kg for VF / pulseless VT. Round to device setting per protocol." +
+           (defib1Raw > 200 ? ' <span class="cap">(display capped at 200 J adult dose)</span>' : "")) +
+      card("Defibrillation — 2nd shock",
+           fmt(defib2, 0) + " J",
+           "4 J/kg; subsequent shocks ≥4 J/kg, max 10 J/kg or adult dose." +
+           (defib2Raw > 200 ? ' <span class="cap">(display capped at 200 J adult dose)</span>' : "")) +
+      card("Fluid bolus (isotonic)",
+           fmt(fluidLow, 0) + "–" + fmt(fluidHigh, 0) + " mL",
+           "10–20 mL/kg IV/IO, then reassess perfusion, lungs, and liver edge. Use smaller boluses (5–10 mL/kg) if cardiogenic shock is suspected.");
+  }
+
+  input.addEventListener("input", render);
+  preset.addEventListener("click", function () { input.value = "10"; render(); input.focus(); });
+  render();
+})();
+
+/* ---------- Adaptive practice quiz ---------- */
+(function () {
+  // difficulty: 1 = Foundation, 2 = Applied, 3 = Advanced
+  var BANK = [
+    { d:1, q:"What does the Pediatric Assessment Triangle (PAT) assess?",
+      c:["Airway, breathing, circulation","Appearance, work of breathing, circulation to skin","Heart rate, blood pressure, temperature","AVPU, pupils, glucose"], a:1,
+      r:"The PAT is a seconds-long doorway assessment: Appearance, Work of Breathing, and Circulation to Skin. Any abnormal side means the child is unstable until proven otherwise." },
+    { d:1, q:"In the primary assessment (ABCDE), what does “D” stand for?",
+      c:["Defibrillation","Diagnosis","Disability (AVPU/GCS, pupils, glucose)","Drugs"], a:2,
+      r:"D = Disability: level of consciousness (AVPU or GCS), pupils, and blood glucose." },
+    { d:1, q:"A hypoxic infant’s heart rate falls to 50/min with poor perfusion despite effective bag-mask ventilation. What is the next step?",
+      c:["Give atropine first","Start chest compressions","Wait and recheck in 2 minutes","Give a fluid bolus only"], a:1,
+      r:"Heart rate <60/min with poor perfusion despite oxygenation and ventilation is an indication to start chest compressions, while continuing ventilation and preparing epinephrine." },
+    { d:1, q:"What is the IV/IO epinephrine dose in pediatric cardiac arrest?",
+      c:["0.1 mg/kg","0.01 mg/kg = 0.1 mL/kg of 0.1 mg/mL","1 mg/kg","0.001 mg/kg"], a:1,
+      r:"Epinephrine IV/IO is 0.01 mg/kg, which equals 0.1 mL/kg of the 0.1 mg/mL concentration (max 1 mg / 10 mL), repeated every 3–5 minutes." },
+    { d:1, q:"Which rhythm is shockable?",
+      c:["Asystole","PEA","Ventricular fibrillation","Sinus bradycardia with a pulse"], a:2,
+      r:"VF and pulseless VT are shockable. Asystole and PEA are treated with CPR and epinephrine — no shock." },
+    { d:1, q:"What is the first defibrillation energy for a child in VF?",
+      c:["0.5 J/kg","1 J/kg","2 J/kg","10 J/kg"], a:2,
+      r:"First shock is 2 J/kg, second is 4 J/kg, subsequent shocks ≥4 J/kg up to 10 J/kg or the adult dose." },
+    { d:2, q:"A 20 kg child needs adenosine for stable SVT. What is the first dose?",
+      c:["1 mg","2 mg rapid IV push","4 mg slow IV push","6 mg rapid IV push"], a:1,
+      r:"Adenosine first dose is 0.1 mg/kg rapid IV/IO (max 6 mg): 0.1 × 20 kg = 2 mg, followed by a rapid flush and arm elevation. Second dose would be 0.2 mg/kg = 4 mg (max 12 mg)." },
+    { d:2, q:"Which finding best distinguishes SVT from sinus tachycardia in a 3-year-old?",
+      c:["Heart rate 150/min with fever","Abrupt onset, fixed rate of 210/min, P waves not visible","Rate varies with crying","Visible P wave before every QRS"], a:1,
+      r:"SVT typically starts abruptly, has a fixed rate (≥180/min in children, ≥220/min in infants), and P waves are absent or abnormal. Sinus tachycardia varies and has a cause such as fever or shock." },
+    { d:2, q:"A toddler with 2 days of diarrhea is tachycardic, mottled, cap refill 3 seconds, but BP is normal. This is best described as:",
+      c:["No shock — BP is normal","Compensated (hypovolemic) shock","Cardiogenic shock","Respiratory failure"], a:1,
+      r:"Children maintain BP by vasoconstriction until late. Tachycardia, mottling, and delayed cap refill with normal BP = compensated shock. Hypotension is a late sign." },
+    { d:2, q:"What is the usual isotonic fluid bolus for a 15 kg child in hypovolemic shock?",
+      c:["50 mL","150–300 mL (10–20 mL/kg), then reassess","1,000 mL rapid push","No fluids until BP falls"], a:1,
+      r:"10–20 mL/kg × 15 kg = 150–300 mL, followed by reassessment of perfusion, lung sounds, and liver edge before repeating." },
+    { d:2, q:"A child with a wide-complex tachycardia is hypotensive with poor perfusion. First treatment?",
+      c:["Adenosine slow IV","Vagal maneuvers","Synchronized cardioversion 0.5–1 J/kg","Observe for 10 minutes"], a:2,
+      r:"Unstable tachycardia (narrow or wide) with poor perfusion/hypotension gets synchronized cardioversion 0.5–1 J/kg, then 2 J/kg if needed. Sedate if possible without delaying." },
+    { d:2, q:"During CPR with an advanced airway in place, how often are breaths given?",
+      c:["Every 10 seconds","1 breath every 2–3 seconds without pausing compressions","30 breaths per minute","Only when SpO2 falls"], a:1,
+      r:"With an advanced airway, compressions are continuous and breaths are given about every 2–3 seconds (20–30/min), avoiding over-ventilation." },
+    { d:3, q:"A 30 kg child remains in VF after the second shock and epinephrine. Which antiarrhythmic dose is correct?",
+      c:["Amiodarone 150 mg IV/IO (5 mg/kg)","Amiodarone 30 mg IV/IO","Adenosine 3 mg rapid IV","Atropine 0.6 mg IV"], a:0,
+      r:"For refractory VF/pulseless VT, amiodarone is 5 mg/kg IV/IO (max 300 mg): 5 × 30 kg = 150 mg. Lidocaine is the alternative per guidance." },
+    { d:3, q:"A septic infant remains hypotensive after 40–60 mL/kg of fluid. The best next step is:",
+      c:["Keep giving fluid indefinitely without reassessment","Start a vasoactive/inotropic infusion and seek expert/critical-care help","Give a beta-blocker","Stop antibiotics"], a:1,
+      r:"Fluid-refractory septic shock needs early vasoactive/inotropic support with continuous reassessment — more fluid alone risks overload. Antibiotics and source control proceed in parallel per protocol." },
+    { d:3, q:"Which post-ROSC oxygen strategy is preferred once SpO2 is reliably measured?",
+      c:["Keep FiO2 at 100% for at least 6 hours","Titrate oxygen to avoid hypoxemia and prolonged hyperoxemia (e.g., SpO2 94–99%)","Remove oxygen immediately regardless of saturation","Target SpO2 80–85%"], a:1,
+      r:"After ROSC, titrate oxygen down from 100% to maintain normoxemia (commonly SpO2 94–99%), avoiding both hypoxemia and prolonged hyperoxemia, while targeting normocapnia." },
+    { d:3, q:"A 4-year-old’s systolic BP is 68 mmHg. Using the PALS hypotension threshold, this is:",
+      c:["Normal for age","Hypotension — threshold is 70 + (2 × 4) = 78 mmHg","Impossible to interpret","High blood pressure"], a:1,
+      r:"For ages 1–10 years, hypotension is systolic BP < 70 + (2 × age). For a 4-year-old that is <78 mmHg, so 68 mmHg is hypotension — a late sign of shock." },
+    { d:3, q:"A child in PEA has distended neck veins, muffled heart sounds, and poor perfusion after chest trauma. Which reversible cause and treatment fit best?",
+      c:["Hypoglycemia — give dextrose","Cardiac tamponade — pericardiocentesis","Hypothermia — active warming","Hyperkalemia — calcium"], a:1,
+      r:"Beck’s triad features (distended neck veins, muffled heart sounds, hypotension/poor perfusion) after trauma suggest tamponade, a “T” treated by pericardiocentesis while CPR continues." },
+    { d:3, q:"An infant with known congenital heart disease presents with gallop rhythm, hepatomegaly, crackles, and poor perfusion. Fluid strategy?",
+      c:["Large rapid 20 mL/kg boluses repeated without reassessment","Small cautious boluses (5–10 mL/kg) with frequent reassessment; early inotropic support and expert help","No assessment needed — give diuretics first in all cases","Oral fluids only"], a:1,
+      r:"This is cardiogenic shock. Large boluses can worsen pulmonary edema; use small, cautious boluses with reassessment and move early to inotropic/vasoactive support and specialist help." }
+  ];
+
+  var TOTAL = 12;
+  var DIFF_NAMES = {1:"Foundation", 2:"Applied", 3:"Advanced"};
+  var body = document.getElementById("quizBody");
+  var nextBtn = document.getElementById("quizNext");
+  var restartBtn = document.getElementById("quizRestart");
+  var progressLabel = document.getElementById("quizProgressLabel");
+  var diffLabel = document.getElementById("quizDifficulty");
+  var scoreLabel = document.getElementById("quizScore");
+  var bar = document.getElementById("quizBar");
+
+  var used, level, answered, correctCount, current, locked;
+
+  function pickQuestion() {
+    // Prefer an unused question at the current level; otherwise nearest level.
+    var order = [level, level - 1, level + 1, level - 2, level + 2];
+    for (var i = 0; i < order.length; i++) {
+      var d = order[i];
+      if (d < 1 || d > 3) continue;
+      var pool = BANK.filter(function (q, idx) { return q.d === d && !used[idx]; });
+      if (pool.length) {
+        var chosen = pool[Math.floor(Math.random() * pool.length)];
+        used[BANK.indexOf(chosen)] = true;
+        return chosen;
+      }
+    }
+    return null;
+  }
+
+  function updateHead() {
+    progressLabel.textContent = answered >= TOTAL
+      ? "Quiz complete"
+      : "Question " + (answered + 1) + " of " + TOTAL;
+    diffLabel.textContent = "Difficulty: " + DIFF_NAMES[level];
+    diffLabel.className = "badge diff-" + level;
+    scoreLabel.textContent = "Score: " + correctCount + " / " + answered;
+    bar.style.width = (answered / TOTAL * 100) + "%";
+  }
+
+  function renderQuestion() {
+    current = pickQuestion();
+    locked = false;
+    nextBtn.disabled = true;
+    nextBtn.textContent = (answered === TOTAL - 1) ? "See my score →" : "Next question →";
+    updateHead();
+    if (!current) { renderFinal(); return; }
+    var html = '<p class="question">' + current.q + "</p><div class=\"choices\">";
+    current.c.forEach(function (choice, i) {
+      html += '<button type="button" class="choice" data-i="' + i + '">' +
+              String.fromCharCode(65 + i) + ". " + choice + "</button>";
+    });
+    html += '</div><div class="rationale" id="quizRationale" aria-live="polite"></div>';
+    body.innerHTML = html;
+    var buttons = body.querySelectorAll(".choice");
+    buttons.forEach(function (btn) {
+      btn.addEventListener("click", function () { answer(parseInt(btn.getAttribute("data-i"), 10), buttons); });
+    });
+  }
+
+  function answer(i, buttons) {
+    if (locked) return;
+    locked = true;
+    var isCorrect = i === current.a;
+    answered++;
+    if (isCorrect) correctCount++;
+    buttons.forEach(function (btn, idx) {
+      btn.disabled = true;
+      if (idx === current.a) btn.classList.add("correct");
+      else if (idx === i) btn.classList.add("wrong");
+    });
+    // Adaptive step: correct -> harder, wrong -> easier (bounded 1..3)
+    level = isCorrect ? Math.min(3, level + 1) : Math.max(1, level - 1);
+    var box = document.getElementById("quizRationale");
+    box.className = "rationale show " + (isCorrect ? "good" : "bad");
+    box.innerHTML = "<strong>" + (isCorrect ? "✓ Correct." : "✗ Not quite.") + "</strong> " + current.r +
+      "<br><span class=\"small\">Next question difficulty: <strong>" + DIFF_NAMES[level] + "</strong> (" +
+      (isCorrect ? "stepping up" : "stepping back to rebuild") + ").</span>";
+    nextBtn.disabled = false;
+    updateHead();
+  }
+
+  function renderFinal() {
+    var pct = Math.round(correctCount / TOTAL * 100);
+    var msg = pct >= 85 ? "Excellent — you are thinking like a PALS team leader. Keep drilling doses and megacodes."
+            : pct >= 65 ? "Solid foundation. Review the rationales you missed, then retake and try to hold the Advanced level."
+            : "Good start. Re-read the sections above, drill the dose calculator, and retake — the quiz will meet you at your level.";
+    body.innerHTML = '<p class="question">Final score: ' + correctCount + " / " + TOTAL + " (" + pct + "%)</p>" +
+      "<p>" + msg + "</p><p class=\"small\">Restart any time — questions are drawn adaptively, so each run is different.</p>";
+    nextBtn.disabled = true;
+    updateHead();
+  }
+
+  function start() {
+    used = BANK.map(function () { return false; });
+    level = 1; answered = 0; correctCount = 0;
+    renderQuestion();
+  }
+
+  nextBtn.addEventListener("click", function () {
+    if (answered >= TOTAL) renderFinal(); else renderQuestion();
+  });
+  restartBtn.addEventListener("click", start);
+  start();
+})();
+</script>
+</body>
+</html>
