@@ -369,16 +369,24 @@ a{color:#0284c7}
 <label for="cl-out">Your letter</label><textarea id="cl-out" rows="14" style="width:100%;padding:12px 14px;border:1px solid #99e5d6;border-radius:12px;font:inherit;background:#fff;color:#062a4d"></textarea>
 </div>
 
-<div class="calc" id="staffing-committee-email" style="margin-top:24px">
-<h3 style="margin-top:0">4. Email your chief nursing executive — join the staffing committee</h3>
+<div class="calc" id="executive-letter" style="margin-top:24px">
+<h3 style="margin-top:0">4. Letter to your executive nursing team — safe staffing concerns</h3>
+<p>You do not have to join a committee to create change. Write your executive nursing team with facts, impact, and a clear ask — what is happening, how it affects patients and staff, what change you want, and a request for a meeting or a response date. Mention relevant state or federal staffing bills so leadership sees where policy is heading.</p>
 <div class="calc-grid">
 <div><label for="ce-name">Your name</label><input id="ce-name" placeholder="Your full name"></div>
+<div><label for="ce-role">Your role</label><input id="ce-role" placeholder="e.g., Registered Nurse"></div>
 <div><label for="ce-unit">Your unit and shift</label><input id="ce-unit" placeholder="e.g., Emergency Department, night shift"></div>
-<div><label for="ce-cne">Chief nursing executive's name</label><input id="ce-cne" placeholder="e.g., Dr. Jane Smith"></div>
+<div><label for="ce-cne">Executive's name / team</label><input id="ce-cne" placeholder="e.g., Dr. Jane Smith and the executive nursing team"></div>
 <div><label for="ce-employer">Employer / hospital</label><input id="ce-employer" placeholder="Hospital name"></div>
+<div><label for="ce-state">Your state</label><input id="ce-state" placeholder="e.g., Maryland"></div>
+<div><label for="ce-bill">Relevant bill(s), if you know them</label><input id="ce-bill" placeholder="e.g., state staffing bill; H.R. 3415 / S. 1709"></div>
+<div><label for="ce-ask">Your clear ask</label><input id="ce-ask" placeholder="e.g., a meeting within 30 days to review staffing data"></div>
 </div>
-<p style="display:flex;flex-wrap:wrap;gap:12px;margin-top:18px"><button class="btn" type="button" onclick="buildCNE()">Build my email</button><button class="btn btn-ghost" type="button" onclick="copyOut('ce-out')">Copy</button><button class="btn btn-ghost" type="button" onclick="downloadOut('ce-out','staffing-committee-email.txt')">Download</button></p>
-<label for="ce-out">Your email</label><textarea id="ce-out" rows="14" style="width:100%;padding:12px 14px;border:1px solid #99e5d6;border-radius:12px;font:inherit;background:#fff;color:#062a4d"></textarea>
+<div style="margin-top:14px"><label for="ce-facts">Facts — what is happening (no patient names or identifying details)</label><textarea id="ce-facts" rows="3" style="width:100%;padding:12px 14px;border:1px solid #99e5d6;border-radius:12px;font:inherit;background:#fff;color:#062a4d" placeholder="e.g., On night shift our med-surg nurses regularly carry 7 patients; breaks are missed and call lights wait."></textarea></div>
+<div style="margin-top:14px"><label for="ce-impact">Impact — how it affects patients and staff</label><textarea id="ce-impact" rows="3" style="width:100%;padding:12px 14px;border:1px solid #99e5d6;border-radius:12px;font:inherit;background:#fff;color:#062a4d" placeholder="e.g., Basic care gets delayed, nurses burn out and quit, and we pay more for agency staff."></textarea></div>
+<p style="margin-top:14px"><label><input type="checkbox" id="ce-committee"> Optional: also mention interest in joining the staffing committee / shared governance</label></p>
+<p style="display:flex;flex-wrap:wrap;gap:12px;margin-top:18px"><button class="btn" type="button" onclick="buildCNE()">Build my letter</button><button class="btn btn-ghost" type="button" onclick="copyOut('ce-out')">Copy</button><button class="btn btn-ghost" type="button" onclick="downloadOut('ce-out','executive-nursing-team-letter.txt')">Download</button></p>
+<label for="ce-out">Your letter</label><textarea id="ce-out" rows="16" style="width:100%;padding:12px 14px;border:1px solid #99e5d6;border-radius:12px;font:inherit;background:#fff;color:#062a4d"></textarea>
 </div>
 </div></section>
 
@@ -609,13 +617,17 @@ function buildCongress(){
  document.getElementById("cl-out").value=t;
 }
 function buildCNE(){
- var name=v("ce-name")||"[Your Name]",unit=v("ce-unit")||"[Unit, Shift]",cne=v("ce-cne")||"[Name]",emp=v("ce-employer");
- var t="Subject: Interest in Joining the Staffing Committee\n\n"+
+ var name=v("ce-name")||"[Your Name]",role=v("ce-role")||"health care professional",unit=v("ce-unit")||"[Unit, Shift]",cne=v("ce-cne")||"Executive Nursing Team",emp=v("ce-employer"),state=v("ce-state"),bill=v("ce-bill"),ask=v("ce-ask")||"a meeting to discuss safe staffing and a written response with next steps and a date",facts=v("ce-facts"),impact=v("ce-impact"),committee=document.getElementById("ce-committee").checked;
+ var t="Subject: Safe Staffing Concerns and Request for Action\n\n"+
  "Dear "+cne+",\n\n"+
- "I am "+name+", RN, "+unit+(emp?" at "+emp:"")+". I would like to join our staffing committee.\n\n"+
- "Safe staffing matters to me. I have researched nurse and CNA ratios, patient safety, and how staffing affects patient care and staff retention. I want to bring a frontline voice to the table and help find solutions that work for patients and staff.\n\n"+
- "Please let me know how to apply, when the committee meets, and what the next steps are.\n\n"+
- "Thank you for your time.\n\n"+name+", RN\n"+unit;
+ "I am "+name+", "+role+", "+unit+(emp?" at "+emp:"")+". I am writing to connect with our executive nursing team about safe patient care and creating change together.\n\n"+
+ "THE FACTS: "+(facts||"[Describe what is happening on your unit — staffing levels, missed breaks, delayed care. No patient names or identifying details.]")+"\n\n"+
+ "THE IMPACT: "+(impact||"[Describe how this affects patients and staff — delayed or missed care, safety risks, burnout, turnover, agency costs.]")+" The evidence is clear: each additional patient per nurse is associated with higher mortality, complications, and readmissions, while safe RN and CNA ratios reduce burnout, turnover, and expensive agency use. California and Oregon already prove enforceable ratios work, and ratios help hospitals meet Joint Commission National Performance Goal 12 and Medicare and Medicaid quality goals.\n\n"+
+ "WHERE POLICY IS HEADING: "+(bill?("Relevant legislation includes "+bill+". "):"")+(state?("In "+state+", staffing legislation is part of a national movement. "):"")+"At the federal level, the Nurse Staffing Standards for Hospital Patient Safety and Quality Care Act (H.R. 3415 / S. 1709) would set a national floor. Getting ahead of these standards protects our patients, our staff, and our hospital.\n\n"+
+ "MY ASK: I am asking for "+ask+". I would welcome the chance to share frontline experience, review our staffing data together, and help build solutions that work for patients and staff.\n\n"+
+ (committee?"I am also interested in joining the staffing committee or shared governance, if there is an opening. Please let me know how to apply.\n\n":"")+
+ "Thank you for your time and leadership. I look forward to your response.\n\n"+
+ "Sincerely,\n"+name+", "+role+"\n"+unit+(emp?"\n"+emp:"");
  document.getElementById("ce-out").value=t;
 }
 applyModel();buildTestimony();buildCongress();buildCNE();
