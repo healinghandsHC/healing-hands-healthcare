@@ -167,8 +167,8 @@ body:not(.locked) .auth-screen{display:none}
 .pw-rules li.met .mark{background:var(--green-soft);border-color:var(--green);color:var(--green)}
 .pw-rules-title{font-weight:800;color:var(--navy);font-size:13.5px}
 </style>
-</head>
-<body class="locked">
+<meta name="author" content="Derrick Collins, RN / Healing Hands Healthcare"><meta name="copyright" content="© 2026 Derrick Collins, RN / Healing Hands Healthcare. All rights reserved."></head>
+<body class="locked"><style>.hh-watermark{position:fixed;inset:0;z-index:9999;pointer-events:none;overflow:hidden}.hh-watermark span{position:absolute;transform:rotate(-32deg);font-weight:800;font-size:30px;color:rgba(0,120,130,.05);white-space:nowrap;font-family:system-ui,sans-serif}.hh-watermark span:nth-child(1){top:10%;left:-4%}.hh-watermark span:nth-child(2){top:36%;left:18%}.hh-watermark span:nth-child(3){top:62%;left:-6%}.hh-watermark span:nth-child(4){top:86%;left:22%}</style><div class="hh-watermark" aria-hidden="true"><span>© 2026 Derrick Collins / Healing Hands Healthcare</span><span>© 2026 Derrick Collins / Healing Hands Healthcare</span><span>© 2026 Derrick Collins / Healing Hands Healthcare</span><span>© 2026 Derrick Collins / Healing Hands Healthcare</span></div>
 <section class="auth-screen" id="authScreen" aria-label="Payroll login">
   <div class="auth-card">
     <div class="auth-icon" aria-hidden="true">
@@ -1402,7 +1402,7 @@ function checksHtml(run){
     "td{padding:7px 0;border-bottom:1px solid #ddd}.r{text-align:right}tr.t td{font-weight:bold}.net{font-size:22px;font-weight:bold;text-align:right}"+
     "@media print{body{margin:0}}</style></head><body>"+pages+
     "<p style='color:#555;font-size:13px;max-width:760px;margin:auto'>Print this file from your browser. "+
-    "For bank-printed checks, use check stock and your bank's routing/account line; for direct deposit, use the ACH file instead.</p></body></html>";
+    "For bank-printed checks, use check stock and your bank's routing/account line; for direct deposit, use the ACH file instead.</p><footer style="text-align:center;padding:14px 16px;color:#52707e;font-size:13px;font-family:system-ui,sans-serif">© 2026 Derrick Collins, RN / Healing Hands Healthcare. All rights reserved.</footer></body></html>";
 }
 function draftRun(){var lines=currentLines();if(!lines.length)return null;
   return{periodStart:S.schedule.start,periodEnd:S.schedule.end,payDate:S.schedule.pay,
