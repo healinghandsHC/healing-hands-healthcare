@@ -160,7 +160,7 @@ const EDU={
 "Memory problems":{e:"Memory changes deserve a workup: thyroid, B12, depression, sleep apnea, and medicines can all mimic dementia and some are reversible.",r:"Primary care; neurology / memory clinic.",m:"Treat reversible causes first; cholinesterase inhibitors only for diagnosed dementia."}
 };
 let step=0,answers={};
-$("#newBtn").onclick=()=>{step=0;answers={label:"",age:"",sex:"",conditions:[],redflags:[],symptoms:[],phq:Array(9).fill(0),gad:Array(7).fill(0),audit:[0,0,0],smoke:"",exercise:"",sleep:"",height:"",weight:"",bpSys:"",bpDia:"",meds:"",allergies:"",barriers:[]};
+$("#newBtn").onclick=()=>{step=0;answers={label:"",age:"",sex:"",conditions:[],redflags:[],symptoms:[],phq:Array(9).fill(0),gad:Array(7).fill(0),audit:[0,0,0],smoke:"",exercise:"",sleep:"",height:"",weight:"",bpSys:"",bpDia:"",meds:"",allergies:"",barriers:[],culture:"",faith:"",dietPrefs:[],fasting:"",gender:"",pronouns:"",pregnancy:"",providerPref:"",language:"",remedies:"",familyHx:[]};
 $("#packetCard").hidden=true;$("#formCard").hidden=false;renderStep();};
 function checks(name,items,sel){return `<div class="grid">${items.map(i=>`<label class="check"><input type="checkbox" data-g="${name}" value="${esc(i)}" ${sel.includes(i)?"checked":""}>${esc(i)}</label>`).join("")}</div>`;}
 function scale(name,items,vals){return items.map((q,i)=>`<label>${esc(q)}</label><select data-s="${name}" data-i="${i}">${FREQ.map((f,v)=>`<option value="${v}" ${vals[i]==v?"selected":""}>${f}</option>`).join("")}</select>`).join("");}
@@ -169,7 +169,11 @@ function renderStep(){
   if(step===0)h=`<p class="step">Step 1 of 7 · Basics & conditions</p><h2>Who is this screening for?</h2>
     <label>Label (first name or initials only)</label><input id="f_label" value="${esc(answers.label)}">
     <div class="grid"><div><label>Age</label><input id="f_age" type="number" min="0" max="120" value="${esc(answers.age)}"></div>
-    <div><label>Sex</label><select id="f_sex">${["","Female","Male","Other"].map(x=>`<option ${answers.sex==x?"selected":""}>${x}</option>`).join("")}</select></div></div>
+    <div><label>Sex assigned at birth (for lab/screening ranges)</label><select id="f_sex">${["","Female","Male","Intersex","Prefer not to say"].map(x=>`<option ${answers.sex==x?"selected":""}>${x}</option>`).join("")}</select></div>
+    <div><label>Gender identity</label><input id="f_gender" value="${esc(answers.gender)}" placeholder="How you describe yourself"></div>
+    <div><label>Pronouns</label><input id="f_pronouns" value="${esc(answers.pronouns)}" placeholder="e.g. she/her, he/him, they/them"></div>
+    <div><label>Could you be pregnant, or planning pregnancy?</label><select id="f_pregnancy">${["","No","Yes","Possibly","Planning","Not applicable"].map(x=>`<option ${answers.pregnancy==x?"selected":""}>${x}</option>`).join("")}</select></div></div>
+    <p class="hint">We ask only so education, screening, and medication safety fit you. Answer only what you are comfortable sharing.</p>
     <h3>Medical and mental health problems (check all)</h3>${checks("conditions",CONDITIONS,answers.conditions)}`;
   if(step===1)h=`<p class="step">Step 2 of 7 · Warning signs</p><h2>Right now, do you have any of these?</h2>
     <div class="alert urgent">If any are happening now, call 911 (or 988 for thoughts of harming yourself) before finishing this screening.</div>
@@ -193,6 +197,19 @@ function renderStep(){
   if(step===6)h=`<p class="step">Step 7 of 7 · Medicines & barriers</p>
     <label>Current medicines (names only, no doses needed)</label><textarea id="f_meds" rows="3">${esc(answers.meds)}</textarea>
     <label>Allergies</label><textarea id="f_allergies" rows="2">${esc(answers.allergies)}</textarea>
+    <h3>Culture, faith, and preferences</h3>
+    <p class="hint">So education and medication suggestions respect your culture, religion, ethnicity, and gender. Optional — share only what matters to you.</p>
+    <div class="grid">
+    <div><label>Cultural / ethnic background (optional)</label><input id="f_culture" value="${esc(answers.culture)}"></div>
+    <div><label>Faith / religion (optional)</label><input id="f_faith" value="${esc(answers.faith)}"></div>
+    <div><label>Preferred language / interpreter need</label><input id="f_language" value="${esc(answers.language)}"></div>
+    <div><label>Provider preference</label><select id="f_providerPref">${["","No preference","Female provider","Male provider","Chaperone present","Same-language provider"].map(x=>`<option ${answers.providerPref==x?"selected":""}>${x}</option>`).join("")}</select></div></div>
+    <h3>Food and medicine ingredient preferences</h3>
+    ${checks("dietPrefs",["Halal","Kosher","Vegetarian","Vegan","No pork / gelatin","No beef","No alcohol (including in medicines)","Lactose-free","Gluten-free"],answers.dietPrefs)}
+    <label>Religious fasting</label><select id="f_fasting">${["","None","Ramadan","Lent","Yom Kippur","Other fasting days"].map(x=>`<option ${answers.fasting==x?"selected":""}>${x}</option>`).join("")}</select>
+    <label>Traditional, herbal, or home remedies you use</label><textarea id="f_remedies" rows="2">${esc(answers.remedies)}</textarea>
+    <h3>Family history (optional, helps ancestry-related screening)</h3>
+    ${checks("familyHx",["Sickle cell disease/trait","Thalassemia","Tay-Sachs / carrier screening","G6PD deficiency","Diabetes in close family","Heart disease before age 55","Cancer in close family"],answers.familyHx)}
     <h3>What makes care hard?</h3>${checks("barriers",["No insurance","Cost of medicine","Transportation","No regular doctor","Work schedule","Housing instability","Food insecurity","Language barrier"],answers.barriers)}`;
   h+=`<div class="noprint">${step>0?'<button class="btn ghost" id="backBtn">Back</button>':""}
       <button class="btn" id="nextBtn">${step===6?"Create my education packet":"Next"}</button>
@@ -203,12 +220,12 @@ function renderStep(){
 }
 function collect(){
   document.querySelectorAll("[data-g]").forEach(el=>{});
-  ["conditions","redflags","symptoms","barriers"].forEach(g=>{
+  ["conditions","redflags","symptoms","barriers","dietPrefs","familyHx"].forEach(g=>{
     const els=document.querySelectorAll(`[data-g="${g}"]`);
     if(els.length)answers[g]=[...els].filter(e=>e.checked).map(e=>e.value);
   });
   document.querySelectorAll("[data-s]").forEach(el=>{answers[el.dataset.s][+el.dataset.i]=+el.value;});
-  ["label","age","sex","height","weight","bpSys","bpDia","smoke","exercise","sleep","meds","allergies"].forEach(f=>{
+  ["label","age","sex","height","weight","bpSys","bpDia","smoke","exercise","sleep","meds","allergies","culture","faith","language","providerPref","fasting","remedies","gender","pronouns","pregnancy"].forEach(f=>{
     const el=$("#f_"+f);if(el)answers[f]=el.value;
   });
 }
@@ -244,6 +261,20 @@ function buildPacket(a){
   referrals.add("Primary care (medical home) for follow-up of this screening.");
   if(a.barriers.length)alerts.push({t:"info",x:"Care barriers noted: "+a.barriers.join(", ")+". Ask the clinic about sliding-scale fees, $4 generic lists, 340B pharmacy, transportation benefits, and community health workers / social work referral."});
   if(a.allergies.trim())alerts.push({t:"info",x:"Allergies on file for medication safety: "+a.allergies.trim()});
+
+  const sensitivity=[];
+  if(a.pronouns||a.gender)sensitivity.push("Address this patient as they ask"+(a.pronouns?(" ("+a.pronouns+")"):"")+(a.gender?("; gender identity: "+a.gender):"")+". Screening and exams should be based on organs present and personal risk, explained respectfully, with consent and a chaperone offered.");
+  if(a.providerPref)sensitivity.push("Provider preference: "+a.providerPref+". Honor modesty and privacy preferences during exams whenever possible.");
+  if(a.language)sensitivity.push("Language: "+a.language+". Use a qualified medical interpreter (not family) and teach-back; provide education in the preferred language.");
+  if(a.culture||a.faith)sensitivity.push("Culture/faith noted"+(a.culture?(" — "+a.culture):"")+(a.faith?(" — "+a.faith):"")+". Adapt food examples to familiar cultural foods instead of banning them, involve family/faith supports if the patient wants, and ask — do not assume — about practices that affect care.");
+  if(a.dietPrefs&&a.dietPrefs.length)sensitivity.push("Diet/ingredient preferences: "+a.dietPrefs.join(", ")+". Pharmacist should check medicines for gelatin, alcohol, lactose, or other restricted ingredients and offer acceptable alternatives; dietitian should build the meal plan around these rules.");
+  if(a.fasting&&a.fasting!=="None")sensitivity.push("Religious fasting ("+a.fasting+"): prescriber should review medicine timing (for example diabetes and blood pressure medicines), hydration, and warning signs for breaking the fast, and document a fasting plan the patient accepts.");
+  if(a.remedies&&a.remedies.trim())sensitivity.push("Traditional/herbal remedies reported: "+a.remedies.trim()+". Review respectfully for interactions (for example St. John's wort, ginkgo, high-dose supplements) rather than dismissing them.");
+  if(a.pregnancy&&["Yes","Possibly","Planning"].includes(a.pregnancy))sensitivity.push("Pregnancy "+a.pregnancy.toLowerCase()+": medication choices must be checked for pregnancy safety (for example ACE inhibitors/ARBs and statins are usually avoided), folic acid discussed, and obstetric referral offered.");
+  if(a.familyHx&&a.familyHx.length)sensitivity.push("Family history: "+a.familyHx.join(", ")+". Ask clinician about ancestry/family-based screening or genetic counseling where relevant — based on this patient's own history, not stereotypes.");
+  if(a.sex==="Female")sensitivity.push("Gender-sensitive screening to review: cervical cancer (Pap/HPV), breast cancer (mammogram), bone health, and heart symptoms, which can present differently in women — take chest discomfort, fatigue, nausea, or jaw/back pain seriously.");
+  if(a.sex==="Male")sensitivity.push("Gender-sensitive screening to review: prostate cancer discussion, abdominal aortic aneurysm if ever smoked, depression (often under-reported in men), and erectile dysfunction as a possible early heart-disease sign.");
+  sensitivity.push("Medication review should also consider body size, kidney/liver function, age, pregnancy potential, hormone therapy if any, and cost — and ask about side effects that matter to this patient, including sexual side effects.");
   const lifestyle=["Walk briskly 30 minutes most days, building toward 150 minutes/week as tolerated.",
     "Fill half the plate with vegetables, choose whole grains, limit salt, sugar drinks, and processed meats.",
     "Sleep 7–8 hours on a regular schedule; limit caffeine after noon and alcohol near bedtime.",
@@ -254,7 +285,7 @@ function buildPacket(a){
     :"Within 1–3 months: routine primary care review, sooner if symptoms change.";
   return {label:(a.label||"Screening")+" — "+new Date().toLocaleDateString(),urgency,
     scores:{phq,gad,audit,bmi,bp:(bpS&&bpD)?bpS+"/"+bpD:null},
-    alerts,education,referrals:[...referrals],meds,lifestyle,follow,
+    alerts,education,sensitivity,referrals:[...referrals],meds,lifestyle,follow,
     questions:["What is my biggest health risk right now, and what lowers it most?","Which medicines should I start, stop, or change — and what side effects should I watch for?","What labs or screening tests am I due for?","When should I follow up, and what symptoms mean I should call sooner or go to the ER?"],
     glossary:"PHQ-9 = depression score (0–27). GAD-7 = anxiety score (0–21). AUDIT-C = alcohol screen (0–12). BMI = body mass index from height and weight. A1c = average blood sugar over about 3 months."};
 }
@@ -271,6 +302,7 @@ function showPacket(p){
   <p><b>Scores:</b> PHQ-9 ${p.scores.phq}/27 · GAD-7 ${p.scores.gad}/21 · AUDIT-C ${p.scores.audit}/12${p.scores.bmi?" · BMI "+p.scores.bmi:""}${p.scores.bp?" · BP "+esc(p.scores.bp):""}</p>
   <h3>Risk alerts</h3>${p.alerts.length?p.alerts.map(a=>`<div class="alert ${a.t==="urgent"?"urgent":a.t==="info"?"info":""}">${esc(a.x)}</div>`).join(""):'<p>No alerts from these answers. This does not rule out illness.</p>'}
   <h3>Learn about your conditions</h3>${p.education.map(e=>`<p><b>${esc(e.title)}.</b> ${esc(e.text)}</p>`).join("")}
+  <h3>Culturally, religiously, ethnically &amp; gender-sensitive care notes</h3><ul>${(p.sensitivity||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
   <h3>Recommended referrals</h3><ul>${p.referrals.map(r=>`<li>${esc(r)}</li>`).join("")}</ul>
   <h3>Medication options to discuss with a prescriber</h3><p class="hint">Information only — no doses, not a prescription. A prescriber must check allergies, labs, pregnancy, and interactions.</p>
   ${p.meds.length?`<ul>${p.meds.map(m=>`<li>${esc(m)}</li>`).join("")}</ul>`:"<p>No specific medication classes flagged from these answers.</p>"}
