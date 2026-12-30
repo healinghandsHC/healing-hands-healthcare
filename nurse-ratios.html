@@ -124,6 +124,41 @@ a{color:#0284c7}
 </div></section>
 
 
+
+<section id="savings"><div class="wrap">
+<h2>Ratios save money — do the math</h2>
+<p>Unsafe staffing is not free. Hospitals pay for it in turnover, agency nurses, longer stays, readmissions, complications, and lawsuits. Put your hospital's numbers in. Every default below is sourced and editable — change any number and recalculate.</p>
+<div class="grid">
+<div class="card"><h3>Illinois: $117 million saved</h3><p>87 hospitals, 210,493 Medicare patients. At 4 patients per nurse, over 1,595 deaths would have been avoided and hospitals would have saved over <strong>$117 million a year</strong> from shorter stays alone (Lasater et al., <em>BMJ Open</em> 2021).</p></div>
+<div class="card"><h3>Pennsylvania: $239M + $66M</h3><p>132 hospitals, 547,689 patients. At 4:1, an estimated 3,040 deaths and 2,111 readmissions avoided, 77,591 fewer hospital days worth <strong>$239 million</strong>, plus <strong>$66 million</strong> from reduced nurse turnover — offsetting hiring cost (Muir et al., <em>Medical Care</em> 2026).</p></div>
+<div class="card"><h3>Turnover and agency</h3><p>Replacing one bedside RN costs <strong>$60,090</strong>. A travel RN costs $91.23/hr versus $59.46/hr for staff including benefits — a <strong>$66,081 yearly premium per nurse</strong> (NSI Retention Report 2026).</p></div>
+</div>
+<div class="calc" style="margin-top:24px">
+<h3 style="margin-top:0">Savings calculator (per year)</h3>
+<div class="calc-grid">
+<div><label for="s-patients">Patients per year</label><input id="s-patients" type="number" value="10000"></div>
+<div><label for="s-current">Current patients per nurse</label><input id="s-current" type="number" step="0.1" value="5.9"></div>
+<div><label for="s-target">Target ratio (patients per nurse)</label><input id="s-target" type="number" step="0.1" value="4"></div>
+<div><label for="s-rns">Current RN FTEs on these units</label><input id="s-rns" type="number" value="200"></div>
+<div><label for="s-rncost">Annual cost per staff RN, with benefits ($)</label><input id="s-rncost" type="number" value="123676"></div>
+<div><label for="s-los">Average length of stay (days)</label><input id="s-los" type="number" step="0.1" value="5"></div>
+<div><label for="s-daycost">Cost per hospital day ($)</label><input id="s-daycost" type="number" value="3081"></div>
+<div><label for="s-readmit-rate">Readmission rate (%)</label><input id="s-readmit-rate" type="number" step="0.1" value="12"></div>
+<div><label for="s-readmit-cost">Cost per readmission ($) — your assumption</label><input id="s-readmit-cost" type="number" value="15000"></div>
+<div><label for="s-retained">Nurses retained per year (turnover avoided)</label><input id="s-retained" type="number" value="10"></div>
+<div><label for="s-turncost">Cost to replace one RN ($)</label><input id="s-turncost" type="number" value="60090"></div>
+<div><label for="s-agency">Agency/travel FTEs replaced by staff</label><input id="s-agency" type="number" value="10"></div>
+<div><label for="s-agency-premium">Agency premium per FTE per year ($)</label><input id="s-agency-premium" type="number" value="66081"></div>
+<div><label for="s-hac">Complications avoided per year (falls, pressure injuries, infections)</label><input id="s-hac" type="number" value="20"></div>
+<div><label for="s-hac-cost">Average cost per complication ($)</label><input id="s-hac-cost" type="number" value="14506"></div>
+<div><label for="s-claims">Lawsuit claims avoided per year</label><input id="s-claims" type="number" step="0.1" value="1"></div>
+<div><label for="s-claim-cost">Average paid claim ($)</label><input id="s-claim-cost" type="number" value="463000"></div>
+</div>
+<p style="margin-top:20px"><button class="btn" type="button" onclick="savings()">Calculate savings</button></p>
+<div class="result" id="savings-result" aria-live="polite"></div>
+<p style="font-size:.92rem">How it works: extra RNs = current RNs × (current ratio ÷ target ratio − 1). Length-of-stay savings use +2% stay per extra patient and readmission savings use +4% odds per extra patient (Muir et al. 2026). Day cost $3,081 is the Pennsylvania average used in that study. Turnover $60,090, staff RN $123,676/yr and agency premium $66,081 are NSI 2026. Complication $14,506 is the AHRQ estimate for pressure ulcers; other harms run higher (CLABSI $48,108, surgical site infection $28,219, fall $6,694). Claim $463,000 is the 2025 NPDB average paid claim, skewed by large verdicts — lower it if you want a conservative number. This is an estimate for advocacy and planning, not a guarantee.</p>
+</div>
+</div></section>
 <section id="timeline"><div class="wrap">
 <h2>Timeline: what ratios did in practice</h2>
 <p>Plain English, hard evidence. This is what happened over time when ratios became law — and what the research shows when nurses carry too many patients.</p>
@@ -171,6 +206,10 @@ a{color:#0284c7}
 <li>Federal bill H.R. 3415 / S. 1709: <a href="https://www.congress.gov/bill/119th-congress/house-bill/3415/text" target="_blank" rel="noopener">Congress.gov bill text</a> · <a href="papers/sources/hr3415-federal-bill.pdf">PDF</a> · <a href="https://schakowsky.house.gov/sites/evo-subsites/schakowsky-evo.house.gov/files/migrated/uploads/The%20Nurse%20Staffing%20Standards%20for%20Hospital%20Patient%20Safety%20and%20Quality%20Care%20Act%20Summary%20FINAL.pdf" target="_blank" rel="noopener">Bill summary (PDF)</a></li>
 <li>Joint Commission National Performance Goal 12: <a href="https://www.jointcommission.org/en-us/standards/national-performance-goals/health-professional-resource-management" target="_blank" rel="noopener">jointcommission.org</a> · <a href="papers/sources/joint-commission-npg12.pdf">PDF</a></li>
 <li>Nurse Staffing Task Force (AACN/ANA, 2023): <a href="papers/sources/nurse-staffing-task-force-2023.pdf">Recommendations (PDF)</a></li>
+<li>Lasater et al. (2021). Patient outcomes and cost savings associated with hospital safe nurse staffing legislation (Illinois, $117 million). <a href="https://doi.org/10.1136/bmjopen-2021-052899" target="_blank" rel="noopener">doi.org/10.1136/bmjopen-2021-052899</a> · <a href="https://bmjopen.bmj.com/content/11/12/e052899.full.pdf" target="_blank" rel="noopener">Full PDF</a></li>
+<li>NSI Nursing Solutions (2026). National Health Care Retention &amp; RN Staffing Report — $60,090 turnover cost, $91.23/hr travel vs $59.46/hr staff. Summary: <a href="https://nurse.org/news/how-much-does-nurse-turnover-cost/" target="_blank" rel="noopener">nurse.org</a></li>
+<li>AHRQ hospital-acquired condition costs: <a href="https://www.ahrq.gov/hai/pfp/haccost2017-results.html" target="_blank" rel="noopener">ahrq.gov</a></li>
+<li>Medical malpractice paid claims (NPDB): <a href="https://legalclarity.org/hospital-negligence-lawsuit-settlements-average-payouts/" target="_blank" rel="noopener">Average payout summary</a></li>
 <li>Healthy People 2030 — health care access and quality: <a href="https://odphp.health.gov/healthypeople/objectives-and-data/browse-objectives/health-care-access-and-quality" target="_blank" rel="noopener">odphp.health.gov</a></li>
 </ul>
 </div></section>
@@ -207,6 +246,31 @@ function calc(){
   document.getElementById('result').innerHTML=msg;
 }
 calc();
+
+function money(n){return '$'+Math.round(n).toLocaleString();}
+function val(id){return parseFloat(document.getElementById(id).value)||0;}
+function savings(){
+  var patients=val('s-patients'),cur=val('s-current'),tgt=val('s-target'),rns=val('s-rns');
+  var diff=Math.max(0,cur-tgt);
+  var extraRNs=tgt>0?rns*(cur/tgt-1):0; if(extraRNs<0)extraRNs=0;
+  var hire=extraRNs*val('s-rncost');
+  var losDays=patients*val('s-los')*(1-Math.pow(1.02,-diff));
+  var losSave=losDays*val('s-daycost');
+  var readmits=patients*(val('s-readmit-rate')/100)*(1-Math.pow(1.04,-diff));
+  var readmitSave=readmits*val('s-readmit-cost');
+  var turnSave=val('s-retained')*val('s-turncost');
+  var agencySave=val('s-agency')*val('s-agency-premium');
+  var hacSave=val('s-hac')*val('s-hac-cost');
+  var claimSave=val('s-claims')*val('s-claim-cost');
+  var total=losSave+readmitSave+turnSave+agencySave+hacSave+claimSave;
+  var net=total-hire;
+  document.getElementById('savings-result').innerHTML=
+   '<strong>Cost to hire:</strong> '+extraRNs.toFixed(1)+' extra RNs = <strong>'+money(hire)+'/year</strong><br>'+
+   '<strong>Savings:</strong> shorter stays '+money(losSave)+' ('+Math.round(losDays).toLocaleString()+' days) · readmissions avoided '+money(readmitSave)+' ('+Math.round(readmits)+' readmissions) · turnover avoided '+money(turnSave)+' · agency premium avoided '+money(agencySave)+' · complications avoided '+money(hacSave)+' · lawsuits avoided '+money(claimSave)+'<br>'+
+   '<strong>Total savings: '+money(total)+'/year</strong><br>'+
+   '<strong style="font-size:1.2rem">Net: '+(net>=0?money(net)+' saved per year':money(-net)+' net cost per year')+'</strong>'+(net>=0?' — ratios pay for themselves on these numbers.':' — adjust the assumptions to your hospital; Illinois and Pennsylvania studies found savings offset hiring at scale.');
+}
+savings();
 </script>
 </body>
 </html>
