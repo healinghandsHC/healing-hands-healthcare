@@ -176,6 +176,11 @@ border-radius:999px;background:rgba(255,255,255,.25);color:#fff;font-size:17px;f
 .custom-count{width:110px;font-size:17px;padding:11px 13px;border-radius:14px;border:3px solid rgba(124,58,237,.45);font-family:inherit;color:#0b2b3a}
 .setup-summary{font-weight:900;color:#073b5c;font-size:17px}
 .mock-fullbank{font-weight:800;background:linear-gradient(135deg,#fef3c7,#fce7f3);border:2px dashed #d97706;border-radius:14px;padding:11px 15px}
+.case-panel{position:sticky;top:8px;z-index:40;border-radius:16px;padding:14px 18px;margin:0 0 14px;color:#073b5c;
+background:linear-gradient(135deg,#fef3c7,#fce7f3 60%,#ede9fe);border:3px solid #d97706;box-shadow:0 10px 26px rgba(7,59,92,.25);max-height:46vh;overflow:auto}
+.case-panel h3{margin:0 0 6px;color:#92400e}
+.case-panel .case-text{white-space:pre-line;font-size:16px}
+.type-note{font-weight:700}
 @media(max-width:640px){.tab{min-width:29%;font-size:14px;padding:12px 4px}.mod-body{padding:4px 15px 16px;font-size:16px}}
 </style></head><body>
 <header><a class="home" id="headerHome" href="https://healinghandshc.github.io/healing-hands-healthcare/">🏠 Home</a>
@@ -214,7 +219,7 @@ border-radius:999px;background:rgba(255,255,255,.25);color:#fff;font-size:17px;f
 <section id="panel-practice" role="tabpanel" hidden>
 <div class="card blue"><h2>✏️ Practice questions</h2>
 <p id="practiceInfo">Loading questions…</p>
-<p><b>Your choice:</b> pick how many questions <b>and</b> which topics — or leave everything selected for a full mixed set. You can exit and change your set anytime, go back and forth between questions, and check your Progress Report whenever you like. Every question shows its rationale, right or wrong.</p>
+<p><b>Your choice:</b> pick which topics, which <b>question types</b>, and how many questions — or leave everything selected for a full mixed set. You can exit and change your set anytime, go back and forth between questions, and check your Progress Report whenever you like. Every question shows its rationale, right or wrong.</p>
 <h3 class="setup-h">1️⃣ Which topics?</h3>
 <div class="topic-tools">
 <input class="topic-search" id="topicSearch" type="search" autocomplete="off" placeholder="🔎 Search topics…" hidden>
@@ -222,7 +227,14 @@ border-radius:999px;background:rgba(255,255,255,.25);color:#fff;font-size:17px;f
 <button type="button" class="btn amber" id="topicClear">Clear all</button>
 </div>
 <div id="topicBox"><p>Loading topics…</p></div>
-<h3 class="setup-h">2️⃣ How many questions?</h3>
+<h3 class="setup-h">2️⃣ Which question types?</h3>
+<p class="type-note" id="typeNote">Design your test: mix any styles — multiple choice, select-all-that-apply, fill-in-the-blank, bow-tie, matrix, case studies, and every other Next Generation style in this bank. Counts show what your selected topics hold.</p>
+<div class="topic-tools">
+<button type="button" class="btn teal" id="typeAll">✅ Select all types</button>
+<button type="button" class="btn amber" id="typeClear">Clear types</button>
+</div>
+<div id="typeBox"><p>Loading question types…</p></div>
+<h3 class="setup-h">3️⃣ How many questions?</h3>
 <div id="counts"></div>
 <p><label><b>Or type your own number:</b> <input class="custom-count" id="customCount" type="number" min="1" inputmode="numeric" placeholder="e.g. 37"></label></p>
 <p class="setup-summary" id="setupSummary" aria-live="polite"></p>
@@ -246,6 +258,7 @@ border-radius:999px;background:rgba(255,255,255,.25);color:#fff;font-size:17px;f
 <button class="btn purple" id="finishEarly" type="button">📊 Finish &amp; see report</button></div>
 <div class="bar"><i id="quizBar" style="width:0%"></i></div>
 <div class="qdots" id="qdots" aria-label="Jump to a question"></div>
+<div class="case-panel" id="casePanel" hidden></div>
 <h3 id="q"></h3><div id="opts"></div>
 <p id="why"></p>
 <div class="quizbar">
@@ -930,19 +943,32 @@ function norm(c){const out=[];
   const q=o.question||o.stem||o.prompt, ch=o.choices||o.options;
   if(q&&o.correctAnswer&&o.payload&&o.type){ // NCLEX / NGN item: keep full payload for partial-credit scoring
    const pl=o.payload;let stem=q;
-   if(pl.exhibit&&pl.exhibit.tabs)stem+='\n\n'+pl.exhibit.tabs.map(t=>t.title+': '+t.body).join('\n\n');
-   if(pl.trendTable)stem+='\n\n'+[pl.trendTable.columns.join(' | ')].concat(pl.trendTable.rows.map(r=>r.join(' | '))).join('\n');
+   const exhibitText=pl.exhibit&&pl.exhibit.tabs?pl.exhibit.tabs.map(t=>t.title+': '+t.body).join('\n\n'):'';
+   const trendText=pl.trendTable?[pl.trendTable.columns.join(' | ')].concat(pl.trendTable.rows.map(r=>r.join(' | '))).join('\n'):'';
+   if(exhibitText)stem+='\n\n'+exhibitText;
+   if(trendText)stem+='\n\n'+trendText;
+   // Case linkage: only a SHARED case/scenario id makes a true
+   // multi-question case set — never the question's own id.
+   const caseText=[o.caseText,o.scenarioText,o.case,o.scenario,pl.caseText,pl.scenarioText,pl.case,pl.scenario]
+    .find(v=>typeof v==='string'&&v.trim())||exhibitText||trendText||'';
    if(pl.columns&&pl.rows&&o.type==='highlight_table')stem+='\n\n'+[pl.columns.join(' | ')].concat(pl.rows.map(r=>r.join(' | '))).join('\n');
    const choices=(Array.isArray(ch)?ch:(pl.options||pl.segments||[])).map(x=>typeof x==='string'?x:(x.text||x.label||JSON.stringify(x)));
    out.push({q:stem,choices:choices,
     answer:(o.correctAnswer.correct&&o.correctAnswer.correct.length===1?o.correctAnswer.correct[0]:-1),
     why:o.rationale||'',topic:o.topic||topicOf(o)||ctx||'General / mixed topics',
     ngn:true,qtype:o.type,typeLabel:o.typeLabel||o.type,payload:pl,correctAnswer:o.correctAnswer,
-    difficulty:(typeof o.difficulty==='number'?o.difficulty:0),domain:o.domain||'',scenarioId:o.scenarioId||o.caseId||o.id||stem});
+    difficulty:(typeof o.difficulty==='number'?o.difficulty:0),domain:o.domain||'',
+    scenarioId:o.scenarioId||o.caseId||o.id||stem,
+    caseId:o.caseId||o.scenarioId||pl.caseId||pl.scenarioId||'',
+    caseTitle:o.caseTitle||o.scenarioTitle||pl.caseTitle||pl.scenarioTitle||'',
+    caseText:caseText,scenarioBased:!!caseText});
    return}
   if(q&&Array.isArray(ch)){out.push({q,choices:ch.map(x=>typeof x==='string'?x:(x.text||x.label||JSON.stringify(x))),
    answer:(typeof o.answer==='number'?o.answer:(typeof o.correctIndex==='number'?o.correctIndex:ch.findIndex(x=>x&&x.correct))),
-   why:o.rationale||o.explanation||o.why||o.feedback||'',topic:topicOf(o)||ctx||'General / mixed topics'});return}
+   why:o.rationale||o.explanation||o.why||o.feedback||'',topic:topicOf(o)||ctx||'General / mixed topics',
+   caseId:o.caseId||o.scenarioId||'',caseTitle:o.caseTitle||o.scenarioTitle||'',
+   caseText:(typeof (o.caseText||o.scenarioText||o.case||o.scenario)==='string'?(o.caseText||o.scenarioText||o.case||o.scenario):''),
+   scenarioBased:!!(o.caseText||o.scenarioText||o.case||o.scenario)});return}
   let next=topicOf(o)||ctx;
   const ownTitle=pickStr(o,['title','name','heading']);
   if(isTopicCode(next)&&isTopicName(ownTitle)){addTopicMapping(next,ownTitle);next=ownTitle}
@@ -1118,12 +1144,20 @@ function adaptReorder(){
  done.forEach(q=>{topicDone[q.topic]=(topicDone[q.topic]||0)+1;
   const s=scoreItem(q);topicRight[q.topic]=(topicRight[q.topic]||0)+(s.max?s.earned/s.max:0)});
  const head=qs.slice(0,i+1),tail=qs.slice(i+1).filter(q=>!q.checked),checkedTail=qs.slice(i+1).filter(q=>q.checked);
- tail.sort((a,b)=>{
-  const score=q=>Math.abs((q.difficulty||0)-adaptTheta)
-   -0.6*((topicDone[q.topic]?1-(topicRight[q.topic]/topicDone[q.topic]):0.5))
-   +((BLUEPRINT[q.domain]||0.1)<0.1?0.05:0);
-  return score(a)-score(b)});
- qs=head.concat(tail,checkedTail)}
+ const score=q=>Math.abs((q.difficulty||0)-adaptTheta)
+  -0.6*((topicDone[q.topic]?1-(topicRight[q.topic]/topicDone[q.topic]):0.5))
+  +((BLUEPRINT[q.domain]||0.1)<0.1?0.05:0);
+ // Case sets move as one unit, in order — adaptation never splits a case.
+ const units=[],seenCase=new Set();
+ for(const q of tail){
+  if(q.caseId&&tail.some(x=>x!==q&&x.caseId===q.caseId)){
+   if(seenCase.has(q.caseId))continue;
+   seenCase.add(q.caseId);
+   units.push(tail.filter(x=>x.caseId===q.caseId));
+  }else units.push([q]);
+ }
+ units.sort((a,b)=>(a.reduce((x,q)=>x+score(q),0)/a.length)-(b.reduce((x,q)=>x+score(q),0)/b.length));
+ qs=head.concat(units.flat(),checkedTail)}
 
 /* ---------- setup: practice topic + count selection ----------
    Practice only: students choose topics and how many questions.
@@ -1168,6 +1202,69 @@ function practicePool(questions,selectedKeys,nclex){
  const sel=selectedKeys instanceof Set?selectedKeys:new Set(selectedKeys||[]);
  return(questions||[]).filter(q=>sel.has(practiceTopicOf(q,nclex).key));
 }
+const QUESTION_TYPES=[
+ ['mcq','Multiple choice'],['sata','SATA — select all that apply'],
+ ['cloze','Fill-in-the-blank (cloze)'],['rationale','Rationale-linked (because…)'],
+ ['drag_drop','Drag & drop'],['select_n','Select N (pick exactly N)'],
+ ['matrix_mc','Matrix — one answer per row'],['matrix_mr','Matrix — multiple response'],
+ ['bowtie','Bow-tie'],['ordered','Ordered response (put in order)'],
+ ['grouping','Grouping'],['highlight_text','Highlight — text'],
+ ['highlight_table','Highlight — table / chart'],['trend','Trend (values over time)'],
+ ['exhibit','Exhibit / chart review'],['hotspot','Hot spot (click the area)'],
+ ['calculation','Calculation / dosage math']];
+const TYPE_LABELS=Object.fromEntries(QUESTION_TYPES);
+function typeOf(q){return (q&&q.qtype)||'mcq'}
+function typeLabelOf(q){return TYPE_LABELS[typeOf(q)]||(q&&q.typeLabel)||typeOf(q)}
+// True case sets: 2+ questions sharing one caseId, kept in bank order.
+function caseSetMap(questions){
+ const m=new Map();
+ for(const q of questions||[]){
+  if(!q||!q.caseId)continue;
+  if(!m.has(q.caseId))m.set(q.caseId,[]);
+  m.get(q.caseId).push(q);
+ }
+ for(const[k,v]of[...m])if(v.length<2)m.delete(k);
+ return m;
+}
+function isCaseItem(q,sets){
+ return !!q&&((q.caseId&&sets&&sets.has(q.caseId))||q.scenarioBased);
+}
+// Type filter: a question is in if its type is selected, OR case
+// studies are on and it is a case-set / scenario-based item. So
+// "Clear types + Case studies" = case studies only.
+function filterByTypes(questions,selectedTypes,caseOn,sets){
+ const sel=selectedTypes instanceof Set?selectedTypes:new Set(selectedTypes||[]);
+ return(questions||[]).filter(q=>sel.has(typeOf(q))||(caseOn&&isCaseItem(q,sets)));
+}
+function typeCounts(questions){
+ const m=new Map();
+ for(const q of questions||[])m.set(typeOf(q),(m.get(typeOf(q))||0)+1);
+ return m;
+}
+// Practice draw that never splits a case set: sets are drawn whole,
+// in order, questions contiguous. Exact count when singles can fill
+// the remainder; only whole-set integrity may push a set a few over.
+function drawPractice(pool,n,sets,rand){
+ rand=rand||Math.random;
+ n=Math.max(0,Math.min(n,(pool||[]).length));
+ const inPool=new Set(pool),units=[],seenCase=new Set();
+ for(const q of pool){
+  if(q.caseId&&sets&&sets.has(q.caseId)){
+   if(seenCase.has(q.caseId))continue;
+   seenCase.add(q.caseId);
+   const members=sets.get(q.caseId).filter(x=>inPool.has(x));
+   if(members.length)units.push(members);
+  }else units.push([q]);
+ }
+ units.sort(()=>rand()-.5);
+ const out=[];let remaining=n;
+ for(const u of units)if(u.length<=remaining){out.push(...u);remaining-=u.length;u._used=true}
+ if(remaining>0){
+  const left=units.filter(u=>!u._used).sort((a,b)=>a.length-b.length);
+  if(left.length)out.push(...left[0]);  // whole set, may exceed n slightly
+ }
+ return out;
+}
 function capPracticeCount(n,available){
  available=Math.max(0,Math.floor(Number(available)||0));
  n=Math.floor(Number(n)||0);
@@ -1176,6 +1273,7 @@ function capPracticeCount(n,available){
 }
 /*practice-setup:end*/
 let practiceSel=null,practiceCount=25,topicQuery='';
+let practiceTypes=null,practiceCase=true;
 function setupKey(){return 'hh_setup_'+(id||'course')}
 function allTopicKeys(){return practiceTopicGroups(bank,isNCLEX())
  .flatMap(g=>g.topics.map(t=>t.key))}
@@ -1189,15 +1287,28 @@ function ensurePracticeSel(){
     if(keep.length)practiceSel=new Set(keep);
    }
    if(saved&&Number(saved.count)>0)practiceCount=Number(saved.count);
+   if(saved&&Array.isArray(saved.types))practiceTypes=new Set(saved.types);
+   if(saved&&typeof saved.caseStudies==='boolean')practiceCase=saved.caseStudies;
   }catch(e){}
  }else practiceSel=new Set([...practiceSel].filter(k=>keys.includes(k)));
  return practiceSel;
 }
 function saveSetup(){
  try{localStorage.setItem(setupKey(),JSON.stringify(
-  {topics:[...ensurePracticeSel()],count:practiceCount}))}catch(e){}
+  {topics:[...ensurePracticeSel()],count:practiceCount,
+   types:practiceTypes?[...practiceTypes]:null,caseStudies:practiceCase}))}catch(e){}
 }
-function practiceAvailable(){return practicePool(bank,ensurePracticeSel(),isNCLEX()).length}
+function ensurePracticeTypes(){
+ const present=[...typeCounts(bank).keys()];
+ if(!practiceTypes)practiceTypes=new Set(present);
+ else practiceTypes=new Set([...practiceTypes].filter(t=>present.includes(t)));
+ return practiceTypes;
+}
+function practiceTopicPool(){return practicePool(bank,ensurePracticeSel(),isNCLEX())}
+function practiceFilteredPool(){
+ return filterByTypes(practiceTopicPool(),ensurePracticeTypes(),practiceCase,caseSetMap(bank));
+}
+function practiceAvailable(){return practiceFilteredPool().length}
 const COUNTS=[10,25,50,75,100,150];
 function mockCount(){const fit=COUNTS.filter(n=>n<=bank.length);return fit.length?fit[fit.length-1]:bank.length}
 function renderTopicBox(){
@@ -1224,22 +1335,60 @@ function renderTopicBox(){
  box.innerHTML=shown?html:'<div class="empty-note">🔎 No topics match “'+esc(topicQuery)+'”. Try a shorter word.</div>';
  box.querySelectorAll('[data-topic]').forEach(cb=>cb.onchange=()=>{
   if(cb.checked)sel.add(cb.dataset.topic);else sel.delete(cb.dataset.topic);
-  saveSetup();renderTopicBox();renderCounts();
+  saveSetup();refreshPracticeSetup();
  });
  box.querySelectorAll('[data-group-toggle]').forEach(b=>b.onclick=()=>{
   const g=groups.find(x=>x.group===b.dataset.groupToggle);if(!g)return;
   const keys=g.topics.map(t=>t.key),allOn=keys.every(k=>sel.has(k));
   keys.forEach(k=>allOn?sel.delete(k):sel.add(k));
-  saveSetup();renderTopicBox();renderCounts();
+  saveSetup();refreshPracticeSetup();
  });
 }
+function renderTypeBox(){
+ const box=$('typeBox');if(!box)return;
+ const topicPool=practiceTopicPool(),counts=typeCounts(topicPool);
+ const sets=caseSetMap(bank);
+ const caseInTopics=topicPool.filter(q=>isCaseItem(q,sets)).length;
+ const setQs=[...sets.values()].reduce((a,v)=>a+v.length,0);
+ const present=QUESTION_TYPES.map(([t])=>t).filter(t=>counts.has(t))
+  .concat([...counts.keys()].filter(t=>!TYPE_LABELS[t]));
+ ensurePracticeTypes();
+ if(present.length<=1&&!caseInTopics){
+  box.innerHTML='<div class="empty-note">✏️ Every question in this course is '+
+   esc(present.length?TYPE_LABELS[present[0]]||present[0]:'multiple choice')+
+   ' — nothing to pick here. Topics and count above still work.</div>';
+  return;
+ }
+ let chipN=0;
+ const chip=(key,label,count,on,extra)=>'<label class="topic-chip'+(on?'':' off')+
+  '" style="background:'+GRADS[(chipN++)%GRADS.length]+'"><input type="checkbox" data-'+extra+'="'+
+  esc(key)+'"'+(on?' checked':'')+'>'+esc(label)+'<span class="tcount">'+count+'</span></label>';
+ let html='<div class="topic-chips">'+present.map(t=>
+  chip(t,TYPE_LABELS[t]||t,counts.get(t),practiceTypes.has(t),'qtype')).join('')+'</div>';
+ // Case studies: honest label depending on what the bank really holds.
+ const caseLabel=sets.size?
+  '📋 Case studies — '+sets.size+' multi-question case set'+(sets.size===1?'':'s')+' ('+setQs+' questions, kept together)':
+  '📋 Case / scenario questions (single scenario items — no multi-question case sets in this bank yet)';
+ html+='<div class="topic-chips">'+chip('case',caseLabel,caseInTopics,practiceCase,'casetype')+'</div>'+
+  '<p class="type-note">Case panel stays pinned on screen while you answer its questions. '+
+  'Want <b>only</b> case studies? Tap “Clear types”, leave Case studies checked, then start.</p>';
+ box.innerHTML=html;
+ box.querySelectorAll('[data-qtype]').forEach(cb=>cb.onchange=()=>{
+  if(cb.checked)practiceTypes.add(cb.dataset.qtype);else practiceTypes.delete(cb.dataset.qtype);
+  saveSetup();renderTypeBox();renderCounts();
+ });
+ box.querySelectorAll('[data-casetype]').forEach(cb=>cb.onchange=()=>{
+  practiceCase=cb.checked;saveSetup();renderTypeBox();renderCounts();
+ });
+}
+function refreshPracticeSetup(){renderTopicBox();renderTypeBox();renderCounts()}
 function renderCounts(){
  const avail=practiceAvailable(),box=$('counts');box.innerHTML='';
  COUNTS.forEach((n,x)=>{
   const b=document.createElement('button');b.type='button';
   b.className='btn count count-chip '+['teal','blue','purple','amber'][x%4]+(practiceCount===n?' sel':'');
   b.textContent=n+' questions';b.disabled=n>avail;
-  b.title=n>avail?'Only '+avail+' questions in your selected topics':'';
+  b.title=n>avail?'Only '+avail+' questions in your selected topics + types':'';
   b.onclick=()=>{practiceCount=n;$('customCount').value='';saveSetup();renderCounts()};
   box.appendChild(b)});
  const all=document.createElement('button');all.type='button';
@@ -1250,16 +1399,17 @@ function renderCounts(){
  const custom=$('customCount');custom.max=avail||'';
  const chosen=capPracticeCount(practiceCount,avail);
  $('setupSummary').textContent=!avail?
-  '⚠️ No topics selected — pick at least one topic above to start.':
-  '✅ '+avail+' question'+(avail===1?'':'s')+' available in your selected topics · your set: '+chosen+' question'+(chosen===1?'':'s')+
-  (practiceCount>avail?' (capped at what your topics hold)':'')+'.';
+  '⚠️ Nothing matches — pick at least one topic and one question type (or Case studies) above.':
+  '✅ '+avail+' question'+(avail===1?'':'s')+' available in your selected topics + types · your set: '+chosen+' question'+(chosen===1?'':'s')+
+  (practiceCount>avail?' (capped at what your picks hold)':'')+
+  (caseSetMap(bank).size&&practiceCase?' · case sets stay together, so a set with cases may run a few questions over':'')+'.';
  $('startPractice').disabled=!avail;
  $('startPractice').textContent=avail?'▶ Start practice — '+chosen+' questions':'▶ Start practice';
 }
 function renderSetup(){
  $('practiceInfo').textContent=bank.length+' questions loaded for '+courseName+'.'+(isNCLEX()?' Practice is adaptive: difficulty and topic mix adjust to your answers within the topics you pick (practice adaptive, not official CAT).':'');
- ensurePracticeSel();
- renderTopicBox();renderCounts();
+ ensurePracticeSel();ensurePracticeTypes();
+ refreshPracticeSetup();
  const mb=$('mockBtnBox');mb.innerHTML='';
  if(isNCLEX()){
   $('mockInfo').textContent='NCLEX mock exam: choose 85, 100, 125, or 150 questions drawn across the full test plan — every topic, no topic filtering, exam-style — timed, with Next Generation partial-credit scoring. No feedback until the end, then full rationales. Practice simulation only — not the official exam.';
@@ -1279,6 +1429,9 @@ function renderSetup(){
 $('topicAll').onclick=()=>{practiceSel=new Set(allTopicKeys());saveSetup();renderTopicBox();renderCounts()};
 $('topicClear').onclick=()=>{practiceSel=new Set();saveSetup();renderTopicBox();renderCounts()};
 $('topicSearch').addEventListener('input',e=>{topicQuery=e.target.value;renderTopicBox()});
+$('typeAll').onclick=()=>{practiceTypes=new Set(typeCounts(bank).keys());practiceCase=true;
+ saveSetup();renderTypeBox();renderCounts()};
+$('typeClear').onclick=()=>{practiceTypes=new Set();saveSetup();renderTypeBox();renderCounts()};
 $('customCount').addEventListener('input',e=>{
  const v=parseInt(e.target.value,10);
  if(v>0){practiceCount=v;saveSetup();renderCounts()}
@@ -1329,6 +1482,8 @@ function serializeRun(){
   elapsedMs:elapsedNow(),savedAt:new Date().toISOString(),
   practiceTopics:mode==='practice'?[...ensurePracticeSel()]:undefined,
   practiceCount:mode==='practice'?practiceCount:undefined,
+  practiceTypes:mode==='practice'&&practiceTypes?[...practiceTypes]:undefined,
+  practiceCase:mode==='practice'?practiceCase:undefined,
   score:{answered:done.length,right:done.filter(q=>q.ok).length,total:qs.length}};
 }
 let serverTimer=null,serverPayload=undefined;
@@ -1399,7 +1554,9 @@ function resumeSaved(){
   const keys=allTopicKeys(),keep=s.practiceTopics.filter(k=>keys.includes(k));
   if(keep.length)practiceSel=new Set(keep);
   if(Number(s.practiceCount)>0)practiceCount=Number(s.practiceCount);
-  saveSetup();renderTopicBox();renderCounts();
+  if(Array.isArray(s.practiceTypes))practiceTypes=new Set(s.practiceTypes);
+  if(typeof s.practiceCase==='boolean')practiceCase=s.practiceCase;
+  saveSetup();refreshPracticeSetup();
  }
  qs=s.order.map((idx,x)=>({...bank[idx],picked:s.picked[x],checked:!!s.checked[x],ok:!!s.ok[x]}));
  i=s.pos;runActive=true;runPaused=false;runDone=false;
@@ -1464,12 +1621,15 @@ function start(n,m){
   ' (question '+(pendingSaved.pos+1)+' of '+pendingSaved.order.length+') will be discarded. Saved history stays.'))return;
  // Practice draws ONLY from the topics the student selected,
  // capped at what those topics hold. Mock is always the full bank.
- const pool=m==='practice'?practicePool(bank,ensurePracticeSel(),isNCLEX()):bank;
- if(m==='practice'&&!pool.length){alert('Pick at least one topic first.');return}
+ const pool=m==='practice'?practiceFilteredPool():bank;
+ if(m==='practice'&&!pool.length){alert('Pick at least one topic and one question type first.');return}
  n=capPracticeCount(n,pool.length);
  clearSavedRun(false);
  mode=m;adaptTheta=0;
- qs=(isNCLEX()?selectNCLEX(n,pool):[...pool].sort(()=>Math.random()-.5).slice(0,n))
+ const sets=caseSetMap(bank),poolHasCases=m==='practice'&&pool.some(q=>isCaseItem(q,sets)&&q.caseId&&sets.has(q.caseId));
+ qs=((m==='mock'&&isNCLEX())?selectNCLEX(n,bank):
+     poolHasCases?drawPractice(pool,n,sets):
+     isNCLEX()?selectNCLEX(n,pool):[...pool].sort(()=>Math.random()-.5).slice(0,n))
   .map(q=>({...q,picked:null,checked:false,ok:false}));
  i=0;runActive=true;runPaused=false;runDone=false;startedAt=Date.now();
  elapsedBase=0;segmentStart=Date.now();
@@ -1487,7 +1647,7 @@ function gradeRun(){qs.forEach(q=>{if(isAnswered(q)){q.checked=true;q.ok=scoreIt
 
 function renderNGN(it,o){
  const pl=it.payload||{},t=it.qtype,locked=mode==='practice'&&it.checked;
- const note=document.createElement('p');note.innerHTML='<b>'+esc(it.typeLabel||t)+'</b> · '+esc(it.topic||'');
+ const note=document.createElement('p');note.innerHTML='<b>'+esc(typeLabelOf(it))+'</b> · '+esc(topicLabel(it.topic||''));
  o.appendChild(note);
  const mkLabel=(text,picked,onpick,inputType)=>{
   const l=document.createElement('label');l.className='opt'+(picked?' picked':'');
@@ -1562,7 +1722,22 @@ function show(){
  $('prog').textContent=(mode==='mock'?'📝 Mock exam':'✏️ Practice')+' · Question '+(i+1)+' of '+qs.length+
   ' · '+answered().length+' answered';
  $('quizBar').style.width=Math.round(100*(i+1)/qs.length)+'%';
- $('q').textContent=it.q;
+ // Pinned case panel: the case stays visible across all its questions.
+ const caseMates=it.caseId?qs.filter(q=>q.caseId===it.caseId):[];
+ const inCaseSet=caseMates.length>=2;
+ const panel=$('casePanel');
+ if(inCaseSet||it.caseText){
+  const pos=inCaseSet?caseMates.indexOf(it)+1:0;
+  const caseText=it.caseText||(caseMates.find(q=>q.caseText)||{}).caseText||'';
+  panel.hidden=false;
+  panel.innerHTML='<h3>📋 '+(inCaseSet?'Case study — question '+pos+' of '+caseMates.length+' in this case':'Case / scenario')+
+   (it.caseTitle?' · '+esc(it.caseTitle):'')+'</h3>'+
+   (caseText?'<div class="case-text">'+esc(caseText)+'</div>':
+    '<div class="case-text">Several questions share this unfolding case — answer each one as the case develops.</div>');
+ }else{panel.hidden=true;panel.innerHTML=''}
+ let stem=it.q;
+ if(it.caseText&&stem.endsWith(it.caseText))stem=stem.slice(0,stem.length-it.caseText.length).trim();
+ $('q').textContent=stem;
  const o=$('opts');o.innerHTML='';
  if(it.ngn&&!['mcq','exhibit','trend'].includes(it.qtype)){renderNGN(it,o)}
  else if(it.ngn){renderNGN(it,o)}
