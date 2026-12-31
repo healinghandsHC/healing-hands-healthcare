@@ -35,7 +35,7 @@ function norm(c){const out=[];const walk=o=>{if(!o||typeof o!=='object')return;
   answer:(typeof o.answer==='number'?o.answer:(typeof o.correctIndex==='number'?o.correctIndex:ch.findIndex(x=>x&&x.correct))),
   why:o.rationale||o.explanation||''}); else Object.values(o).forEach(walk)};walk(c);return out}
 async function load(){
- const tok=sessionStorage.getItem('hh_api_token')||localStorage.getItem('hh_api_token')||sessionStorage.getItem('hh_access_token')||'';
+ const tok=sessionStorage.getItem('hh_access_token')||sessionStorage.getItem('hh_api_token')||localStorage.getItem('hh_api_token')||'';
  if(id.startsWith('tool-')){
   document.getElementById('title').textContent='Opening full tool…';
   document.getElementById('setup').innerHTML='<h2>Opening full tool…</h2><p id="status">Loading…</p>';
