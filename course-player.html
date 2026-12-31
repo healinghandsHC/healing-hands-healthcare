@@ -11,6 +11,15 @@ main{max-width:1200px;margin:auto;padding:16px}
 button{background:linear-gradient(90deg,#0e7c86,#1b6ac9);color:#fff;border:0;padding:10px 16px;border-radius:999px;font-weight:700;cursor:pointer;margin:4px}
 label{display:block;padding:8px;border:1px solid #cfe;border-radius:10px;margin:6px 0;cursor:pointer}
 .right{background:#e6f7e6}.wrong{background:#fdeaea}
+.report h2{margin:4px 0}.bar{height:14px;background:#e3edf5;border-radius:999px;overflow:hidden;margin:4px 0 10px}
+.bar i{display:block;height:100%;border-radius:999px}
+.strong{color:#0a7a42}.weak{color:#c0392b}.mid{color:#b7791f}
+.pill{display:inline-block;padding:4px 12px;border-radius:999px;color:#fff;font-weight:700;margin:2px}
+.pill.s{background:linear-gradient(90deg,#0a7a42,#12b76a)}.pill.w{background:linear-gradient(90deg,#c0392b,#ff5f6d)}.pill.m{background:linear-gradient(90deg,#b7791f,#f5a623)}
+table{width:100%;border-collapse:collapse}td,th{padding:6px 8px;border-bottom:1px solid #dbe7f0;text-align:left}
+#printsheet{display:none}
+@media print{body>*{display:none!important}#printsheet{display:block!important;color:#123;font-family:system-ui,sans-serif}
+#printsheet img{height:64px}#printsheet h1{color:#0e7c86}}
 </style></head><body>
 <header><a class="home" href="https://healinghandshc.github.io/healing-hands-healthcare/">🏠 Home</a>
 <h1 id="title">Full Course</h1><p>Owner / approved access only. © 2026 Derrick Collins / Healing Hands Healthcare</p></header>
@@ -19,7 +28,10 @@ label{display:block;padding:8px;border:1px solid #cfe;border-radius:10px;margin:
 <div id="counts"></div><p id="status">Loading course…</p></div>
 <div class="card" id="quiz" hidden><p id="prog"></p><h3 id="q"></h3><div id="opts"></div>
 <p id="why"></p><button id="check">Check answer</button><button id="next" hidden>Next</button></div>
-<div class="card" id="done" hidden><h2 id="score"></h2><button onclick="location.reload()">Start again</button></div>
+<div class="card report" id="done" hidden><h2 id="score"></h2><div id="report"></div>
+<button id="printbtn">🖨 Print / Save progress report (PDF)</button>
+<button onclick="location.reload()">Start again</button></div>
+<div id="printsheet"></div>
 <div class="card" id="lessons"></div>
 </main>
 <script>
@@ -27,16 +39,24 @@ label{display:block;padding:8px;border:1px solid #cfe;border-radius:10px;margin:
 // (owner session or approved 30-day code). No bank is in this page.
 const p=new URLSearchParams(location.search), id=p.get('resource')||'';
 const API='https://healing-hands-api.healinghandstogether.workers.dev';
-let qs=[],i=0,score=0,picked=null;
+let qs=[],i=0,score=0,picked=null,results=[],courseName='Full Course';
 const _frag=new URLSearchParams(location.hash.slice(1)).get('t');
 if(_frag){try{localStorage.setItem('hh_access_token',_frag);sessionStorage.setItem('hh_access_token',_frag)}catch(e){}try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
 const toks=[...new Set([_frag,localStorage.getItem('hh_access_token'),sessionStorage.getItem('hh_access_token'),localStorage.getItem('hh_api_token'),sessionStorage.getItem('hh_api_token')].filter(Boolean))];
-function norm(c){const out=[];const walk=o=>{if(!o||typeof o!=='object')return;
- if(Array.isArray(o)){o.forEach(walk);return}
- const q=o.question||o.stem||o.prompt, ch=o.choices||o.options;
- if(q&&Array.isArray(ch))out.push({q,choices:ch.map(x=>typeof x==='string'?x:(x.text||x.label||JSON.stringify(x))),
-  answer:(typeof o.answer==='number'?o.answer:(typeof o.correctIndex==='number'?o.correctIndex:ch.findIndex(x=>x&&x.correct))),
-  why:o.rationale||o.explanation||''}); else Object.values(o).forEach(walk)};walk(c);return out}
+function norm(c){const out=[];
+ const topicOf=o=>{for(const k of['topic','category','domain','section','module','subject','area','system','unit'])
+  if(o&&typeof o[k]==='string'&&o[k].trim())return o[k].trim();return ''};
+ const walk=(o,ctx,key)=>{if(!o||typeof o!=='object')return;
+  if(Array.isArray(o)){o.forEach(x=>walk(x,ctx,key));return}
+  const q=o.question||o.stem||o.prompt, ch=o.choices||o.options;
+  if(q&&Array.isArray(ch)){out.push({q,choices:ch.map(x=>typeof x==='string'?x:(x.text||x.label||JSON.stringify(x))),
+   answer:(typeof o.answer==='number'?o.answer:(typeof o.correctIndex==='number'?o.correctIndex:ch.findIndex(x=>x&&x.correct))),
+   why:o.rationale||o.explanation||'',topic:topicOf(o)||ctx||'General / mixed topics'});return}
+  let next=topicOf(o)||ctx;
+  if(!next&&['modules','lessons','learnModules','sections','topics','categories','units'].includes(key))
+   next=(typeof o.title==='string'&&o.title.trim())||(typeof o.name==='string'&&o.name.trim())||'';
+  for(const[k,v]of Object.entries(o))walk(v,next,k)};
+ walk(c,'','');return out}
 async function load(){
  const tok=toks[0]||'';
  if(id.startsWith('tool-')){
@@ -67,7 +87,7 @@ async function load(){
  const c=await r.json();
  if(c.url){location.replace(c.url);return}
  qs=norm(c);
- document.getElementById('title').textContent=c.name||c.title||'Full Course';
+ courseName=c.name||c.title||'Full Course';document.getElementById('title').textContent=courseName;
  document.getElementById('status').textContent=qs.length+' questions loaded.';
  const L=document.getElementById('lessons');const mods=c.modules||c.lessons||c.learnModules||[];
  if(Array.isArray(mods)&&mods.length){L.innerHTML='<h2>Lessons</h2>'+mods.map(m=>{
@@ -82,7 +102,7 @@ async function load(){
  const all=document.createElement('button');all.textContent='All '+qs.length;
  all.onclick=()=>start(qs.length);box.appendChild(all);
 }
-function start(n){qs=[...qs].sort(()=>Math.random()-.5).slice(0,n);i=0;score=0;
+function start(n){qs=[...qs].sort(()=>Math.random()-.5).slice(0,n);i=0;score=0;results=[];
  document.getElementById('setup').hidden=true;document.getElementById('quiz').hidden=false;show()}
 function show(){picked=null;const it=qs[i];
  document.getElementById('prog').textContent='Question '+(i+1)+' of '+qs.length;
@@ -93,16 +113,56 @@ function show(){picked=null;const it=qs[i];
   l.innerHTML='<input type="radio" name="a"> ';l.append(c);
   l.onclick=()=>picked=j;o.appendChild(l)})}
 document.getElementById('check').onclick=()=>{if(picked===null)return;const it=qs[i];
- const ok=picked===it.answer;if(ok)score++;
+ const ok=picked===it.answer;if(ok)score++;results.push({topic:it.topic||'General / mixed topics',ok});
  [...document.getElementById('opts').children].forEach((l,j)=>{
   if(j===it.answer)l.className='right';else if(j===picked)l.className='wrong'});
  document.getElementById('why').textContent=(ok?'Correct. ':'Not quite. ')+it.why;
  document.getElementById('check').hidden=true;document.getElementById('next').hidden=false};
+const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function topicStats(list){const m={};list.forEach(r=>{m[r.topic]=m[r.topic]||{t:0,c:0};m[r.topic].t++;if(r.ok)m[r.topic].c++});
+ return Object.entries(m).map(([topic,v])=>({topic,total:v.t,correct:v.c,pct:Math.round(100*v.c/v.t)}))
+  .sort((a,b)=>b.pct-a.pct||b.total-a.total)}
+function histKey(){return 'hh_progress_'+(id||'course')}
+function loadHist(){try{return JSON.parse(localStorage.getItem(histKey())||'[]')}catch(e){return[]}}
+function finish(){document.getElementById('quiz').hidden=true;
+ const d=document.getElementById('done');d.hidden=false;
+ const pct=Math.round(100*score/qs.length),now=new Date();
+ document.getElementById('score').textContent='Score: '+score+' / '+qs.length+' ('+pct+'%)';
+ const stats=topicStats(results);
+ const strong=stats.filter(x=>x.pct>=80),weak=stats.filter(x=>x.pct<70),mid=stats.filter(x=>x.pct>=70&&x.pct<80);
+ const hist=loadHist();
+ const prev=hist.length?hist[hist.length-1].pct:null;
+ hist.push({date:now.toISOString(),score,total:qs.length,pct,topics:stats});
+ try{localStorage.setItem(histKey(),JSON.stringify(hist.slice(-50)))}catch(e){}
+ const cum={};hist.forEach(h=>(h.topics||[]).forEach(t=>{cum[t.topic]=cum[t.topic]||{t:0,c:0};
+  cum[t.topic].t+=t.total;cum[t.topic].c+=t.correct}));
+ const cumStats=Object.entries(cum).map(([topic,v])=>({topic,total:v.t,correct:v.c,pct:Math.round(100*v.c/v.t)}))
+  .sort((a,b)=>a.pct-b.pct);
+ const trend=prev===null?'First saved attempt for this course.':
+  pct>prev?'📈 Improving — up from '+prev+'% last attempt.':
+  pct<prev?'📉 Down from '+prev+'% last attempt. Keep studying the weak topics below.':
+  '➡ Same as last attempt ('+prev+'%).';
+ const bar=x=>'<div><b>'+esc(x.topic)+'</b> — '+x.correct+'/'+x.total+' ('+x.pct+'%)</div>'+
+  '<div class="bar"><i style="width:'+x.pct+'%;background:'+(x.pct>=80?'linear-gradient(90deg,#0a7a42,#12b76a)':x.pct<70?'linear-gradient(90deg,#c0392b,#ff5f6d)':'linear-gradient(90deg,#b7791f,#f5a623)')+'"></i></div>';
+ const pills=(list,cls,none)=>list.length?list.map(x=>'<span class="pill '+cls+'">'+esc(x.topic)+' '+x.pct+'%</span>').join(' '):'<p>'+none+'</p>';
+ const histRows=hist.slice().reverse().map(h=>'<tr><td>'+new Date(h.date).toLocaleString()+'</td><td>'+h.score+'/'+h.total+'</td><td>'+h.pct+'%</td></tr>').join('');
+ const reportHtml='<h2>📊 Progress Report</h2><p><b>'+esc(courseName)+'</b> · '+now.toLocaleString()+
+  ' · '+qs.length+' questions</p><p>'+trend+'</p>'+
+  '<h3 class="strong">💪 Strong topics (80%+)</h3>'+pills(strong,'s','No strong topics yet — keep going.')+
+  '<h3 class="weak">📚 Weak topics — study these (under 70%)</h3>'+pills(weak,'w','No weak topics this run. Great work!')+
+  (mid.length?'<h3 class="mid">Getting there (70–79%)</h3>'+pills(mid,'m',''):'')+
+  '<h3>Topic breakdown — this attempt</h3>'+stats.map(bar).join('')+
+  '<h3>All-time topic strength (saved attempts)</h3>'+cumStats.map(bar).join('')+
+  '<h3>Attempt history</h3><table><tr><th>Date</th><th>Score</th><th>%</th></tr>'+histRows+'</table>'+
+  '<p><small>Progress is saved on this device/browser for this course.</small></p>';
+ document.getElementById('report').innerHTML=reportHtml;
+ document.getElementById('printsheet').innerHTML=
+  '<img src="logo-main.png" alt="Healing Hands Healthcare"><h1>Healing Hands Healthcare</h1>'+
+  '<h2>Progress Report — '+esc(courseName)+'</h2><p>'+now.toLocaleString()+' · Score: '+score+'/'+qs.length+' ('+pct+'%)</p>'+
+  reportHtml+'<p>© 2026 Derrick Collins / Healing Hands Healthcare</p>'}
+document.getElementById('printbtn').onclick=()=>window.print();
 document.getElementById('next').onclick=()=>{i++;
- if(i>=qs.length){document.getElementById('quiz').hidden=true;
-  const d=document.getElementById('done');d.hidden=false;
-  document.getElementById('score').textContent='Score: '+score+' / '+qs.length+
-   ' ('+Math.round(100*score/qs.length)+'%)'}else show()};
+ if(i>=qs.length)finish();else show()};
 if(!toks.length){
  const w=document.createElement('div');w.style.cssText='position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:99';
  w.innerHTML='<span style="position:absolute;top:40%;left:10%;transform:rotate(-28deg);font-size:30px;font-weight:800;color:rgba(0,120,130,.07)">© 2026 Derrick Collins / Healing Hands Healthcare</span>';
