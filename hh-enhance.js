@@ -355,7 +355,7 @@
       buy.href = BASE + "course-access.html?resource=" + encodeURIComponent(resource) + "&tab=buy";
       buy.textContent = "💳 Buy — $49 / 30 days";
       buy.className = a.className;
-      buy.style.cssText += ";background:linear-gradient(90deg,#d97706,#ef4444)!important;color:#fff!important";
+      buy.style.cssText += ";display:inline-block;align-self:flex-start;width:auto;margin-top:10px;padding:9px 18px;border:0;border-radius:999px;font-size:0.9rem;font-weight:800;line-height:1.4;text-align:center;text-decoration:none;white-space:nowrap;background:linear-gradient(90deg,#1479e6,#00897b)!important;color:#fff!important;box-shadow:0 14px 28px -16px rgba(20,121,230,.9)";
       a.parentNode.insertBefore(buy, a.nextSibling);
       a.parentNode.insertBefore(document.createTextNode(" "), buy);
     });
