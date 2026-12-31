@@ -1595,6 +1595,7 @@ The public site stays watermarked excerpts and free previews only, full copies o
 <label style="color:#fff;font-weight:700">Course / resource</label><select id="shareResource" style="width:100%;padding:11px;border-radius:10px;border:0;margin:6px 0 10px"><option value="tncc">TNCC Prep Program</option><option value="nclex">NCLEX Prep Program</option><option value="acls">ACLS Prep Course</option><option value="pals">PALS Prep Course</option><option value="cen">CEN Prep Course</option><option value="psych">Psych Certification Prep (PMH-BC)</option><option value="ccrn">CCRN — Critical Care</option><option value="pccn">PCCN — Progressive Care</option><option value="cmsrn">CMSRN — Med-Surg</option><option value="onc">ONC — Orthopaedic</option><option value="rnc-ob">RNC-OB — Obstetric</option><option value="rnc-nic">RNC-NIC — Neonatal ICU</option><option value="cpn">CPN — Pediatric</option><option value="capa">CAPA — Ambulatory Perianesthesia</option><option value="cpan">CPAN — Post Anesthesia</option><option value="cnor">CNOR — Perioperative</option><option value="crn">CRN — Radiology</option><option value="tcrn">TCRN — Trauma</option><option value="cfrn">CFRN — Flight</option><option value="ocn">OCN — Oncology</option><option value="chpn">CHPN — Hospice & Palliative</option><option value="cnn">CNN — Nephrology</option><option value="cgrn">CGRN — Gastroenterology</option><option value="book">Safe Staffing Saves Lives — full book (copy)</option><option value="master-paper">Master research paper (copy)</option><option value="rn-paper">RN ratio paper (copy)</option><option value="cna-paper">CNA ratio paper (copy)</option><option value="combined-paper">RN + CNA combined paper (copy)</option></select>
 <label style="color:#fff;font-weight:700">Person name</label><input id="shareName" autocomplete="off" style="width:100%;padding:11px;border-radius:10px;border:0;margin:6px 0 10px">
 <label style="color:#fff;font-weight:700">Person email</label><input id="shareEmail" type="email" autocomplete="off" style="width:100%;padding:11px;border-radius:10px;border:0;margin:6px 0 12px">
+<label style="color:#fff;font-weight:700">Access length</label><select id="shareDays" style="width:100%;padding:11px;border-radius:10px;border:0;margin:6px 0 12px"><option value="30" selected>30 days (default)</option><option value="60">60 days</option><option value="90">90 days</option><option value="180">6 months</option><option value="365">1 year</option><option value="730">2 years</option></select>
 <button class="ownerResBtn" type="button" onclick="ownerAccessGenerate(this)">Generate code &amp; email link + code</button>
 <p id="shareMsg" role="status" style="margin-top:10px"></p><div id="shareResult"></div></div>
 <div class="ownerResCard"><h3>Full courses — stored on GitHub</h3>
@@ -2059,11 +2060,7 @@ window.ownerOpenFullCourse=async function(resourceId,btn){
     var d=await call('/owner/access/list');
     var stored=(d.courseFiles||[]).filter(function(l){return l.resource_id===resourceId})[0];
     if(stored){window.open('course-player.html?resource='+encodeURIComponent(resourceId),'_blank','noopener');}
-    else{
-      var link=(d.shareLinks||[]).filter(function(l){return l.resource_id===resourceId})[0];
-      if(link&&link.url){window.open(link.url,'_blank','noopener');}
-      else alert('This full course is being moved to your private GitHub storage. It will open here as soon as its export finishes. The public page stays a free preview only.');
-    }
+    else alert('This full course is being moved to your private GitHub storage. It will open here as soon as its export finishes. The public page stays a free preview only.');
   }catch(e){alert(e.message);}
   btn.disabled=false;btn.textContent=old;
 };
@@ -2074,7 +2071,7 @@ window.ownerAccessGenerate=async function(btn){
     var d=await call('/owner/access/create',{method:'POST',body:JSON.stringify({
       resourceId:document.getElementById('shareResource').value,
       name:document.getElementById('shareName').value.trim(),
-      email:document.getElementById('shareEmail').value.trim(),sendEmail:true})});
+      email:document.getElementById('shareEmail').value.trim(),days:parseInt(document.getElementById('shareDays').value,10)||30,sendEmail:true})});
     msg.textContent='';showAccess(d.access,out);ownerAccessLoad();
   }catch(e){msg.textContent=e.message;}
   btn.disabled=false;
@@ -2092,7 +2089,7 @@ window.ownerAccessSetLink=async function(btn){
 window.ownerAccessApprove=async function(id,btn){
   btn.disabled=true;btn.textContent='Approving & emailing…';
   try{
-    var d=await call('/owner/access/request/approve',{method:'POST',body:JSON.stringify({id:id})});
+    var d=await call('/owner/access/request/approve',{method:'POST',body:JSON.stringify({id:id,days:parseInt((document.getElementById('shareDays')||{}).value,10)||30})});
     var box=document.getElementById('accessRequests');
     var div=document.createElement('div');showAccess(d.access,div);box.prepend(div);
     ownerAccessLoad(true);
