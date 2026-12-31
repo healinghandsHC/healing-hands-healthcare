@@ -830,6 +830,7 @@ async function hhAppDb(env){
   if(!hhAppReady){
     await db.sql("CREATE TABLE IF NOT EXISTS job_applications (id text PRIMARY KEY, status text, email text, payload jsonb, created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now())");
     await db.sql("CREATE INDEX IF NOT EXISTS job_applications_email_idx ON job_applications (email)");
+    await db.sql("CREATE TABLE IF NOT EXISTS job_postings (id text PRIMARY KEY, status text, payload jsonb, created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now())");
     await db.sql("CREATE TABLE IF NOT EXISTS application_files (id text PRIMARY KEY, application_id text, filename text, mime text, data text, created_at timestamptz DEFAULT now())");
     hhAppReady=true;
   }
@@ -876,6 +877,12 @@ async function hhHandleApplications(req,env,url,path,method){
     const role=R(body.role,80);
     if(name.length<2||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)||phone.length<7)return hhErr(req,400,'Full name, valid email, and phone are required');
     if(!HH_ROLES.includes(role))return hhErr(req,400,'Choose the role you are applying for');
+    let job=null;
+    if(body.jobId){
+      const jr=await db.sql("SELECT * FROM job_postings WHERE id=$1 LIMIT 1",[String(body.jobId).slice(0,80)]);
+      if(!jr.length||jr[0].status!=='Open')return hhErr(req,400,'That job posting is closed or no longer available — apply from the Jobs page or send a general application');
+      job=Object.assign({},jr[0].payload,{id:jr[0].id});
+    }
     if(body.workAuth!==true)return hhErr(req,400,'Please confirm you are authorized to work in the United States');
     if(body.backgroundConsent!==true)return hhErr(req,400,'Please consent to a background check and credential verification');
     if(body.attest!==true)return hhErr(req,400,'Please attest that your application is true and complete');
@@ -893,6 +900,8 @@ async function hhHandleApplications(req,env,url,path,method){
       availability:R(body.availability,1000),startDate:R(body.startDate,20),
       references:R(body.references,2000),resumeText:R(body.resumeText,5000),
       workAuth:true,backgroundConsent:true,attest:true,
+      jobId:job?job.id:'',jobTitle:job?job.title:'General application',
+      job:job?{id:job.id,title:job.title,role:job.role,facility:job.facility,city:job.city,state:job.state,shift:job.shift,pay:job.pay,type:job.type}:null,
       history:[{status:'Submitted',at:new Date().toISOString()}]
     };
     try{B(clean)}catch(e){return hhErr(req,400,'Do not enter a Social Security number on this application')}
@@ -909,10 +918,10 @@ async function hhHandleApplications(req,env,url,path,method){
     }
     const rows=await db.sql("INSERT INTO job_applications (id,status,email,payload) VALUES ($1,'Submitted',$2,$3::jsonb) RETURNING *",
       [id,email,JSON.stringify(clean)]);
-    const ownerEmailSent=await hhSendMail(env,'healinghandstogether@gmail.com','New application: '+name+' — '+role,
-      name+' applied online for '+role+'.\nEmail: '+email+'\nPhone: '+phone+'\nLicensed state(s): '+licenses.map(l=>l.state).join(', ')+'\nStatus: Submitted\n\nReview in Shift Pickup -> Owner tools -> Applications. Click the applicant to set up an interview or send an offer.');
+    const ownerEmailSent=await hhSendMail(env,'healinghandstogether@gmail.com','New application: '+name+' — '+(job?job.title:role),
+      name+' applied online for '+(job?job.title+' ('+role+')':role)+' (general application if no job named).\nEmail: '+email+'\nPhone: '+phone+'\nLicensed state(s): '+licenses.map(l=>l.state).join(', ')+'\nStatus: Submitted\n\nReview in Shift Pickup -> Owner tools -> Applications. Click the applicant to set up an interview or send an offer.');
     const applicantEmailSent=await hhSendMail(env,email,'Healing Hands Healthcare — application received',
-      'Hello '+name+',\n\nThank you for applying to Healing Hands Healthcare for '+role+'. Your application status is: Submitted.\n\nIf we move forward, we will email you interview details. Questions: healinghandstogether@gmail.com or (512) 693-7941.\n\nHealing Hands Healthcare');
+      'Hello '+name+',\n\nThank you for applying to Healing Hands Healthcare for '+(job?job.title:role)+'. Your application status is: Submitted.\n\nIf we move forward, we will email you interview details. Questions: healinghandstogether@gmail.com or (512) 693-7941.\n\nHealing Hands Healthcare');
     return hhJson(req,{ok:true,id,status:'Submitted',ownerEmailSent,applicantEmailSent},201);
   }
   /* Everything below: owner/manager only */
@@ -1008,11 +1017,65 @@ async function hhHandleApplications(req,env,url,path,method){
   return hhErr(req,404,'Not found');
 }
 
+/* ===== Healing Hands job postings (Dec 30, 2026) =====
+   Public: GET /jobs (Open only). Owner/manager: list all, post/edit,
+   close/reopen. Applying from a job stores the job on the application. */
+function hhJobView(row){return Object.assign({},row.payload||{},{id:row.id,status:row.status,createdAt:row.created_at,updatedAt:row.updated_at})}
+async function hhHandleJobs(req,env,url,path,method){
+  if(method==='OPTIONS')return hhJson(req,{ok:true});
+  if(!env.DATABASE_URL)return hhErr(req,500,'Database not configured');
+  const db=await hhAppDb(env);
+  if(path==='/jobs'&&method==='GET'){
+    const rows=await db.sql("SELECT * FROM job_postings WHERE status='Open' ORDER BY created_at DESC LIMIT 200");
+    return hhJson(req,{jobs:rows.map(hhJobView)});
+  }
+  const user=await hhAuth(db,req);
+  if(!user)return hhErr(req,401,'Login required');
+  if(!['owner','manager'].includes(user.role))return hhErr(req,403,'Owner or manager only');
+  if(path==='/owner/jobs'&&method==='GET'){
+    const rows=await db.sql("SELECT * FROM job_postings ORDER BY created_at DESC LIMIT 500");
+    return hhJson(req,{jobs:rows.map(hhJobView)});
+  }
+  let body={};
+  try{body=await req.clone().json()}catch(e){return hhErr(req,400,'Invalid job data')}
+  if(path==='/owner/jobs/close'||path==='/owner/jobs/reopen'){
+    const id=String(body.id||'');if(!id)return hhErr(req,400,'Job id required');
+    const st=path.endsWith('/close')?'Closed':'Open';
+    const u=await db.sql("UPDATE job_postings SET status=$2,updated_at=now() WHERE id=$1 RETURNING *",[id,st]);
+    if(!u.length)return hhErr(req,404,'Job not found');
+    return hhJson(req,{ok:true,job:hhJobView(u[0])});
+  }
+  if(path==='/owner/jobs'&&method==='POST'){
+    const title=R(body.title,160),role=R(body.role,80);
+    if(title.length<3)return hhErr(req,400,'Job title is required');
+    if(!HH_ROLES.includes(role))return hhErr(req,400,'Choose a role');
+    const state=String(body.state||'').toUpperCase().slice(0,2);
+    if(state&&!HH_STATES.has(state))return hhErr(req,400,'Invalid state');
+    const clean={title,role,facility:R(body.facility,200),city:R(body.city,80),state,
+      shift:R(body.shift,200),pay:R(body.pay,120),type:R(body.type,80),
+      description:R(body.description,5000),requirements:R(body.requirements,5000)};
+    try{B(clean)}catch(e){return hhErr(req,400,'Do not put a Social Security number in a job posting')}
+    const status=body.status==='Closed'?'Closed':'Open';
+    if(body.id){
+      const u=await db.sql("UPDATE job_postings SET status=$2,payload=$3::jsonb,updated_at=now() WHERE id=$1 RETURNING *",
+        [String(body.id),status,JSON.stringify(clean)]);
+      if(!u.length)return hhErr(req,404,'Job not found');
+      return hhJson(req,{ok:true,job:hhJobView(u[0])});
+    }
+    clean.postedBy=user.email;
+    const u=await db.sql("INSERT INTO job_postings (id,status,payload) VALUES ($1,$2,$3::jsonb) RETURNING *",
+      [k(),status,JSON.stringify(clean)]);
+    return hhJson(req,{ok:true,job:hhJobView(u[0])},201);
+  }
+  return hhErr(req,404,'Not found');
+}
+
 export default{async fetch(req,env,ctx){
   const url=new URL(req.url);
   const path=url.pathname.replace(/\/+$/,'')||'/';
   const method=req.method.toUpperCase();
   try{
+    if(path==='/jobs'||path.startsWith('/owner/jobs'))return await hhHandleJobs(req,env,url,path,method);
     if(path.startsWith('/applications/')||path.startsWith('/owner/applications'))return await hhHandleApplications(req,env,url,path,method);
     if(path.startsWith('/offer/'))return await hhHandleOffer(req,env,url,path,method);
     if(path.startsWith('/screening/'))return await hhHandleScreening(req,env,url,path,method);
@@ -1050,6 +1113,7 @@ export default{async fetch(req,env,ctx){
       }
     }
   }catch(e){
+    if(path==='/jobs'||path.startsWith('/owner/jobs'))return hhErr(req,500,'Jobs error: '+(e&&e.message||e));
     if(path.startsWith('/applications/')||path.startsWith('/owner/applications'))return hhErr(req,500,'Application error: '+(e&&e.message||e));
     if(path.startsWith('/offer/'))return hhErr(req,500,'Offer letter error: '+(e&&e.message||e));
     if(path.startsWith('/screening/'))return hhErr(req,500,'Screening error: '+(e&&e.message||e));
