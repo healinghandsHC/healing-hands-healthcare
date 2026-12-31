@@ -922,7 +922,16 @@ async function hhHandleApplications(req,env,url,path,method){
   if(path==='/owner/applications'&&method==='GET'){
     let rows=await db.sql("SELECT * FROM job_applications ORDER BY created_at DESC LIMIT 500");
     const out=[];
-    for(const row of rows)out.push(hhAppView(await hhAppSyncHired(db,row)));
+    for(const row of rows){
+      const v=hhAppView(await hhAppSyncHired(db,row));
+      try{
+        const o=await db.sql("SELECT status,payload,created_at FROM offer_letters WHERE payload->>'applicationId'=$1 OR email=$2 ORDER BY created_at DESC LIMIT 1",[row.id,row.email]);
+        if(o.length){const p=o[0].payload||{};
+          v.offerStatus=o[0].status==='signed'?'Accepted — signed':o[0].status==='rejected'?'Rejected':'Offer pending signature';
+          v.offerSignedAt=p.signedAt||null;v.offerRejectedAt=p.rejectedAt||null;v.offerSentAt=o[0].created_at;}
+      }catch(e){}
+      out.push(v);
+    }
     return hhJson(req,{applications:out});
   }
   if(path==='/owner/applications/resume'&&method==='GET'){
