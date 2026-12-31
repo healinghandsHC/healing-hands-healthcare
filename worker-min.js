@@ -453,6 +453,7 @@ const HH_RESOURCES={
  'tncc':{title:'TNCC Prep Program',kind:'course',preview:'tncc-prep.html'},
  'nclex':{title:'NCLEX Prep Program',kind:'course',preview:'nclex-prep.html'},
  'acls':{title:'ACLS Prep Course',kind:'course',preview:'acls-prep.html'},
+ 'bls':{title:'BLS Prep Course',kind:'course',preview:'bls-prep.html'},
  'pals':{title:'PALS Prep Course',kind:'course',preview:'pals-prep.html'},
  'cen':{title:'CEN Prep Course',kind:'course',preview:'cen-prep.html'},
  'psych':{title:'Psych Certification Prep Course (PMH-BC)',kind:'course',preview:'psych-prep.html'},
