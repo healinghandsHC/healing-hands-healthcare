@@ -454,6 +454,12 @@ const HH_RESOURCES={
  'nclex':{title:'NCLEX Prep Program',kind:'course',preview:'nclex-prep.html'},
  'acls':{title:'ACLS Prep Course',kind:'course',preview:'acls-prep.html'},
  'bls':{title:'BLS Prep Course',kind:'course',preview:'bls-prep.html'},
+ 'ns-assessment':{title:'Health Assessment — Nursing School Class',kind:'course',preview:'ns-assessment.html'},
+ 'ns-dosage':{title:'Dosage Calculation — Nursing School Class',kind:'course',preview:'ns-dosage.html'},
+ 'ns-labs':{title:'Labs and Electrolytes — Nursing School Class',kind:'course',preview:'ns-labs.html'},
+ 'ns-fundamentals':{title:'Fundamentals of Nursing — Nursing School Class',kind:'course',preview:'ns-fundamentals.html'},
+ 'ns-pharm':{title:'Pharmacology by System — Nursing School Class',kind:'course',preview:'ns-pharm.html'},
+ 'nursing-school-package':{title:'Nursing School Package (all classes)',kind:'course',preview:'nursing-school-package.html'},
  'pals':{title:'PALS Prep Course',kind:'course',preview:'pals-prep.html'},
  'cen':{title:'CEN Prep Course',kind:'course',preview:'cen-prep.html'},
  'psych':{title:'Psych Certification Prep Course (PMH-BC)',kind:'course',preview:'psych-prep.html'},
@@ -494,6 +500,15 @@ const HH_RESOURCES={
  'combined-paper':{title:'RN + CNA combined paper — full',kind:'material',files:['rn-cna-combined-paper-pdf','rn-cna-combined-paper-docx']}
 };
 const HH_SITE='https://healinghandshc.github.io/healing-hands-healthcare/';
+/* Nursing School Package: bundle code unlocks every package class;
+   single-class code unlocks that class only. Bundle price TBD by Derrick:
+   bundle is NOT sold via checkout/trial until priced. */
+const HH_PACKAGE_CLASSES=['ns-assessment','ns-dosage','ns-labs','ns-fundamentals','ns-pharm','ns-mental-health','ns-mother-baby','ns-peds','ns-medsurg'];
+function hhResourceAllowed(codeResourceId,requestedId){
+  if(!requestedId)return true;
+  if(codeResourceId===requestedId)return true;
+  return codeResourceId==='nursing-school-package'&&HH_PACKAGE_CLASSES.includes(requestedId);
+}
 /* Full tools are served by this Worker at each app's original base path so
    its router sees the path it was built for (blank main area otherwise).
    Owner = no watermark. Approved code = watermark retained. */
@@ -599,7 +614,7 @@ async function hhGrantFor(db,row){
   }
   let courseUrl=null;
   try{const cf=await db.sql("SELECT resource_id FROM course_files WHERE resource_id=$1 LIMIT 1",[row.resource_id]);
-  if(cf.length)courseUrl=HH_SITE+'course-player.html?resource='+encodeURIComponent(row.resource_id);}catch(e){}
+  if(row.resource_id==='nursing-school-package')courseUrl=HH_SITE+'nursing-school-package.html';else if(cf.length)courseUrl=HH_SITE+'course-player.html?resource='+encodeURIComponent(row.resource_id);}catch(e){}
   return{resourceId:row.resource_id,resourceTitle:res.title,kind:res.kind,
     previewUrl:res.preview?HH_SITE+res.preview:null,shareUrl:null,courseUrl:courseUrl,files:files,
     personName:row.person_name,expiresAt:row.expires_at};
@@ -633,7 +648,7 @@ async function hhHandleCourseAccess(req,env,url,path,method){
     const rows=await db.sql("SELECT * FROM access_codes WHERE code_hash=$1 LIMIT 1",[await L(hhNormCode(body.code))]);
     const row=rows[0];
     if(!row||row.person_email!==email)return hhErr(req,401,'That code does not match that email. Check both and try again.');
-    if(resourceId&&row.resource_id!==resourceId)return hhErr(req,403,'This code opens '+(row.resource_title||'a different resource')+' only — not this one.');
+    if(resourceId&&!hhResourceAllowed(row.resource_id,resourceId))return hhErr(req,403,'This code opens '+(row.resource_title||'a different resource')+' only — not this one.');
     if(row.status!=='active')return hhErr(req,403,'This code was revoked. Contact healinghandstogether@gmail.com.');
     if(new Date(row.expires_at).getTime()<Date.now())return hhErr(req,403,'This code expired on '+new Date(row.expires_at).toLocaleDateString('en-US',{timeZone:'America/New_York'})+'. Request access again for a new code.');
     await db.sql("UPDATE access_codes SET use_count=use_count+1,last_used_at=now() WHERE id=$1",[row.id]);
@@ -649,7 +664,7 @@ async function hhHandleCourseAccess(req,env,url,path,method){
     const row=rows[0];
     if(!row||new Date(row.sess_exp).getTime()<Date.now()||row.status!=='active'||new Date(row.expires_at).getTime()<Date.now())
       return hhErr(req,401,'Access session expired — enter your code again.');
-    if(body.resourceId&&row.resource_id!==String(body.resourceId))return hhErr(req,403,'This access opens a different resource only.');
+    if(body.resourceId&&!hhResourceAllowed(row.resource_id,String(body.resourceId)))return hhErr(req,403,'This access opens a different resource only.');
     return hhJson(req,{ok:true,grant:await hhGrantFor(db,row)});
   }
   /* Shared copy download for books/materials */
@@ -695,7 +710,7 @@ async function hhHandleCourseAccess(req,env,url,path,method){
       if(token){
         const rows=await db.sql("SELECT s.resource_id,s.expires_at AS sess_exp,c.status,c.expires_at FROM access_sessions s JOIN access_codes c ON c.id=s.code_id WHERE s.token_hash=$1 LIMIT 1",[await L(token)]);
         const row=rows[0];
-        if(row&&row.resource_id===resourceId&&row.status==='active'&&
+        if(row&&hhResourceAllowed(row.resource_id,resourceId)&&row.status==='active'&&
            new Date(row.sess_exp).getTime()>Date.now()&&new Date(row.expires_at).getTime()>Date.now())
           allowed=true;
       }
@@ -846,7 +861,7 @@ async function hhHandleCourseAccess(req,env,url,path,method){
       if(token){
         const rows=await db.sql("SELECT s.resource_id,s.code_id,s.expires_at AS sess_exp,c.status,c.expires_at FROM access_sessions s JOIN access_codes c ON c.id=s.code_id WHERE s.token_hash=$1 LIMIT 1",[await L(token)]);
         const row=rows[0];
-        if(row&&row.resource_id===resourceId&&row.status==='active'&&
+        if(row&&hhResourceAllowed(row.resource_id,resourceId)&&row.status==='active'&&
            new Date(row.sess_exp).getTime()>Date.now()&&new Date(row.expires_at).getTime()>Date.now())
           identity='code:'+row.code_id;
       }
@@ -1508,6 +1523,7 @@ async function hhHandleSales(req,env,url,path,method){
     if(R(body.website,200)||R(body.company,200))return hhJson(req,{ok:true,message:'Check your email for your trial code.'},201);
     const resourceId=String(body.resourceId||'');
     const res=HH_RESOURCES[resourceId];
+    if(resourceId==='nursing-school-package')return hhErr(req,400,'Nursing School Package bundle pricing is coming soon — each class is available individually, or enter a bundle code if you have one.');
     if(!res||res.kind!=='course')return hhErr(req,400,'Choose a course or tool for your 3-day trial');
     const name=R(body.name,120),email=String(body.email||'').trim().toLowerCase();
     const phone=hhNormPhone(body.phone);
@@ -1564,6 +1580,7 @@ async function hhHandleSales(req,env,url,path,method){
     const body=await req.clone().json().catch(()=>({}));
     const resourceId=String(body.resourceId||'');
     const res=HH_RESOURCES[resourceId];
+    if(resourceId==='nursing-school-package')return hhErr(req,400,'Nursing School Package bundle pricing is coming soon — each class is available individually, or enter a bundle code if you have one.');
     if(!res||res.kind!=='course')return hhErr(req,400,'Choose a course or tool to buy');
     const days=parseInt(body.days,10);
     if(!HH_PRICES[days])return hhErr(req,400,'Choose 30, 90, or 180 days');
