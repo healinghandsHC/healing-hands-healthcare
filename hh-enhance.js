@@ -351,6 +351,15 @@
       var resource = decodeURIComponent(m[1]);
       if (["book","master-paper","rn-paper","cna-paper","combined-paper"].indexOf(resource) > -1) return;
       a.dataset.hhBuyAdded = "1";
+      a.dataset.hhRequestLink = "1";
+      a.style.display = "none";
+      var trial = document.createElement("a");
+      trial.href = BASE + "course-access.html?resource=" + encodeURIComponent(resource) + "&tab=trial";
+      trial.textContent = "🎁 Try free 3 days";
+      trial.className = a.className;
+      trial.style.cssText += ";display:inline-block;align-self:flex-start;width:auto;margin-top:10px;padding:9px 18px;border:0;border-radius:999px;font-size:0.9rem;font-weight:800;line-height:1.4;text-align:center;text-decoration:none;white-space:nowrap;background:linear-gradient(90deg,#f59e0b,#db2777 60%,#7c3aed)!important;color:#fff!important;box-shadow:0 14px 28px -16px rgba(219,39,119,.9)";
+      a.parentNode.insertBefore(trial, a.nextSibling);
+      a.parentNode.insertBefore(document.createTextNode(" "), trial);
       var buy = document.createElement("a");
       buy.href = BASE + "course-access.html?resource=" + encodeURIComponent(resource) + "&tab=buy";
       buy.textContent = "💳 Buy — $49 / 30 days";
@@ -359,6 +368,20 @@
       a.parentNode.insertBefore(buy, a.nextSibling);
       a.parentNode.insertBefore(document.createTextNode(" "), buy);
     });
+    /* Request access is for signed-in employees/owner only (public gets
+       Buy + free trial + Enter my code). Book/paper request-a-copy links
+       are untouched. Reveal only after the session checks out. */
+    var tk = token();
+    if (tk && links.length) {
+      fetch(API + "/auth/me", { headers: { Authorization: "Bearer " + tk } })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) {
+          var role = d && d.user && d.user.role;
+          if (role === "employee" || role === "manager" || role === "owner") {
+            document.querySelectorAll('a[data-hh-request-link="1"]').forEach(function (x) { x.style.display = ""; });
+          }
+        }).catch(function () {});
+    }
   });
 
   safe(function () {
@@ -442,6 +465,7 @@
             "<div class='hhx-card' style='background:linear-gradient(135deg,#d97706,#ef4444);cursor:default'><b>$" + ((t.revenueCents || 0) / 100).toFixed(2) + "</b><span>Revenue</span></div>" +
             "<div class='hhx-card' style='background:linear-gradient(135deg,#00897b,#12b76a);cursor:default'><b>" + (t.sales || 0) + "</b><span>Sales</span></div>" +
             "<div class='hhx-card' style='background:linear-gradient(135deg,#0891b2,#1479e6);cursor:default'><b>" + (t.reviews || 0) + "</b><span>Reviews" + (t.averageStars ? " · ★" + t.averageStars : "") + "</span></div>" +
+            "<div class='hhx-card' style='background:linear-gradient(135deg,#f59e0b,#db2777 60%,#7c3aed);cursor:default'><b>" + (t.trials || 0) + "</b><span>Free trials" + (t.trialsActive ? " · " + t.trialsActive + " active" : "") + "</span></div>" +
             "</div>";
           html += "<h4 style='margin:12px 0 6px'>Recent orders</h4>";
           html += (d.orders || []).length ? (d.orders || []).slice(0, 20).map(function (o) {
@@ -449,6 +473,13 @@
               esc(o.resource_title) + "</b> · " + esc(o.days) + " days · $" + (Number(o.amount_cents) / 100) +
               " · " + esc(o.status) + " · " + esc(o.person_name) + " (" + esc(o.person_email) + ")</p>";
           }).join("") : "<p>No orders yet.</p>";
+          html += "<h4 style='margin:12px 0 6px'>Recent free trials</h4>";
+          html += (d.trials || []).length ? (d.trials || []).slice(0, 20).map(function (x) {
+            return "<p style='margin:4px 0'>" + esc(new Date(x.created_at).toLocaleDateString()) + " · <b>" +
+              esc(x.resource_title) + "</b> · " + esc(x.person_name) + " (" + esc(x.person_email) + ")" +
+              (x.expires_at ? " · ends " + esc(new Date(x.expires_at).toLocaleDateString()) : "") +
+              " · " + esc(x.code_status || "") + "</p>";
+          }).join("") : "<p>No free trials yet.</p>";
           html += "<h4 style='margin:12px 0 6px'>Recent reviews</h4>";
           html += (d.reviews || []).length ? (d.reviews || []).slice(0, 20).map(function (r) {
             return "<p style='margin:4px 0'>★" + esc(r.stars) + " · <b>" + esc(r.resource_title) + "</b> — “" +
