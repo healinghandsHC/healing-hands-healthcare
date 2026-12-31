@@ -2209,4 +2209,125 @@ var obs=new MutationObserver(function(){if(document.getElementById('myAccessList
 obs.observe(document.documentElement,{childList:true,subtree:true});
 })();
 </script>
+<script>/* hh-applications 2026-12-30 */
+(function(){"use strict";
+var API="https://healing-hands-api.healinghandstogether.workers.dev";
+function tok(){try{return sessionStorage.getItem("hh_api_token")||localStorage.getItem("hh_api_token")}catch(e){return null}}
+function E(v){return String(v==null?"":v).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+async function call(path,opts){opts=opts||{};var r=await fetch(API+path,{method:opts.method||"GET",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok()},body:opts.body?JSON.stringify(opts.body):undefined});var d=await r.json().catch(function(){return{}});if(!r.ok)throw new Error(d.error||("API "+r.status));return d}
+var RATES={"Registered Nurse (RN)":{CO:50,MD:65,NY:80,NJ:80,CA:80,OR:80,DC:80,PA:51,IN:55},
+"Certified Nursing Assistant (CNA)":{CO:30,MD:30,NY:40,NJ:40,CA:40,OR:40,DC:40,PA:24},
+"Respiratory Therapist":{CO:45,MD:60,NY:75,NJ:75,CA:75,OR:75,DC:75,PA:46,IN:50},
+"Licensed Practical Nurse (LPN)":{},"Physical Therapist":{}};
+var apps=[],current=null;
+function pill(s){var c={"Submitted":"#0284c7","Reviewing":"#7c3aed","Interviewing":"#d97706","Offer Sent":"#db2777","Hired":"#059669","Not Selected":"#6b7280","Offer Declined":"#b91c1c"}[s]||"#0284c7";
+ return '<span style="background:'+c+';color:#fff;font-weight:800;padding:4px 12px;border-radius:999px;font-size:13px">'+E(s)+'</span>'}
+function btn(label,bg,fn){return '<button type="button" style="background:'+bg+';color:#fff;border:0;font-weight:800;padding:12px 18px;border-radius:12px;cursor:pointer;margin:4px 6px 4px 0" onclick="'+fn+'">'+label+'</button>'}
+window.hhAppsOpen=async function(){
+ var old=document.getElementById("hhAppsPanel");if(old)old.remove();
+ var p=document.createElement("div");p.id="hhAppsPanel";
+ p.style.cssText="position:fixed;inset:0;z-index:9999;background:rgba(6,42,77,.55);overflow:auto;padding:18px";
+ p.innerHTML='<div style="max-width:920px;margin:0 auto;background:linear-gradient(160deg,#ecfdf5,#dbeafe);border:3px solid #10b981;border-radius:22px;padding:22px;color:#062a4d">'+
+ '<h2 style="margin:0 0 4px">Applications</h2><p>Submitted → Reviewing → Interviewing → Offer → Hired. Click an applicant to open them.</p>'+
+ '<div>'+btn("Refresh","linear-gradient(90deg,#00897b,#12b76a)","hhAppsOpen()")+btn("Close","linear-gradient(90deg,#7c3aed,#db2777)","document.getElementById('hhAppsPanel').remove()")+'</div>'+
+ '<div id="hhAppsList"><p>Loading…</p></div><div id="hhAppDetail"></div></div>';
+ document.body.appendChild(p);
+ try{var d=await call("/owner/applications");apps=d.applications||[];renderList()}
+ catch(e){document.getElementById("hhAppsList").innerHTML="<p>"+E(e.message)+"</p>"}
+};
+function renderList(){
+ var box=document.getElementById("hhAppsList");if(!box)return;
+ if(!apps.length){box.innerHTML="<p>No applications yet. Public applications from the Apply page land here as Submitted.</p>";return}
+ box.innerHTML=apps.map(function(a,i){
+  return '<div onclick="hhAppShow('+i+')" style="cursor:pointer;background:linear-gradient(135deg,#e6fff7,#e3f2ff);border:2px solid #12b76a;border-radius:16px;padding:14px;margin:10px 0">'+
+  '<b style="font-size:18px">'+E(a.name)+'</b> '+pill(a.status)+'<br>'+E(a.role)+' · '+E(a.email)+' · '+E(a.phone)+
+  '<br>Licensed: '+E((a.licenses||[]).map(function(l){return l.state}).join(", "))+' · Applied '+E(String(a.createdAt||"").slice(0,10))+'</div>'}).join("");
+}
+window.hhAppShow=function(i){
+ current=apps[i];var a=current,box=document.getElementById("hhAppDetail");if(!box)return;
+ var lic=(a.licenses||[]).map(function(l){return l.state+" "+(l.type||"")+" "+(l.number||"")+(l.expiry?" exp "+l.expiry:"")}).join("<br>");
+ var rates=(a.licenses||[]).map(function(l){
+  var def=(RATES[a.role]||{})[l.state]||"";
+  return '<label style="font-weight:700">'+E(l.state)+' rate $/hr <input class="hhRate" data-state="'+E(l.state)+'" type="number" step="0.01" min="1" value="'+def+'" style="width:110px;padding:9px;border-radius:10px;border:2px solid #99e5d6"></label>'}).join(" ");
+ box.innerHTML='<div style="background:#fff;border:2px solid #38bdf8;border-radius:18px;padding:18px;margin-top:16px">'+
+ '<h3 style="margin:0">'+E(a.name)+' '+pill(a.status)+'</h3>'+
+ '<p><b>'+E(a.role)+'</b><br>'+E(a.email)+' · '+E(a.phone)+'<br>'+E([a.address,a.city,a.state,a.zip].filter(Boolean).join(", "))+'</p>'+
+ '<p><b>Licenses</b><br>'+lic+'</p>'+
+ (a.certifications?'<p><b>Certifications:</b> '+E(a.certifications)+' '+E(a.certExpiry||"")+'</p>':"")+
+ (a.education?'<p><b>Education:</b> '+E(a.education)+'</p>':"")+
+ (a.experience?'<p><b>Experience</b> ('+E(a.experienceYears||"?")+' yrs): '+E(a.experience)+'</p>':"")+
+ (a.specialties?'<p><b>Specialties:</b> '+E(a.specialties)+'</p>':"")+
+ (a.availability?'<p><b>Availability:</b> '+E(a.availability)+(a.startDate?" · start "+E(a.startDate):"")+'</p>':"")+
+ (a.references?'<p><b>References:</b> '+E(a.references)+'</p>':"")+
+ (a.resumeText?'<p><b>Resume summary:</b> '+E(a.resumeText)+'</p>':"")+
+ (a.resumeFile?btn("Download resume: "+E(a.resumeFile),"linear-gradient(90deg,#0891b2,#1479e6)","hhAppResume()"):"")+
+ (a.interview?'<p><b>Interview:</b> '+E(a.interview.date)+' '+E(a.interview.time)+' · '+E(a.interview.location)+(a.interview.interviewer?" · "+E(a.interview.interviewer):"")+'</p>':"")+
+ '<h4>Set up interview</h4><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px">'+
+ '<label>Date <input id="hhIvDate" type="date" style="width:100%;padding:10px;border-radius:10px;border:2px solid #99e5d6"></label>'+
+ '<label>Time <input id="hhIvTime" placeholder="2:00 PM ET" style="width:100%;padding:10px;border-radius:10px;border:2px solid #99e5d6"></label>'+
+ '<label>Location / link <input id="hhIvLoc" placeholder="Phone, Zoom link, address" style="width:100%;padding:10px;border-radius:10px;border:2px solid #99e5d6"></label>'+
+ '<label>Interviewer <input id="hhIvWho" style="width:100%;padding:10px;border-radius:10px;border:2px solid #99e5d6"></label></div>'+
+ '<label style="display:block;margin-top:10px">Notes for applicant <input id="hhIvNotes" style="width:100%;padding:10px;border-radius:10px;border:2px solid #99e5d6"></label>'+
+ '<div style="margin-top:12px">'+
+ btn("Mark Reviewing","linear-gradient(90deg,#7c3aed,#9333ea)","hhAppReview()")+
+ btn("Set interview — email applicant","linear-gradient(90deg,#d97706,#f59e0b)","hhAppInterview()")+
+ btn("Not selected — email applicant","linear-gradient(90deg,#6b7280,#374151)","hhAppReject()")+'</div>'+
+ '<h4>Offer job</h4><p>One offer letter listing the rate for each licensed state. Hitting Offer generates it and emails it with the e-sign link and their Shift Pickup invite code.</p>'+
+ '<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:end">'+rates+
+ '<label style="font-weight:700">Worker type <select id="hhOfferType" style="padding:10px;border-radius:10px;border:2px solid #99e5d6"><option value="w2">W-2</option><option value="1099">1099</option><option value="both">Both</option></select></label>'+
+ '<label style="font-weight:700">Hire date <input id="hhOfferDate" type="date" value="'+new Date().toISOString().slice(0,10)+'" style="padding:10px;border-radius:10px;border:2px solid #99e5d6"></label></div>'+
+ '<div style="margin-top:12px">'+btn("Offer — generate &amp; email offer letter","linear-gradient(90deg,#db2777,#7c3aed)","hhAppOffer()")+'</div>'+
+ '<p id="hhAppMsg" role="status" style="font-weight:700"></p></div>';
+ box.scrollIntoView({behavior:"smooth"});
+};
+function msg(t){var m=document.getElementById("hhAppMsg");if(m)m.textContent=t}
+async function act(path,body,label){
+ try{msg(label+"…");var d=await call(path,{method:"POST",body:body});
+  var i=apps.findIndex(function(x){return x.id===current.id});if(i>=0)apps[i]=d.application;
+  renderList();hhAppShow(i>=0?i:0);
+  msg(label+" done ✓ Status: "+d.application.status+(d.emailSent===true?" · email sent":d.emailSent===false?" · EMAIL FAILED — check mailer":""));
+ }catch(e){msg(e.message)}
+}
+window.hhAppReview=function(){act("/owner/applications/review",{id:current.id},"Marking Reviewing")};
+window.hhAppInterview=function(){act("/owner/applications/interview",{id:current.id,
+ date:document.getElementById("hhIvDate").value,time:document.getElementById("hhIvTime").value,
+ location:document.getElementById("hhIvLoc").value,interviewer:document.getElementById("hhIvWho").value,
+ notes:document.getElementById("hhIvNotes").value},"Setting interview")};
+window.hhAppReject=function(){var r=prompt("Reason (optional, included in their email):","");if(r===null)return;
+ act("/owner/applications/reject",{id:current.id,reason:r},"Marking Not Selected")};
+window.hhAppOffer=function(){
+ var states=Array.prototype.map.call(document.querySelectorAll(".hhRate"),function(inp){
+  return{state:inp.dataset.state,rate:Number(inp.value)}});
+ if(states.some(function(s){return!(s.rate>0)})){msg("Enter a rate for every licensed state first.");return}
+ if(!confirm("Send the offer letter to "+current.name+" ("+current.email+")?"))return;
+ act("/owner/applications/offer",{id:current.id,states:states,
+  workerType:document.getElementById("hhOfferType").value,
+  hireDate:document.getElementById("hhOfferDate").value},"Sending offer")};
+window.hhAppResume=async function(){
+ try{var d=await call("/owner/applications/resume?id="+encodeURIComponent(current.id));
+  var bin=atob(d.data),arr=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+  var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([arr],{type:d.mime||"application/octet-stream"}));
+  a.download=d.filename||"resume";a.click();
+ }catch(e){msg(e.message)}};
+var checked=false;
+async function inject(){
+ if(document.getElementById("hhAppsBtn")||!tok())return;
+ if(!checked){checked=true;
+  try{var me=await call("/auth/me");var role=me.user&&me.user.role;
+   if(role!=="owner"&&role!=="manager")return;window.__hhAppsRole=role;
+  }catch(e){checked=false;return}}
+ if(!window.__hhAppsRole)return;
+ var b=document.createElement("button");b.id="hhAppsBtn";b.type="button";b.textContent="Applications";
+ b.style.cssText="background:linear-gradient(90deg,#db2777,#7c3aed);color:#fff;border:0;font-weight:800;padding:12px 20px;border-radius:12px;cursor:pointer;margin:4px 6px 4px 0";
+ b.onclick=window.hhAppsOpen;
+ var heads=document.querySelectorAll("h2"),placed=false;
+ for(var i=0;i<heads.length;i++){if(heads[i].textContent.trim()==="Owner tools"){
+  var row=heads[i].parentElement.querySelector(".row");if(row){row.appendChild(b);placed=true}break}}
+ if(!placed){b.style.position="fixed";b.style.right="16px";b.style.bottom="16px";b.style.zIndex="9998";document.body.appendChild(b)}
+}
+new MutationObserver(function(){inject()}).observe(document.documentElement,{childList:true,subtree:true});
+inject();
+})();
+</script>
 </body></html>
