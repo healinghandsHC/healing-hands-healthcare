@@ -391,6 +391,8 @@ async function hhAccessDb(env){
     await db.sql("CREATE TABLE IF NOT EXISTS access_requests (id text PRIMARY KEY, person_name text, person_email text, resource_id text, resource_title text, message text, status text DEFAULT 'pending', created_at timestamptz DEFAULT now(), decided_at timestamptz)");
     await db.sql("CREATE TABLE IF NOT EXISTS access_sessions (token_hash text PRIMARY KEY, code_id text, resource_id text, person_email text, expires_at timestamptz, created_at timestamptz DEFAULT now())");
     await db.sql("CREATE TABLE IF NOT EXISTS course_share_links (resource_id text PRIMARY KEY, url text, updated_at timestamptz DEFAULT now())");
+    await db.sql("CREATE TABLE IF NOT EXISTS course_files (resource_id text PRIMARY KEY, title text, size_bytes bigint, sha256 text, chunks int, updated_at timestamptz DEFAULT now())");
+    await db.sql("CREATE TABLE IF NOT EXISTS course_file_chunks (resource_id text, idx int, data text, PRIMARY KEY(resource_id,idx))");
     hhAccessReady=true;
   }
   return db;
@@ -435,8 +437,11 @@ async function hhGrantFor(db,row){
     const meta=await db.sql("SELECT id,title,filename FROM owner_resources WHERE id IN ($1,$2)",[res.files[0],res.files[1]||res.files[0]]);
     files=res.files.map(fid=>{const m=meta.find(x=>x.id===fid);return{id:fid,title:m?m.title:fid,filename:m?m.filename:fid}});
   }
+  let courseUrl=null;
+  try{const cf=await db.sql("SELECT resource_id FROM course_files WHERE resource_id=$1 LIMIT 1",[row.resource_id]);
+  if(cf.length)courseUrl=HH_SITE+'course-player.html?resource='+encodeURIComponent(row.resource_id);}catch(e){}
   return{resourceId:row.resource_id,resourceTitle:res.title,kind:res.kind,
-    previewUrl:res.preview?HH_SITE+res.preview:null,shareUrl:shareUrl,files:files,
+    previewUrl:res.preview?HH_SITE+res.preview:null,shareUrl:shareUrl,courseUrl:courseUrl,files:files,
     personName:row.person_name,expiresAt:row.expires_at};
 }
 async function hhHandleCourseAccess(req,env,url,path,method){
@@ -514,6 +519,38 @@ async function hhHandleCourseAccess(req,env,url,path,method){
     if(['https://healinghandshc.github.io','http://localhost:8000','http://127.0.0.1:8000'].includes(origin))h['Access-Control-Allow-Origin']=origin;
     return new Response(bytes,{status:200,headers:h});
   }
+  /* Full course file: owner, or approved code session for that one course.
+     Course JSON source is stored in the private GitHub repo
+     healinghandsHC/healing-hands-courses; chunks here are the gated copy. */
+  if(path==='/courses/file'&&method==='GET'){
+    const resourceId=url.searchParams.get('resource')||'';
+    if(!HH_RESOURCES[resourceId]||HH_RESOURCES[resourceId].kind!=='course')
+      return hhErr(req,400,'Choose a course');
+    let allowed=false;
+    const owner=await hhAuth(db,req).catch(()=>null);
+    if(owner&&owner.role==='owner')allowed=true;
+    if(!allowed){
+      const auth=req.headers.get('Authorization')||'';
+      const token=(auth.startsWith('Bearer ')?auth.slice(7).trim():'')||url.searchParams.get('token')||'';
+      if(token){
+        const rows=await db.sql("SELECT s.resource_id,s.expires_at AS sess_exp,c.status,c.expires_at FROM access_sessions s JOIN access_codes c ON c.id=s.code_id WHERE s.token_hash=$1 LIMIT 1",[await L(token)]);
+        const row=rows[0];
+        if(row&&row.resource_id===resourceId&&row.status==='active'&&
+           new Date(row.sess_exp).getTime()>Date.now()&&new Date(row.expires_at).getTime()>Date.now())
+          allowed=true;
+      }
+    }
+    if(!allowed)return hhErr(req,401,'Owner login or an approved access code for this course is required.');
+    const meta=await db.sql("SELECT resource_id,title FROM course_files WHERE resource_id=$1 LIMIT 1",[resourceId]);
+    if(!meta.length)return hhErr(req,404,'This full course is being moved to GitHub storage — check back shortly.');
+    const chunks=await db.sql("SELECT data FROM course_file_chunks WHERE resource_id=$1 ORDER BY idx",[resourceId]);
+    if(!chunks.length)return hhErr(req,404,'Course file not stored yet');
+    const origin=req.headers.get('Origin')||'';
+    const h={'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',
+      'Access-Control-Allow-Methods':'GET,OPTIONS','Access-Control-Allow-Headers':'Content-Type,Authorization'};
+    if(['https://healinghandshc.github.io','http://localhost:8000','http://127.0.0.1:8000'].includes(origin))h['Access-Control-Allow-Origin']=origin;
+    return new Response(chunks.map(r=>r.data).join(''),{status:200,headers:h});
+  }
   /* Owner only below */
   const user=await hhAuth(db,req);
   if(!user)return hhErr(req,401,'Login required');
@@ -527,7 +564,8 @@ async function hhHandleCourseAccess(req,env,url,path,method){
     const codes=await db.sql("SELECT id,person_name,person_email,resource_id,resource_title,kind,status,expires_at,use_count,last_used_at,created_at FROM access_codes ORDER BY created_at DESC LIMIT 200");
     const requests=await db.sql("SELECT id,person_name,person_email,resource_id,resource_title,message,status,created_at FROM access_requests ORDER BY created_at DESC LIMIT 200");
     const links=await db.sql("SELECT resource_id,url FROM course_share_links");
-    return hhJson(req,{codes:codes,requests:requests,shareLinks:links});
+    let courseFiles=[];try{courseFiles=await db.sql("SELECT resource_id,title,size_bytes,updated_at FROM course_files ORDER BY resource_id");}catch(e){}
+    return hhJson(req,{codes:codes,requests:requests,shareLinks:links,courseFiles:courseFiles});
   }
   if(path==='/owner/access/revoke'&&method==='POST'){
     await db.sql("UPDATE access_codes SET status='revoked' WHERE id=$1",[String(body.id||'')]);
@@ -567,7 +605,7 @@ export default{async fetch(req,env,ctx){
     if(path.startsWith('/offer/'))return await hhHandleOffer(req,env,url,path,method);
     if(path.startsWith('/screening/'))return await hhHandleScreening(req,env,url,path,method);
     if(path.startsWith('/owner/resources/'))return await hhHandleOwnerResources(req,env,url,path,method);
-    if(path.startsWith('/access/')||path.startsWith('/owner/access/'))return await hhHandleCourseAccess(req,env,url,path,method);
+    if(path.startsWith('/access/')||path.startsWith('/owner/access/')||path.startsWith('/courses/'))return await hhHandleCourseAccess(req,env,url,path,method);
     /* Employee invites must carry a valid offer letter. */
     if(path==='/invites'&&method==='POST'&&env.DATABASE_URL){
       const body=await req.clone().json().catch(()=>({}));
