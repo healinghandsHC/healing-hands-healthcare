@@ -158,6 +158,24 @@ border-radius:999px;background:rgba(255,255,255,.25);color:#fff;font-size:17px;f
 #printsheet{display:none}
 @media print{body>*{display:none!important}#printsheet{display:block!important;color:#123;font-family:system-ui,sans-serif;background:#fff}
 #printsheet img{height:64px}#printsheet h1{color:#00897b}#printsheet th{background:#0e7c86}}
+.setup-h{margin:18px 0 6px;color:#073b5c}
+.topic-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.topic-search{flex:1;min-width:200px;font-size:16px;padding:11px 15px;border-radius:999px;border:3px solid rgba(8,145,178,.45);font-family:inherit;color:#0b2b3a;background:linear-gradient(90deg,#ecfeff,#fdf2f8)}
+.topic-group{margin:14px 0}
+.topic-group-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:#fff;font-weight:900;padding:9px 15px;border-radius:14px;box-shadow:0 6px 16px rgba(7,59,92,.2)}
+.topic-group-head .gcount{background:rgba(255,255,255,.28);padding:2px 11px;border-radius:999px;font-size:13px}
+.topic-group-head button{margin-left:auto;border:0;cursor:pointer;background:rgba(255,255,255,.25);color:#fff;font-weight:800;padding:6px 13px;border-radius:999px;font-family:inherit}
+.topic-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
+.topic-chip{display:inline-flex;gap:8px;align-items:center;cursor:pointer;color:#fff;font-weight:800;font-size:15px;padding:9px 14px;border-radius:999px;box-shadow:0 5px 14px rgba(7,59,92,.22);transition:opacity .15s,transform .15s}
+.topic-chip input{width:19px;height:19px;accent-color:#fff}
+.topic-chip .tcount{background:rgba(255,255,255,.3);padding:1px 9px;border-radius:999px;font-size:13px;white-space:nowrap}
+.topic-chip.off{opacity:.42;filter:grayscale(.55)}
+.topic-chip:hover{transform:translateY(-1px)}
+.count-chip{opacity:.55}.count-chip.sel{opacity:1;outline:3px solid #073b5c;outline-offset:2px}
+.count-chip:disabled{opacity:.3;cursor:not-allowed}
+.custom-count{width:110px;font-size:17px;padding:11px 13px;border-radius:14px;border:3px solid rgba(124,58,237,.45);font-family:inherit;color:#0b2b3a}
+.setup-summary{font-weight:900;color:#073b5c;font-size:17px}
+.mock-fullbank{font-weight:800;background:linear-gradient(135deg,#fef3c7,#fce7f3);border:2px dashed #d97706;border-radius:14px;padding:11px 15px}
 @media(max-width:640px){.tab{min-width:29%;font-size:14px;padding:12px 4px}.mod-body{padding:4px 15px 16px;font-size:16px}}
 </style></head><body>
 <header><a class="home" id="headerHome" href="https://healinghandshc.github.io/healing-hands-healthcare/">🏠 Home</a>
@@ -196,14 +214,26 @@ border-radius:999px;background:rgba(255,255,255,.25);color:#fff;font-size:17px;f
 <section id="panel-practice" role="tabpanel" hidden>
 <div class="card blue"><h2>✏️ Practice questions</h2>
 <p id="practiceInfo">Loading questions…</p>
-<p><b>How many questions?</b> Pick a set — you can exit and pick a different set anytime, go back and forth between questions, and check your Progress Report whenever you like.</p>
+<p><b>Your choice:</b> pick how many questions <b>and</b> which topics — or leave everything selected for a full mixed set. You can exit and change your set anytime, go back and forth between questions, and check your Progress Report whenever you like. Every question shows its rationale, right or wrong.</p>
+<h3 class="setup-h">1️⃣ Which topics?</h3>
+<div class="topic-tools">
+<input class="topic-search" id="topicSearch" type="search" autocomplete="off" placeholder="🔎 Search topics…" hidden>
+<button type="button" class="btn teal" id="topicAll">✅ Select all topics</button>
+<button type="button" class="btn amber" id="topicClear">Clear all</button>
+</div>
+<div id="topicBox"><p>Loading topics…</p></div>
+<h3 class="setup-h">2️⃣ How many questions?</h3>
 <div id="counts"></div>
+<p><label><b>Or type your own number:</b> <input class="custom-count" id="customCount" type="number" min="1" inputmode="numeric" placeholder="e.g. 37"></label></p>
+<p class="setup-summary" id="setupSummary" aria-live="polite"></p>
+<p><button type="button" class="btn teal big" id="startPractice">▶ Start practice</button></p>
 <p id="resumeBox"></p></div>
 </section>
 
 <section id="panel-mock" role="tabpanel" hidden>
 <div class="card pink"><h2>📝 Mock exam</h2>
 <p id="mockInfo">Loading questions…</p>
+<p class="mock-fullbank">📝 Mock exam = full bank, exam-style: every topic mixed in, like the real test. Topic picking is for Practice only — it never filters a mock exam.</p>
 <p>One full exam-size set, mixed topics, with a timer. You can still move back and forth, exit, or check your report mid-exam.</p>
 <div id="mockBtnBox"></div>
 <p id="resumeBoxMock"></p></div>
@@ -308,7 +338,7 @@ function showSession(){
   (exp?' · access through '+new Date(exp).toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'}):'');
 }
 $('signout').onclick=()=>{clearAccessToken(null);
- try{localStorage.removeItem('hh_run_'+(id||'course'));localStorage.removeItem('hh_ui_'+(id||'course'))}catch(e){}
+ try{localStorage.removeItem('hh_run_'+(id||'course'));localStorage.removeItem('hh_ui_'+(id||'course'));localStorage.removeItem('hh_setup_'+(id||'course'))}catch(e){}
  location.href='course-access.html?resource='+encodeURIComponent(id)+'&tab=code&switch=1'};
 
 /*RENDER-START*/
@@ -1057,9 +1087,17 @@ function pickedText(it){
  if(t==='hotspot'){const z=(pl.zones||[]).find(z=>z.id===p);return z?z.label:String(p)}
  return JSON.stringify(p)}
 const BLUEPRINT={MOC:.18,SICP:.13,HPM:.09,PSI:.09,BCC:.09,PPT:.16,RRP:.12,PAD:.14};
-function selectNCLEX(n){
- const pool=[...bank].sort(()=>Math.random()-.5),usedScen=new Set(),out=[],counts={};
- const want={};Object.entries(BLUEPRINT).forEach(([k,w])=>want[k]=Math.round(n*w));
+/*nclex-select:start*/
+function selectNCLEX(n,source){
+ const src=Array.isArray(source)&&source.length?source:bank;
+ n=Math.max(0,Math.min(n,src.length));
+ const pool=[...src].sort(()=>Math.random()-.5),usedScen=new Set(),out=[],counts={};
+ // Blueprint quotas renormalized over the domains actually in the
+ // pool, so a topic-filtered practice set still mixes its domains
+ // in test-plan proportion (mock passes the full bank: unchanged).
+ const present=[...new Set(src.map(q=>q.domain||'PAD'))];
+ const wsum=present.reduce((a,k)=>a+(BLUEPRINT[k]||.1),0)||1;
+ const want={};present.forEach(k=>want[k]=Math.round(n*(BLUEPRINT[k]||.1)/wsum));
  // first pass: blueprint quotas, one item per scenario
  for(const q of pool){if(out.length>=n)break;const d=q.domain||'PAD';
   if((counts[d]||0)>=(want[d]||0))continue;
@@ -1069,6 +1107,7 @@ function selectNCLEX(n){
   usedScen.add(q.scenarioId);out.push(q)}
  for(const q of pool){if(out.length>=n)break;if(!out.includes(q))out.push(q)}
  return out.sort(()=>Math.random()-.5)}
+/*nclex-select:end*/
 let adaptTheta=0;
 function adaptReorder(){
  if(mode!=='practice'||!isNCLEX())return;
@@ -1086,34 +1125,169 @@ function adaptReorder(){
   return score(a)-score(b)});
  qs=head.concat(tail,checkedTail)}
 
-/* ---------- setup: practice counts + mock ---------- */
+/* ---------- setup: practice topic + count selection ----------
+   Practice only: students choose topics and how many questions.
+   Mock/adaptive-exam draws stay full-bank, never topic-filtered.
+   NCLEX topics group by test-plan category + subcategory, with the
+   question's content area as the pickable topic inside each group,
+   so the list reads as 4 categories instead of a wall of chips. */
+/*practice-setup:start*/
+const NCLEX_CATEGORIES={
+ MOC:{cat:'Safe & Effective Care Environment',sub:'Management of Care'},
+ SICP:{cat:'Safe & Effective Care Environment',sub:'Safety & Infection Control'},
+ HPM:{cat:'Health Promotion & Maintenance',sub:'Health Promotion & Maintenance'},
+ PSI:{cat:'Psychosocial Integrity',sub:'Psychosocial Integrity'},
+ BCC:{cat:'Physiological Integrity',sub:'Basic Care & Comfort'},
+ PPT:{cat:'Physiological Integrity',sub:'Pharmacological & Parenteral Therapies'},
+ RRP:{cat:'Physiological Integrity',sub:'Reduction of Risk Potential'},
+ PAD:{cat:'Physiological Integrity',sub:'Physiological Adaptation'}};
+const NCLEX_GROUP_ORDER=['MOC','SICP','HPM','PSI','BCC','PPT','RRP','PAD'];
+function practiceTopicOf(q,nclex){
+ const label=topicLabel(q&&q.topic);
+ if(!nclex)return{key:label,label:label,group:'All topics'};
+ const d=String((q&&q.domain)||'').toUpperCase(),meta=NCLEX_CATEGORIES[d];
+ if(!meta)return{key:'OTHER|'+label,label:label,group:'Other NCLEX topics'};
+ const group=meta.cat===meta.sub?meta.cat:meta.cat+' — '+meta.sub;
+ return{key:d+'|'+label,label:label,group:group,domain:d};
+}
+function practiceTopicGroups(questions,nclex){
+ const groups=new Map();
+ for(const q of questions||[]){
+  const t=practiceTopicOf(q,nclex);
+  if(!groups.has(t.group))groups.set(t.group,{group:t.group,domain:t.domain||'',topics:new Map(),count:0});
+  const g=groups.get(t.group);g.count++;
+  if(!g.topics.has(t.key))g.topics.set(t.key,{key:t.key,label:t.label,group:t.group,count:0});
+  g.topics.get(t.key).count++;
+ }
+ const order=g=>{const ix=NCLEX_GROUP_ORDER.indexOf(g.domain);return ix<0?99:ix};
+ return[...groups.values()].sort((a,b)=>order(a)-order(b)||a.group.localeCompare(b.group))
+  .map(g=>({group:g.group,domain:g.domain,count:g.count,
+   topics:[...g.topics.values()].sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label))}));
+}
+function practicePool(questions,selectedKeys,nclex){
+ const sel=selectedKeys instanceof Set?selectedKeys:new Set(selectedKeys||[]);
+ return(questions||[]).filter(q=>sel.has(practiceTopicOf(q,nclex).key));
+}
+function capPracticeCount(n,available){
+ available=Math.max(0,Math.floor(Number(available)||0));
+ n=Math.floor(Number(n)||0);
+ if(!available)return 0;
+ return Math.max(1,Math.min(n||available,available));
+}
+/*practice-setup:end*/
+let practiceSel=null,practiceCount=25,topicQuery='';
+function setupKey(){return 'hh_setup_'+(id||'course')}
+function allTopicKeys(){return practiceTopicGroups(bank,isNCLEX())
+ .flatMap(g=>g.topics.map(t=>t.key))}
+function ensurePracticeSel(){
+ const keys=allTopicKeys();
+ if(!practiceSel){
+  practiceSel=new Set(keys);   // all topics selected by default
+  try{const saved=JSON.parse(localStorage.getItem(setupKey())||'null');
+   if(saved&&Array.isArray(saved.topics)){
+    const keep=saved.topics.filter(k=>keys.includes(k));
+    if(keep.length)practiceSel=new Set(keep);
+   }
+   if(saved&&Number(saved.count)>0)practiceCount=Number(saved.count);
+  }catch(e){}
+ }else practiceSel=new Set([...practiceSel].filter(k=>keys.includes(k)));
+ return practiceSel;
+}
+function saveSetup(){
+ try{localStorage.setItem(setupKey(),JSON.stringify(
+  {topics:[...ensurePracticeSel()],count:practiceCount}))}catch(e){}
+}
+function practiceAvailable(){return practicePool(bank,ensurePracticeSel(),isNCLEX()).length}
 const COUNTS=[10,25,50,75,100,150];
 function mockCount(){const fit=COUNTS.filter(n=>n<=bank.length);return fit.length?fit[fit.length-1]:bank.length}
-function renderSetup(){
- $('practiceInfo').textContent=bank.length+' questions loaded for '+courseName+'.'+(isNCLEX()?' Practice is adaptive: difficulty and topic mix adjust to your answers (practice adaptive, not official CAT).':'');
- const box=$('counts');box.innerHTML='';
- COUNTS.filter(n=>n<=bank.length).forEach((n,x)=>{
+function renderTopicBox(){
+ const box=$('topicBox');if(!box)return;
+ const nclex=isNCLEX(),groups=practiceTopicGroups(bank,nclex),sel=ensurePracticeSel();
+ const totalTopics=groups.reduce((a,g)=>a+g.topics.length,0);
+ $('topicSearch').hidden=totalTopics<=12;
+ const q=topicQuery.trim().toLowerCase();
+ let html='',chipN=0,shown=0;
+ groups.forEach((g,gi)=>{
+  const topics=g.topics.filter(t=>!q||t.label.toLowerCase().includes(q)||g.group.toLowerCase().includes(q));
+  if(!topics.length)return;
+  shown+=topics.length;
+  const groupKeys=g.topics.map(t=>t.key),allOn=groupKeys.every(k=>sel.has(k));
+  html+='<div class="topic-group"><div class="topic-group-head" style="background:'+GRADS[gi%GRADS.length]+'">'+
+   '<span>'+esc(g.group)+'</span><span class="gcount">'+g.count+' questions</span>'+
+   '<button type="button" data-group-toggle="'+esc(g.group)+'">'+(allOn?'Clear group':'Select group')+'</button></div>'+
+   '<div class="topic-chips">'+topics.map(t=>{
+    const on=sel.has(t.key);
+    return '<label class="topic-chip'+(on?'':' off')+'" style="background:'+GRADS[(chipN++)%GRADS.length]+'">'+
+     '<input type="checkbox" data-topic="'+esc(t.key)+'"'+(on?' checked':'')+'>'+esc(t.label)+
+     '<span class="tcount">'+t.count+'</span></label>'}).join('')+'</div></div>';
+ });
+ box.innerHTML=shown?html:'<div class="empty-note">🔎 No topics match “'+esc(topicQuery)+'”. Try a shorter word.</div>';
+ box.querySelectorAll('[data-topic]').forEach(cb=>cb.onchange=()=>{
+  if(cb.checked)sel.add(cb.dataset.topic);else sel.delete(cb.dataset.topic);
+  saveSetup();renderTopicBox();renderCounts();
+ });
+ box.querySelectorAll('[data-group-toggle]').forEach(b=>b.onclick=()=>{
+  const g=groups.find(x=>x.group===b.dataset.groupToggle);if(!g)return;
+  const keys=g.topics.map(t=>t.key),allOn=keys.every(k=>sel.has(k));
+  keys.forEach(k=>allOn?sel.delete(k):sel.add(k));
+  saveSetup();renderTopicBox();renderCounts();
+ });
+}
+function renderCounts(){
+ const avail=practiceAvailable(),box=$('counts');box.innerHTML='';
+ COUNTS.forEach((n,x)=>{
   const b=document.createElement('button');b.type='button';
-  b.className='btn count '+['teal','blue','purple','amber'][x%4];b.textContent=n+' questions';
-  b.onclick=()=>start(n,'practice');box.appendChild(b)});
- const all=document.createElement('button');all.type='button';all.className='btn count purple';
- all.textContent='All '+bank.length;all.onclick=()=>start(bank.length,'practice');box.appendChild(all);
+  b.className='btn count count-chip '+['teal','blue','purple','amber'][x%4]+(practiceCount===n?' sel':'');
+  b.textContent=n+' questions';b.disabled=n>avail;
+  b.title=n>avail?'Only '+avail+' questions in your selected topics':'';
+  b.onclick=()=>{practiceCount=n;$('customCount').value='';saveSetup();renderCounts()};
+  box.appendChild(b)});
+ const all=document.createElement('button');all.type='button';
+ all.className='btn count count-chip purple'+(avail&&practiceCount===avail?' sel':'');
+ all.textContent='All '+avail+' selected';all.disabled=!avail;
+ all.onclick=()=>{practiceCount=avail;$('customCount').value='';saveSetup();renderCounts()};
+ box.appendChild(all);
+ const custom=$('customCount');custom.max=avail||'';
+ const chosen=capPracticeCount(practiceCount,avail);
+ $('setupSummary').textContent=!avail?
+  '⚠️ No topics selected — pick at least one topic above to start.':
+  '✅ '+avail+' question'+(avail===1?'':'s')+' available in your selected topics · your set: '+chosen+' question'+(chosen===1?'':'s')+
+  (practiceCount>avail?' (capped at what your topics hold)':'')+'.';
+ $('startPractice').disabled=!avail;
+ $('startPractice').textContent=avail?'▶ Start practice — '+chosen+' questions':'▶ Start practice';
+}
+function renderSetup(){
+ $('practiceInfo').textContent=bank.length+' questions loaded for '+courseName+'.'+(isNCLEX()?' Practice is adaptive: difficulty and topic mix adjust to your answers within the topics you pick (practice adaptive, not official CAT).':'');
+ ensurePracticeSel();
+ renderTopicBox();renderCounts();
  const mb=$('mockBtnBox');mb.innerHTML='';
  if(isNCLEX()){
-  $('mockInfo').textContent='NCLEX mock exam: choose 85, 100, 125, or 150 questions drawn across the test plan, timed, with Next Generation partial-credit scoring. No feedback until the end, then full rationales. Practice simulation only — not the official exam.';
+  $('mockInfo').textContent='NCLEX mock exam: choose 85, 100, 125, or 150 questions drawn across the full test plan — every topic, no topic filtering, exam-style — timed, with Next Generation partial-credit scoring. No feedback until the end, then full rationales. Practice simulation only — not the official exam.';
   [85,100,125,150].filter(n=>n<=bank.length).forEach(n=>{
    const b=document.createElement('button');b.type='button';b.className='btn amber big';
-   b.textContent='📝 Mock exam — '+n+' questions';b.onclick=()=>start(n,'mock');mb.appendChild(b)});
+   b.textContent='📝 Mock exam — '+n+' questions (full bank)';b.onclick=()=>start(n,'mock');mb.appendChild(b)});
  }else{
   const mc=mockCount();
-  $('mockInfo').textContent='Mock exam for '+courseName+': '+mc+' questions'+
+  $('mockInfo').textContent='Mock exam for '+courseName+': '+mc+' questions drawn from the full bank — every topic mixed in, no topic filtering, exam-style'+
    (mc===bank.length&&!COUNTS.includes(mc)?' (every question in this course)':' (the largest standard exam size for this course)')+'.';
   const startBtn=document.createElement('button');startBtn.type='button';startBtn.className='btn amber big';
-  startBtn.textContent='📝 Start mock exam — '+mc+' questions';
+  startBtn.textContent='📝 Start mock exam — '+mc+' questions (full bank)';
   startBtn.onclick=()=>start(mc,'mock');mb.appendChild(startBtn);
  }
  renderResume();
 }
+$('topicAll').onclick=()=>{practiceSel=new Set(allTopicKeys());saveSetup();renderTopicBox();renderCounts()};
+$('topicClear').onclick=()=>{practiceSel=new Set();saveSetup();renderTopicBox();renderCounts()};
+$('topicSearch').addEventListener('input',e=>{topicQuery=e.target.value;renderTopicBox()});
+$('customCount').addEventListener('input',e=>{
+ const v=parseInt(e.target.value,10);
+ if(v>0){practiceCount=v;saveSetup();renderCounts()}
+});
+$('startPractice').onclick=()=>{
+ const avail=practiceAvailable();
+ if(!avail)return;
+ start(capPracticeCount(practiceCount,avail),'practice');
+};
 function renderResume(){
  let html='';
  if(runActive&&!runDone)html='<button type="button" class="btn teal big" data-resume="1">▶ Resume current '+(mode==='mock'?'mock exam':'practice set')+
@@ -1153,6 +1327,8 @@ function serializeRun(){
  return{v:1,resource:id,mode:mode,order:qs.map(q=>q._idx),hashes:qs.map(stemHash),
   pos:i,picked:qs.map(q=>q.picked),checked:qs.map(q=>!!q.checked),ok:qs.map(q=>!!q.ok),
   elapsedMs:elapsedNow(),savedAt:new Date().toISOString(),
+  practiceTopics:mode==='practice'?[...ensurePracticeSel()]:undefined,
+  practiceCount:mode==='practice'?practiceCount:undefined,
   score:{answered:done.length,right:done.filter(q=>q.ok).length,total:qs.length}};
 }
 let serverTimer=null,serverPayload=undefined;
@@ -1219,6 +1395,12 @@ function renderResumeBanner(){
 function resumeSaved(){
  const s=pendingSaved;if(!s||!validSaved(s))return;
  mode=s.mode;
+ if(s.mode==='practice'&&Array.isArray(s.practiceTopics)&&s.practiceTopics.length){
+  const keys=allTopicKeys(),keep=s.practiceTopics.filter(k=>keys.includes(k));
+  if(keep.length)practiceSel=new Set(keep);
+  if(Number(s.practiceCount)>0)practiceCount=Number(s.practiceCount);
+  saveSetup();renderTopicBox();renderCounts();
+ }
  qs=s.order.map((idx,x)=>({...bank[idx],picked:s.picked[x],checked:!!s.checked[x],ok:!!s.ok[x]}));
  i=s.pos;runActive=true;runPaused=false;runDone=false;
  elapsedBase=Math.max(0,Number(s.elapsedMs)||0);segmentStart=Date.now();
@@ -1280,9 +1462,14 @@ function start(n,m){
  if(runActive&&runAtRisk()&&!confirm('Start a new set? Your auto-saved current run will be discarded. Saved lesson progress and Progress Report history stay.'))return;
  if(!runActive&&pendingSaved&&!confirm('Start a new set? Your auto-saved '+(pendingSaved.mode==='mock'?'mock exam':'practice set')+
   ' (question '+(pendingSaved.pos+1)+' of '+pendingSaved.order.length+') will be discarded. Saved history stays.'))return;
+ // Practice draws ONLY from the topics the student selected,
+ // capped at what those topics hold. Mock is always the full bank.
+ const pool=m==='practice'?practicePool(bank,ensurePracticeSel(),isNCLEX()):bank;
+ if(m==='practice'&&!pool.length){alert('Pick at least one topic first.');return}
+ n=capPracticeCount(n,pool.length);
  clearSavedRun(false);
  mode=m;adaptTheta=0;
- qs=(isNCLEX()?selectNCLEX(n):[...bank].sort(()=>Math.random()-.5).slice(0,n))
+ qs=(isNCLEX()?selectNCLEX(n,pool):[...pool].sort(()=>Math.random()-.5).slice(0,n))
   .map(q=>({...q,picked:null,checked:false,ok:false}));
  i=0;runActive=true;runPaused=false;runDone=false;startedAt=Date.now();
  elapsedBase=0;segmentStart=Date.now();
