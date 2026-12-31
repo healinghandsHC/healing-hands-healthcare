@@ -394,6 +394,7 @@ document.getElementById("appForm").addEventListener("submit",async function(e){
    txt.innerHTML="Signed in as <b>"+String(a.name||a.username).replace(/</g,"&lt;")+"</b> (@"+String(a.username).replace(/</g,"&lt;")+"). This application saves to your account automatically as you type.";
    var em=form.querySelector('[name="email"]');if(em&&!em.value)em.value=a.email;
    var nm=form.querySelector('[name="name"]');if(nm&&!nm.value&&a.name)nm.value=a.name;
+   var rl=form.querySelector('[name="role"]');if(rl&&a.role&&!new URLSearchParams(location.search).get("job"))rl.value=a.role;
    return fetch(API+"/applicant/draft",{headers:{Authorization:"Bearer "+tok}});
   }).then(function(r){return r.json()}).then(function(d){
    if(d.draft&&d.draft.snapshot&&hasContent(d.draft.snapshot)){

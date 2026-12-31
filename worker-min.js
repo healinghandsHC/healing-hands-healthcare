@@ -1122,7 +1122,7 @@ async function hhHandleApplications(req,env,url,path,method){
 const HH_APPLICANT_SITE='https://healinghandshc.github.io/healing-hands-healthcare/applicant.html';
 function hhApplicantView(row){
   const p=row.payload||{};
-  return{id:row.id,username:row.username,email:row.email,name:p.name||'',emailVerified:!!p.emailVerified,createdAt:row.created_at};
+  return{id:row.id,username:row.username,email:row.email,name:p.name||'',role:p.role||'',title:p.title||'',emailVerified:!!p.emailVerified,createdAt:row.created_at};
 }
 async function hhApplicantAuth(db,req){
   const auth=req.headers.get('Authorization')||'';
@@ -1174,7 +1174,7 @@ async function hhHandleApplicant(req,env,url,path,method){
     if(existing.length)return hhErr(req,409,existing[0].email===email?'An applicant account with that email already exists — sign in or reset your password':'That username is taken — choose another');
     const id=k();
     const rows=await db.sql("INSERT INTO applicant_accounts (id,email,username,status,payload) VALUES ($1,$2,$3,'active',$4::jsonb) RETURNING *",
-      [id,email,username,JSON.stringify({name,passwordHash:await U(String(body.password)),emailVerified:false})]);
+      [id,email,username,JSON.stringify({name,role:HH_ROLES.includes(R(body.role,80))?R(body.role,80):'',title:R(body.title,120),passwordHash:await U(String(body.password)),emailVerified:false})]);
     const account=rows[0];
     const verificationEmailSent=await hhApplicantToken(db,env,account,'verify');
     const token=await hhApplicantSession(db,id);
@@ -1269,6 +1269,13 @@ async function hhHandleApplicant(req,env,url,path,method){
     if(!hhAccessRate('applicant-resend:'+account.id,3,36e5))return hhErr(req,429,'Verification email already sent — check your inbox or try again later');
     const emailSent=await hhApplicantToken(db,env,account,'verify');
     return hhJson(req,{ok:true,emailSent});
+  }
+  if(path==='/applicant/profile'&&method==='POST'){
+    const role=R(body.role,80);
+    if(role&&!HH_ROLES.includes(role))return hhErr(req,400,'Choose your role');
+    const p=Object.assign({},account.payload,{name:R(body.name,120)||(account.payload||{}).name||'',role,title:R(body.title,120)});
+    const rows=await db.sql("UPDATE applicant_accounts SET payload=$2::jsonb,updated_at=now() WHERE id=$1 RETURNING *",[account.id,JSON.stringify(p)]);
+    return hhJson(req,{ok:true,account:hhApplicantView(rows[0])});
   }
   if(path==='/applicant/logout'&&method==='POST'){
     const tok=(req.headers.get('Authorization')||'').replace(/^Bearer\s+/i,'');
