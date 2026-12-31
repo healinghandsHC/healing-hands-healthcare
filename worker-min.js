@@ -890,15 +890,29 @@ async function hhHandleApplications(req,env,url,path,method){
       state:String((l&&l.state)||'').toUpperCase().slice(0,2),number:R(l&&l.number,60),expiry:R(l&&l.expiry,20),type:R(l&&l.type,60)
     })).filter(l=>HH_STATES.has(l.state)):[];
     if(!licenses.length)return hhErr(req,400,'Add at least one license/certification state');
+    const arr=(v,n)=>Array.isArray(v)?v.slice(0,n):[];
+    const st2=v=>{const x=String(v||'').toUpperCase().slice(0,2);return HH_STATES.has(x)?x:''};
+    const certificationsList=arr(body.certificationsList,20).map(c=>({name:R(c&&c.name,80),expiry:R(c&&c.expiry,20)})).filter(c=>c.name);
+    const educationList=arr(body.educationList,10).map(e=>({school:R(e&&e.school,160),degree:R(e&&e.degree,80),field:R(e&&e.field,120),
+      startYear:R(e&&e.startYear,10),gradYear:R(e&&e.gradYear,10),address:R(e&&e.address,200),city:R(e&&e.city,80),state:st2(e&&e.state),zip:R(e&&e.zip,15)})).filter(e=>e.school||e.degree);
+    const workHistory=arr(body.workHistory,12).map(j=>({facility:R(j&&j.facility,160),title:R(j&&j.title,120),
+      address:R(j&&j.address,200),city:R(j&&j.city,80),state:st2(j&&j.state),zip:R(j&&j.zip,15),
+      start:R(j&&j.start,20),end:(j&&j.current)?'Present':R(j&&j.end,20),current:!!(j&&j.current),
+      specialties:R(j&&j.specialties,300),supervisor:R(j&&j.supervisor,120),supervisorContact:R(j&&j.supervisorContact,160),
+      duties:R(j&&j.duties,2000),reason:R(j&&j.reason,500)})).filter(j=>j.facility||j.title);
+    const referencesList=arr(body.referencesList,10).map(r=>({name:R(r&&r.name,120),title:R(r&&r.title,120),facility:R(r&&r.facility,160),
+      phone:R(r&&r.phone,40),email:R(r&&r.email,160)})).filter(r=>r.name);
     const clean={
       name,email,phone,role,
-      address:R(body.address,200),city:R(body.city,80),state:String(body.state||'').toUpperCase().slice(0,2),zip:R(body.zip,15),
-      licenses,
-      certifications:R(body.certifications,1000),certExpiry:R(body.certExpiry,500),
-      education:R(body.education,1000),experienceYears:R(body.experienceYears,20),
-      experience:R(body.experience,3000),specialties:R(body.specialties,1000),
+      address:R(body.address,200),city:R(body.city,80),state:st2(body.state),zip:R(body.zip,15),
+      licenses,certificationsList,educationList,workHistory,referencesList,
+      certifications:certificationsList.map(c=>c.name+(c.expiry?' exp '+c.expiry:'')).join(', ')||R(body.certifications,1000),
+      certExpiry:R(body.certExpiry,500),
+      education:educationList.map(e=>[e.school,e.degree,e.field,e.gradYear].filter(Boolean).join(', ')).join(' | ')||R(body.education,1000),
+      experience:workHistory.map(j=>[j.facility,j.title,j.specialties,(j.start||'')+'-'+(j.end||'')].filter(Boolean).join(', ')).join(' | ')||R(body.experience,3000),
       availability:R(body.availability,1000),startDate:R(body.startDate,20),
-      references:R(body.references,2000),resumeText:R(body.resumeText,5000),
+      references:referencesList.map(r=>[r.name,r.title,r.facility,r.phone,r.email].filter(Boolean).join(', ')).join(' | ')||R(body.references,2000),
+      resumeText:R(body.resumeText,5000),
       workAuth:true,backgroundConsent:true,attest:true,
       jobId:job?job.id:'',jobTitle:job?job.title:'General application',
       job:job?{id:job.id,title:job.title,role:job.role,facility:job.facility,city:job.city,state:job.state,shift:job.shift,pay:job.pay,type:job.type}:null,
