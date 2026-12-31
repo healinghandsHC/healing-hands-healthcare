@@ -108,14 +108,22 @@ textarea.other{min-height:44px;background:#f7fcfb}
 <h3>Symptom checklists (DSM-5-TR paraphrase)</h3>
 <p class="hint">Check what is present. The live differential below ranks diagnoses by checklist match — confirm duration, impairment, exclusions, and medical/substance causes clinically.</p>
 <div id="checklists"></div>
-<h3>Mental status examination</h3>
+<h3>Mental status examination — tap everything that fits</h3>
 <div class="grid">
-<div><label>Appearance / behavior</label><div class="chips" id="chips_mse_app"></div><input id="f_mse_app" placeholder="Other (optional)"></div>
+<div><label>Appearance</label><div class="chips" id="chips_mse_app"></div><input id="f_mse_app" placeholder="Other (optional)"></div>
+<div><label>Behavior</label><div class="chips" id="chips_mse_behavior"></div><input id="f_mse_behavior" placeholder="Other (optional)"></div>
+<div><label>Attitude toward examiner</label><div class="chips" id="chips_mse_attitude"></div><input id="f_mse_attitude" placeholder="Other (optional)"></div>
+<div><label>Eye contact</label><div class="chips" id="chips_mse_eye"></div><input id="f_mse_eye" placeholder="Other (optional)"></div>
+<div><label>Psychomotor</label><div class="chips" id="chips_mse_psychomotor"></div><input id="f_mse_psychomotor" placeholder="Other (optional)"></div>
 <div><label>Speech</label><div class="chips" id="chips_mse_speech"></div><input id="f_mse_speech" placeholder="Other (optional)"></div>
-<div><label>Mood / affect</label><div class="chips" id="chips_mse_mood"></div><input id="f_mse_mood" placeholder="Other (optional)"></div>
-<div><label>Thought process / content</label><div class="chips" id="chips_mse_thought"></div><input id="f_mse_thought" placeholder="Other (optional)"></div>
+<div><label>Mood (patient's words)</label><div class="chips" id="chips_mse_mood"></div><input id="f_mse_mood" placeholder="Other (optional)"></div>
+<div><label>Affect</label><div class="chips" id="chips_mse_affect"></div><input id="f_mse_affect" placeholder="Other (optional)"></div>
+<div><label>Thought process</label><div class="chips" id="chips_mse_thoughtproc"></div><input id="f_mse_thoughtproc" placeholder="Other (optional)"></div>
+<div><label>Thought content</label><div class="chips" id="chips_mse_thought"></div><input id="f_mse_thought" placeholder="Other (optional)"></div>
 <div><label>Perception</label><div class="chips" id="chips_mse_perc"></div><input id="f_mse_perc" placeholder="Other (optional)"></div>
-<div><label>Cognition / insight / judgment</label><div class="chips" id="chips_mse_cog"></div><input id="f_mse_cog" placeholder="Other (optional)"></div>
+<div><label>Cognition</label><div class="chips" id="chips_mse_cog"></div><input id="f_mse_cog" placeholder="Other (optional)"></div>
+<div><label>Insight</label><div class="chips" id="chips_mse_insight"></div><input id="f_mse_insight" placeholder="Other (optional)"></div>
+<div><label>Judgment</label><div class="chips" id="chips_mse_judgment"></div><input id="f_mse_judgment" placeholder="Other (optional)"></div>
 </div>
 <h3>Structured risk assessment</h3>
 <div class="grid">
@@ -126,7 +134,7 @@ textarea.other{min-height:44px;background:#f7fcfb}
 </div>
 <label>Overall risk level — tap one</label><div class="chips" id="riskBtns"></div>
 <select id="f_riskLevel"><option value="">Select</option><option>Low</option><option>Moderate</option><option>High</option><option>Imminent</option></select>
-<h3>Scales</h3>
+<h3>Scales — tap a number for each item, total adds itself</h3><div id="scaleItems"></div>
 <div class="grid">
 <div><label>PHQ-9 total (0–27)</label><div class="chips" id="chips_phq9"></div><input id="f_phq9" type="number" min="0" max="27"></div>
 <div><label>GAD-7 total (0–21)</label><div class="chips" id="chips_gad7"></div><input id="f_gad7" type="number" min="0" max="21"></div>
@@ -308,13 +316,14 @@ window.openEval=async id=>{
   const d=await api("/psych-eval/get?id="+encodeURIComponent(id),{token});
   currentId=id;fillForm(d.evaluation.payload||{});showTab("new");
 };
-const FIELDS=["label","age","pronouns","gender","sab","referral","cc","hpi","pastpsych","medical","substances","trauma","social","culture","mse_app","mse_speech","mse_mood","mse_thought","mse_perc","mse_cog","risk_si","risk_hi","risk_self","risk_prot","riskLevel","phq9","gad7","auditc","scales","notes","signature"];
+const FIELDS=["label","age","pronouns","gender","sab","referral","cc","hpi","pastpsych","medical","substances","trauma","social","culture","mse_app","mse_behavior","mse_attitude","mse_eye","mse_psychomotor","mse_speech","mse_mood","mse_affect","mse_thoughtproc","mse_thought","mse_perc","mse_cog","mse_insight","mse_judgment","risk_si","risk_hi","risk_self","risk_prot","riskLevel","phq9","gad7","auditc","scales","notes","signature"];
 function clearForm(){currentId="";FIELDS.forEach(f=>{const el=$("#f_"+f);if(el)el.value="";});
   document.querySelectorAll(".sym").forEach(c=>c.checked=false);document.querySelectorAll(".chip.on").forEach(c=>c.classList.remove("on"));Object.keys(lastGen).forEach(k=>lastGen[k]="");updateClickCount();$("#recBox").hidden=true;updateDifferential();}
 function collect(status){
   const p={status:status||"draft",savedAt:new Date().toISOString(),symptoms:{}};
   FIELDS.forEach(f=>{const el=$("#f_"+f);p[f]=el?el.value:"";});
   document.querySelectorAll(".sym:checked").forEach(c=>{p.symptoms[c.dataset.dx]=p.symptoms[c.dataset.dx]||[];p.symptoms[c.dataset.dx].push(c.value);});
+  p.scaleItems=JSON.parse(JSON.stringify(scaleScores));
   p.clicks={};document.querySelectorAll('.chip.on[data-group]').forEach(c=>{(p.clicks[c.dataset.group]=p.clicks[c.dataset.group]||[]).push(c.dataset.val);});
   const diff=ranked();p.topDifferential=diff.length?diff[0].dx[0]:"";p.differential=diff.map(d=>({name:d.dx[0],matched:d.n,of:d.dx[2].length}));
   return p;
@@ -324,6 +333,7 @@ function fillForm(p){
   document.querySelectorAll(".sym").forEach(c=>{c.checked=!!(p.symptoms&&p.symptoms[c.dataset.dx]&&p.symptoms[c.dataset.dx].includes(c.value));});
   document.querySelectorAll('.chip[data-group]').forEach(c=>c.classList.toggle('on',!!(p.clicks&&p.clicks[c.dataset.group]&&p.clicks[c.dataset.group].includes(c.dataset.val))));
   Object.keys(CHIPGROUPS).forEach(g=>lastGen[g]=chipText(g));
+  Object.keys(SCALES).forEach(f=>{scaleScores[f]=(p.scaleItems&&p.scaleItems[f])||[];paintScale(f);});
   document.querySelectorAll('[data-risk]').forEach(b=>b.classList.toggle('on',b.dataset.risk===(p.riskLevel||'')));
   updateDifferential();updateClickCount();
 }
@@ -411,12 +421,20 @@ substances:["Denies all substances","Alcohol: weekends","Alcohol: daily","Alcoho
 trauma:["No trauma reported","Physical abuse (past)","Sexual abuse (past)","Emotional abuse","Neglect","Domestic violence (past)","Domestic violence (current)","Unsafe at home","Safe now","Trafficking risk signs","Weapons in home","Declined to answer","Ask privately later","Needs safety resources"],
 social:["Housing: stable","Housing: unstable","Homeless / shelter","Lives alone","Lives with family","Lives with partner","Has children","Employed","Unemployed","Disability","Student","Supports: strong","Supports: limited","Supports: none","Legal: probation","Legal: court case","Insurance: Medicaid","Insurance: Medicare","Insurance: private","Insurance: none","Transportation barrier","Food insecurity","Education: high school","Education: college+","Veteran"],
 culture:["Interpreter needed","Language: Spanish","Language: other","Faith: Christian","Faith: Muslim","Faith: Jewish","Faith: Hindu","Faith: Buddhist","Faith: none","Faith: other","Prayer important","Family involvement wanted","Family involvement not wanted","Uses traditional remedies","Halal","Kosher","Vegetarian","Vegan","Fasting (Ramadan)","Fasting (Lent / other)","Avoid pork / gelatin","Avoid alcohol ingredients","Modesty / chaperone","Clinician preference: female","Clinician preference: male","Clinician preference: none","Stigma concerns","Privacy concerns","Translated materials wanted"],
-mse_app:["Well-groomed","Disheveled","Eye contact good","Eye contact poor","Cooperative","Guarded","Agitated","Psychomotor slowed","Psychomotor restless","Dressed appropriately","Tearful"],
-mse_speech:["Normal rate/rhythm","Pressured","Soft / quiet","Loud","Slow","Poverty of speech","Rapid","Slurred","Monotone"],
-mse_mood:["Mood: depressed","Mood: anxious","Mood: euthymic","Mood: irritable","Mood: elevated","Affect: flat","Affect: blunted","Affect: labile","Affect: congruent","Affect: incongruent","Affect: bright"],
-mse_thought:["Linear / goal-directed","Circumstantial","Tangential","Loose associations","Flight of ideas","Paranoid","Delusions: persecutory","Delusions: grandiose","Obsessions","Denies SI/HI content","Suicidal content","Homicidal content"],
-mse_perc:["Denies hallucinations","Auditory hallucinations","Visual hallucinations","Command hallucinations","Illusions","Responding to internal stimuli"],
-mse_cog:["Alert, oriented ×4","Disoriented","Memory intact","Memory impaired","Concentration intact","Concentration poor","Insight good","Insight fair","Insight poor","Judgment good","Judgment fair","Judgment poor"],
+mse_app:["Well-groomed", "Neatly dressed", "Casually dressed", "Disheveled", "Poor hygiene", "Unkempt hair", "Body odor", "Dressed inappropriately for weather", "Hospital gown", "Wearing sunglasses indoors", "Tattoos / piercings noted", "Appears stated age", "Appears older than stated age", "Appears younger than stated age", "Underweight appearance", "Overweight appearance", "No visible distress", "In visible distress"],
+mse_behavior:["Cooperative", "Calm", "Restless", "Agitated", "Pacing", "Fidgeting", "Tremor", "Tics", "Repetitive movements", "Responding to internal stimuli", "Talking to self", "Laughing inappropriately", "Tearful / crying", "Withdrawn", "Isolative", "Intrusive", "Disinhibited", "Sexually inappropriate", "Threatening gestures", "Posturing", "Catatonic features", "Waxy flexibility", "Negativism", "Echopraxia", "Mannerisms", "Appropriate behavior", "Bizarre behavior"],
+mse_attitude:["Cooperative", "Friendly", "Guarded", "Suspicious", "Hostile", "Irritable", "Argumentative", "Seductive", "Manipulative", "Demanding", "Apathetic", "Indifferent", "Evasive", "Reluctant", "Overly familiar", "Respectful", "Defensive", "Blaming others", "Seeking help", "Refusing interview"],
+mse_eye:["Good eye contact", "Fair eye contact", "Poor eye contact", "Avoids eye contact", "Staring / intense gaze", "Downcast gaze", "Shifty gaze", "Eyes closed", "Glancing around room"],
+mse_psychomotor:["Within normal limits", "Psychomotor retardation", "Psychomotor agitation", "Hyperactive", "Hypoactive", "Slowed movements", "Restless legs", "Hand-wringing", "Rocking", "Akathisia-like restlessness", "Tremor", "Rigidity", "Abnormal involuntary movements", "Gait normal", "Gait unsteady", "Uses assistive device"],
+mse_speech:["Normal rate", "Normal rhythm", "Normal volume", "Pressured", "Rapid", "Slow", "Soft / quiet", "Loud", "Monotone", "Poverty of speech", "Mute", "Slurred", "Stuttering", "Latent response", "Echolalia", "Neologisms", "Word salad", "Clang associations", "Increased amount", "Decreased amount", "Articulate", "Accent noted", "Interpreter used"],
+mse_mood:["Euthymic", "Depressed", "Sad", "Anxious", "Irritable", "Angry", "Elevated", "Euphoric", "Expansive", "Dysphoric", "Empty", "Numb", "Hopeless", "Guilty", "Ashamed", "Fearful", "Calm", "Fine (patient word)", "Labile (reported)"],
+mse_affect:["Full range", "Restricted / constricted", "Blunted", "Flat", "Labile", "Tearful", "Bright", "Anxious", "Irritable", "Angry", "Congruent with mood", "Incongruent with mood", "Inappropriate", "Shallow", "Intense", "Fearful"],
+mse_thoughtproc:["Linear", "Goal-directed", "Circumstantial", "Tangential", "Loose associations", "Flight of ideas", "Thought blocking", "Perseveration", "Derailment", "Incoherent", "Concrete", "Abstract", "Poverty of thought", "Racing thoughts", "Obsessive rumination", "Preoccupied"],
+mse_thought:["Denies SI", "Denies HI", "Suicidal ideation", "Homicidal ideation", "Paranoid ideation", "Delusions: persecutory", "Delusions: grandiose", "Delusions: referential", "Delusions: somatic", "Delusions: religious", "Delusions: jealous", "Delusions: erotomanic", "Delusions: nihilistic", "Thought insertion", "Thought broadcasting", "Thought withdrawal", "Ideas of reference", "Obsessions", "Compulsions", "Phobias", "Guilt / worthlessness", "Hopelessness", "No delusions elicited"],
+mse_perc:["Denies hallucinations", "Auditory hallucinations", "Visual hallucinations", "Command hallucinations", "Tactile hallucinations", "Olfactory hallucinations", "Gustatory hallucinations", "Illusions", "Depersonalization", "Derealization", "Responding to internal stimuli", "No perceptual disturbance"],
+mse_cog:["Alert", "Drowsy", "Oriented ×4 (person/place/time/situation)", "Disoriented to time", "Disoriented to place", "Disoriented to person", "Attention intact", "Attention impaired", "Concentration intact", "Concentration poor", "Memory intact", "Short-term memory impaired", "Long-term memory impaired", "Fund of knowledge average", "Fund of knowledge below average", "Abstract reasoning intact", "Abstract reasoning concrete", "Calculation intact", "Calculation impaired", "Language intact", "Word-finding difficulty", "Follows commands"],
+mse_insight:["Good insight", "Fair insight", "Partial insight", "Poor insight", "No insight", "Acknowledges illness", "Denies illness", "Attributes symptoms to others", "Understands need for treatment", "Does not see need for treatment"],
+mse_judgment:["Good judgment", "Fair judgment", "Poor judgment", "Impulsive decisions", "Risky behavior", "Able to plan for safety", "Unable to plan for safety", "Understands consequences", "Does not understand consequences"],
 risk_si:["Denies suicidal ideation","Passive SI (wish to be dead)","Active SI, no plan","SI with plan, no intent","SI with intent","Access to means","Prior attempt","Recent attempt","Self-harm history","Agrees to safety plan","Ambivalent about living"],
 risk_hi:["Denies homicidal ideation","HI thoughts, no plan","HI with plan","HI with intent","History of aggression","Access to weapons","Target identified"],
 risk_self:["No self-harm","Cutting / self-harm","Impulsivity","Firearms access","Means restriction done","Intoxicated now","Command hallucinations","Elopement risk","Fall risk"],
@@ -439,6 +457,46 @@ function updateClickCount(){
   const n=document.querySelectorAll('.chip.on').length+document.querySelectorAll('.sym:checked').length;
   const el=$('#clickCount');if(el)el.textContent=n?('('+n+' items clicked so far)'):'';
 }
+
+/* Per-item clickable scales with auto total + severity */
+const SCALES={
+ phq9:{name:"PHQ-9 (past 2 weeks)",max:3,labels:["0 Not at all","1 Several days","2 More than half","3 Nearly every day"],
+  items:["Little interest or pleasure","Feeling down / depressed / hopeless","Sleep problems","Tired / little energy","Poor appetite or overeating","Feeling bad about yourself / failure","Trouble concentrating","Moving/speaking slowly or restless","Thoughts of being better off dead / hurting yourself"],
+  sev:t=>t>=20?"severe":t>=15?"moderately severe":t>=10?"moderate":t>=5?"mild":"minimal/none"},
+ gad7:{name:"GAD-7 (past 2 weeks)",max:3,labels:["0 Not at all","1 Several days","2 More than half","3 Nearly every day"],
+  items:["Feeling nervous / on edge","Can't stop or control worrying","Worrying too much about different things","Trouble relaxing","Restless, hard to sit still","Easily annoyed / irritable","Feeling afraid something awful might happen"],
+  sev:t=>t>=15?"severe":t>=10?"moderate":t>=5?"mild":"minimal/none"},
+ auditc:{name:"AUDIT-C (alcohol)",max:4,labels:["0","1","2","3","4"],
+  items:["How often do you drink alcohol? (never→4+/wk)","Drinks on a typical drinking day (1-2→10+)","How often 6+ drinks on one occasion? (never→daily)"],
+  sev:t=>t>=4?"positive screen — full alcohol assessment":"below common positive cutoff"}
+};
+const scaleScores={phq9:[],gad7:[],auditc:[]};
+function scaleTotal(f){return scaleScores[f].reduce((a,b)=>a+(b||0),0);}
+function renderScaleItems(){
+  const box=$('#scaleItems');if(!box)return;
+  box.innerHTML=Object.entries(SCALES).map(([f,s])=>
+   '<h4 style="margin:14px 0 4px">'+esc(s.name)+' <span class="pill" id="sev_'+f+'"></span></h4>'+
+   s.items.map((it,i)=>'<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:5px 0"><span style="flex:1 1 260px">'+(i+1)+'. '+esc(it)+'</span>'+
+     Array.from({length:s.max+1},(_,v)=>'<button type="button" class="chip c'+(v%6)+'" data-scaleitem="'+f+'" data-idx="'+i+'" data-val="'+v+'" title="'+esc(s.labels[v]||v)+'">'+v+'</button>').join('')+
+   '</div>').join('')).join('');
+  box.querySelectorAll('[data-scaleitem]').forEach(b=>b.onclick=()=>{
+    const f=b.dataset.scaleitem,i=+b.dataset.idx,v=+b.dataset.val;
+    scaleScores[f][i]=scaleScores[f][i]===v?undefined:v;
+    paintScale(f);
+  });
+  Object.keys(SCALES).forEach(paintScale);
+}
+function paintScale(f){
+  document.querySelectorAll('[data-scaleitem="'+f+'"]').forEach(b=>
+    b.classList.toggle('on',scaleScores[f][+b.dataset.idx]===+b.dataset.val));
+  const answered=scaleScores[f].filter(v=>v!==undefined&&v!==null).length;
+  const total=scaleTotal(f);
+  if(answered)$('#f_'+f).value=total;
+  const sev=$('#sev_'+f);
+  if(sev)sev.textContent=answered?('Total '+total+' · '+SCALES[f].sev(total)+' · '+answered+'/'+SCALES[f].items.length+' answered'):'tap items to score';
+  document.querySelectorAll('[data-scale="'+f+'"]').forEach(b=>b.classList.toggle('on',answered>0&&+b.dataset.val===total));
+}
+
 function buildChips(){
   Object.entries(CHIPGROUPS).forEach(([group,opts])=>{
     const box=$('#chips_'+group);if(!box)return;
@@ -480,7 +538,7 @@ function buildAll(){
   const renderMed=q=>{$("#medList").innerHTML=MEDS.filter(m=>m[0].toLowerCase().includes(q)||m[1].toLowerCase().includes(q)).map(m=>
     `<div class="item"><div><a class="med" onclick="showMed('${esc(m[0])}')">${esc(m[0])}</a><br><span class="hint">${esc(m[1])} · ${esc(m[2])}</span></div></div>`).join("")||'<p class="hint">No matches.</p>';};
   renderMed("");$("#medSearch").oninput=e=>renderMed(e.target.value.toLowerCase());
-  buildChips();
+  buildChips();renderScaleItems();
   $("#resourceList").innerHTML=RESOURCES.map(r=>`<div class="item"><div><a href="${r[1]}" target="_blank" rel="noopener"><b>${esc(r[0])}</b></a></div></div>`).join("");
 }
 init();
