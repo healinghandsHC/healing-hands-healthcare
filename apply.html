@@ -24,6 +24,7 @@ textarea{min-height:90px}.check{display:flex;gap:10px;align-items:flex-start;fon
 <main class="wrap">
 <a class="home" href="index.html">⌂ Home</a>
 <h1>Apply to Healing Hands Healthcare</h1>
+<div id="jobBanner"></div>
 <p class="lede">RN, LPN, CNA, respiratory therapist, or physical therapist — apply online. Your application goes straight to our team with status <b>Submitted</b>. If we move forward, interview details and any offer letter come to your email.</p>
 <form class="card" id="appForm">
 <input type="text" name="website" style="display:none" tabindex="-1" autocomplete="off" aria-hidden="true">
@@ -79,11 +80,23 @@ function licRow(){
  document.getElementById("lics").appendChild(d);
 }
 licRow();document.getElementById("addLic").onclick=licRow;
+var JOB_ID=new URLSearchParams(location.search).get("job")||"";
+if(JOB_ID){
+ fetch("https://healing-hands-api.healinghandstogether.workers.dev/jobs").then(function(r){return r.json()}).then(function(d){
+  var j=(d.jobs||[]).find(function(x){return x.id===JOB_ID});
+  var b=document.getElementById("jobBanner");
+  if(!j){b.innerHTML='<div class="card" style="border-color:#f59e0b"><b>That job posting is closed or no longer available.</b> You can still submit a general application below.</div>';JOB_ID="";return}
+  var loc=[j.facility,j.city,j.state].filter(Boolean).join(" · ");
+  b.innerHTML='<div class="card" style="border-color:#db2777"><h2 style="margin-top:0">Applying for: '+j.title.replace(/</g,"&lt;")+'</h2><p>'+j.role.replace(/</g,"&lt;")+(loc?" · "+loc.replace(/</g,"&lt;"):"")+(j.shift?" · "+j.shift.replace(/</g,"&lt;"):"")+(j.pay?" · "+j.pay.replace(/</g,"&lt;"):"")+'</p></div>';
+  var sel=document.querySelector('select[name="role"]');if(sel)sel.value=j.role;
+ }).catch(function(){});
+}
 document.getElementById("appForm").addEventListener("submit",async function(e){
  e.preventDefault();
  var f=e.target,msg=document.getElementById("msg"),btn=document.getElementById("submitBtn");
  btn.disabled=true;msg.className="";msg.textContent="Submitting…";
  var data={};new FormData(f).forEach(function(v,k){data[k]=v});
+ if(JOB_ID)data.jobId=JOB_ID;
  data.workAuth=!!f.workAuth.checked;data.backgroundConsent=!!f.backgroundConsent.checked;data.attest=!!f.attest.checked;
  data.licenses=Array.prototype.map.call(document.querySelectorAll(".lic"),function(r){
   return{state:r.querySelector(".l-state").value,type:r.querySelector(".l-type").value,number:r.querySelector(".l-number").value,expiry:r.querySelector(".l-expiry").value}});
