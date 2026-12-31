@@ -132,7 +132,8 @@ async function redeem(){
     var d=await r.json().catch(function(){return{}});
     if(!r.ok)throw new Error(d.error||('Code check failed ('+r.status+')'));
     sessionStorage.setItem('hh_access_token',d.token);
-    msg.className='msg ok';msg.textContent='Code accepted ✓';
+    msg.className='msg ok';msg.textContent='Code accepted ✓ Opening…';
+    if(d.grant&&d.grant.kind==='course'&&d.grant.courseUrl){location.href=d.grant.courseUrl;return;}
     renderGrant(d.token,d.grant);
   }catch(e){msg.className='msg err';msg.textContent=e.message;}
   btn.disabled=false;
