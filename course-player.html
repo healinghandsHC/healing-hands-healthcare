@@ -671,6 +671,7 @@ function moduleHtml(m,idx,done,open,gloss){
 // {option,reason} objects; options keyed by option text, letter, or
 // index). Never returns blank.
 function rationaleHtml(q){
+ if(q.ngn)return '<span class="why-right">✅ <b>Correct answer:</b> '+esc(correctText(q))+'</span><br>'+esc(q.why||'');
  const correctText=q.choices&&q.choices[q.answer]!=null?q.choices[q.answer]:'';
  const why=q.why;
  let correctWhy='',perOption={};
@@ -897,6 +898,18 @@ function norm(c){const out=[];
  const walk=(o,ctx,key)=>{if(!o||typeof o!=='object')return;
   if(Array.isArray(o)){o.forEach(x=>walk(x,ctx,key));return}
   const q=o.question||o.stem||o.prompt, ch=o.choices||o.options;
+  if(q&&o.correctAnswer&&o.payload&&o.type){ // NCLEX / NGN item: keep full payload for partial-credit scoring
+   const pl=o.payload;let stem=q;
+   if(pl.exhibit&&pl.exhibit.tabs)stem+='\n\n'+pl.exhibit.tabs.map(t=>t.title+': '+t.body).join('\n\n');
+   if(pl.trendTable)stem+='\n\n'+[pl.trendTable.columns.join(' | ')].concat(pl.trendTable.rows.map(r=>r.join(' | '))).join('\n');
+   if(pl.columns&&pl.rows&&o.type==='highlight_table')stem+='\n\n'+[pl.columns.join(' | ')].concat(pl.rows.map(r=>r.join(' | '))).join('\n');
+   const choices=(Array.isArray(ch)?ch:(pl.options||pl.segments||[])).map(x=>typeof x==='string'?x:(x.text||x.label||JSON.stringify(x)));
+   out.push({q:stem,choices:choices,
+    answer:(o.correctAnswer.correct&&o.correctAnswer.correct.length===1?o.correctAnswer.correct[0]:-1),
+    why:o.rationale||'',topic:o.topic||topicOf(o)||ctx||'General / mixed topics',
+    ngn:true,qtype:o.type,typeLabel:o.typeLabel||o.type,payload:pl,correctAnswer:o.correctAnswer,
+    difficulty:(typeof o.difficulty==='number'?o.difficulty:0),domain:o.domain||'',scenarioId:o.scenarioId||o.caseId||o.id||stem});
+   return}
   if(q&&Array.isArray(ch)){out.push({q,choices:ch.map(x=>typeof x==='string'?x:(x.text||x.label||JSON.stringify(x))),
    answer:(typeof o.answer==='number'?o.answer:(typeof o.correctIndex==='number'?o.correctIndex:ch.findIndex(x=>x&&x.correct))),
    why:o.rationale||o.explanation||o.why||o.feedback||'',topic:topicOf(o)||ctx||'General / mixed topics'});return}
@@ -973,11 +986,111 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')hideGlossPop()});
 
+
+/* ---------- NCLEX / NGN scoring + adaptive selection ----------
+   Partial credit follows NGN rules where the item type allows:
+   plus/minus for select-all/highlight/matrix-multiple-response/grouping,
+   zero/one per part for cloze/matrix/bow-tie/ordered/select-N,
+   rationale-linked blanks must both be right. Practice mode is
+   labeled practice adaptive (difficulty + topic-weighted reordering),
+   not official CAT. Mock mode is a fixed 85-150 blueprint draw. */
+const isNCLEX=()=>bank.some(q=>q.ngn);
+function isAnswered(it){const p=it.picked;if(p===null||p===undefined||p==='')return false;
+ if(Array.isArray(p))return p.length>0&&p.some(x=>x!==null&&x!==undefined);
+ if(typeof p==='object')return Object.values(p).some(v=>Array.isArray(v)?v.length:v!==null&&v!==undefined);
+ return true}
+function scoreItem(it){
+ if(!it.ngn){const ok=it.picked===it.answer;return{earned:ok?1:0,max:1,ok}}
+ const ca=it.correctAnswer||{},p=it.picked,t=it.qtype;
+ const pm=(picked,correct)=>{const ps=new Set(picked||[]),cs=new Set(correct||[]);
+  let e=0;ps.forEach(x=>e+=cs.has(x)?1:-1);return{earned:Math.max(0,e),max:cs.size}};
+ let r={earned:0,max:1};
+ if(['mcq','exhibit','trend'].includes(t))r={earned:p===(ca.correct||[])[0]?1:0,max:1};
+ else if(t==='hotspot')r={earned:p===ca.zone?1:0,max:1};
+ else if(t==='calculation')r={earned:(typeof p==='number'&&Math.abs(p-ca.value)<=(ca.tolerance||0.1))?1:0,max:1};
+ else if(['sata','highlight_text','highlight_table'].includes(t))r=pm(p,ca.correct);
+ else if(t==='select_n'){const cs=new Set(ca.correct||[]);r={earned:(p||[]).filter(x=>cs.has(x)).length,max:cs.size}}
+ else if(['cloze','drag_drop','rationale'].includes(t)){
+  if(ca.rationaleGroups&&ca.rationaleGroups.length){const ok=ca.rationaleGroups.every(g=>g.every(ix=>p&&p[ix]===ca.blanks[ix]));
+   r={earned:ok?1:0,max:1}}
+  else r={earned:(ca.blanks||[]).filter((b,ix)=>p&&p[ix]===b).length,max:(ca.blanks||[]).length}}
+ else if(t==='matrix_mc')r={earned:(ca.rows||[]).filter((b,ix)=>p&&p[ix]===b).length,max:(ca.rows||[]).length};
+ else if(t==='matrix_mr')r=pm((p||[]).map(c=>c.join(',')),(ca.cells||[]).map(c=>c.join(',')));
+ else if(t==='grouping'){let e=0,mx=0;(ca.groups||[]).forEach((g,ix)=>{const x=pm(p&&p[ix],g);e+=x.earned;mx+=x.max});r={earned:e,max:mx}}
+ else if(t==='bowtie'){const pp=p||{};let e=0;
+  e+=(ca.actions||[]).filter(a=>(pp.actions||[]).includes(a)).length;
+  e+=pp.condition===ca.condition?1:0;
+  e+=(ca.parameters||[]).filter(a=>(pp.parameters||[]).includes(a)).length;r={earned:e,max:5}}
+ else if(t==='ordered')r={earned:(ca.order||[]).filter((b,ix)=>p&&p[ix]===b).length,max:(ca.order||[]).length};
+ r.ok=r.max>0&&r.earned>=r.max;return r}
+function correctText(it){
+ if(!it.ngn)return it.choices[it.answer]!=null?it.choices[it.answer]:'';
+ const ca=it.correctAnswer||{},pl=it.payload||{},t=it.qtype;
+ const opts=pl.options||it.choices||[];
+ if(['mcq','exhibit','trend','sata','select_n'].includes(t))return (ca.correct||[]).map(ix=>opts[ix]).join('; ');
+ if(t==='highlight_text')return (ca.correct||[]).map(ix=>(pl.segments||[])[ix]).join('; ');
+ if(t==='highlight_table')return (ca.correct||[]).map(ix=>(pl.rows||[])[ix].join(' | ')).join('; ');
+ if(['cloze','drag_drop','rationale'].includes(t))return (ca.blanks||[]).map((b,ix)=>pl.blanks[ix].options[b]).join(' + ');
+ if(t==='matrix_mc')return (ca.rows||[]).map((b,ix)=>pl.rows[ix]+' → '+pl.columns[b]).join('; ');
+ if(t==='matrix_mr')return (ca.cells||[]).map(c=>pl.rows[c[0]]+' → '+pl.columns[c[1]]).join('; ');
+ if(t==='grouping')return (ca.groups||[]).map((g,ix)=>pl.groups[ix].label+': '+g.map(x=>pl.groups[ix].options[x]).join(', ')).join('; ');
+ if(t==='bowtie')return 'Actions: '+(ca.actions||[]).map(ix=>pl.actions[ix]).join('; ')+' | Condition: '+pl.conditions[ca.condition]+' | Monitor: '+(ca.parameters||[]).map(ix=>pl.parameters[ix]).join('; ');
+ if(t==='ordered')return (ca.order||[]).map((ix,n)=>(n+1)+'. '+opts[ix]).join(' ');
+ if(t==='calculation')return ca.value+(pl.unit?' '+pl.unit:'');
+ if(t==='hotspot'){const z=(pl.zones||[]).find(z=>z.id===ca.zone);return z?z.label:ca.zone}
+ return ''}
+function pickedText(it){
+ if(!isAnswered(it))return '— not answered —';
+ if(!it.ngn)return it.choices[it.picked]!=null?it.choices[it.picked]:String(it.picked);
+ const pl=it.payload||{},p=it.picked,t=it.qtype,opts=pl.options||it.choices||[];
+ if(['mcq','exhibit','trend'].includes(t))return opts[p]!=null?opts[p]:String(p);
+ if(['sata','select_n'].includes(t))return (p||[]).map(ix=>opts[ix]).join('; ');
+ if(t==='highlight_text')return (p||[]).map(ix=>(pl.segments||[])[ix]).join('; ');
+ if(t==='highlight_table')return (p||[]).map(ix=>(pl.rows||[])[ix].join(' | ')).join('; ');
+ if(['cloze','drag_drop','rationale'].includes(t))return (p||[]).map((b,ix)=>b==null?'—':pl.blanks[ix].options[b]).join(' + ');
+ if(t==='matrix_mc')return (p||[]).map((b,ix)=>pl.rows[ix]+' → '+(b==null?'—':pl.columns[b])).join('; ');
+ if(t==='matrix_mr')return (p||[]).map(c=>pl.rows[c[0]]+' → '+pl.columns[c[1]]).join('; ');
+ if(t==='grouping')return (p||[]).map((g,ix)=>pl.groups[ix].label+': '+(g||[]).map(x=>pl.groups[ix].options[x]).join(', ')).join('; ');
+ if(t==='bowtie')return 'Actions: '+((p.actions||[]).map(ix=>pl.actions[ix]).join('; ')||'—')+' | Condition: '+(p.condition==null?'—':pl.conditions[p.condition])+' | Monitor: '+((p.parameters||[]).map(ix=>pl.parameters[ix]).join('; ')||'—');
+ if(t==='ordered')return (p||[]).map((ix,n)=>(n+1)+'. '+opts[ix]).join(' ');
+ if(t==='calculation')return p+(pl.unit?' '+pl.unit:'');
+ if(t==='hotspot'){const z=(pl.zones||[]).find(z=>z.id===p);return z?z.label:String(p)}
+ return JSON.stringify(p)}
+const BLUEPRINT={MOC:.18,SICP:.13,HPM:.09,PSI:.09,BCC:.09,PPT:.16,RRP:.12,PAD:.14};
+function selectNCLEX(n){
+ const pool=[...bank].sort(()=>Math.random()-.5),usedScen=new Set(),out=[],counts={};
+ const want={};Object.entries(BLUEPRINT).forEach(([k,w])=>want[k]=Math.round(n*w));
+ // first pass: blueprint quotas, one item per scenario
+ for(const q of pool){if(out.length>=n)break;const d=q.domain||'PAD';
+  if((counts[d]||0)>=(want[d]||0))continue;
+  if(usedScen.has(q.scenarioId))continue;
+  usedScen.add(q.scenarioId);counts[d]=(counts[d]||0)+1;out.push(q)}
+ for(const q of pool){if(out.length>=n)break;if(usedScen.has(q.scenarioId))continue;
+  usedScen.add(q.scenarioId);out.push(q)}
+ for(const q of pool){if(out.length>=n)break;if(!out.includes(q))out.push(q)}
+ return out.sort(()=>Math.random()-.5)}
+let adaptTheta=0;
+function adaptReorder(){
+ if(mode!=='practice'||!isNCLEX())return;
+ const done=qs.filter(q=>q.checked);if(!done.length)return;
+ const frac=done.reduce((a,q)=>{const s=scoreItem(q);return a+(s.max?s.earned/s.max:0)},0)/done.length;
+ adaptTheta=Math.max(-2,Math.min(2,(frac-.55)*3));
+ const topicDone={},topicRight={};
+ done.forEach(q=>{topicDone[q.topic]=(topicDone[q.topic]||0)+1;
+  const s=scoreItem(q);topicRight[q.topic]=(topicRight[q.topic]||0)+(s.max?s.earned/s.max:0)});
+ const head=qs.slice(0,i+1),tail=qs.slice(i+1).filter(q=>!q.checked),checkedTail=qs.slice(i+1).filter(q=>q.checked);
+ tail.sort((a,b)=>{
+  const score=q=>Math.abs((q.difficulty||0)-adaptTheta)
+   -0.6*((topicDone[q.topic]?1-(topicRight[q.topic]/topicDone[q.topic]):0.5))
+   +((BLUEPRINT[q.domain]||0.1)<0.1?0.05:0);
+  return score(a)-score(b)});
+ qs=head.concat(tail,checkedTail)}
+
 /* ---------- setup: practice counts + mock ---------- */
 const COUNTS=[10,25,50,75,100,150];
 function mockCount(){const fit=COUNTS.filter(n=>n<=bank.length);return fit.length?fit[fit.length-1]:bank.length}
 function renderSetup(){
- $('practiceInfo').textContent=bank.length+' questions loaded for '+courseName+'.';
+ $('practiceInfo').textContent=bank.length+' questions loaded for '+courseName+'.'+(isNCLEX()?' Practice is adaptive: difficulty and topic mix adjust to your answers (practice adaptive, not official CAT).':'');
  const box=$('counts');box.innerHTML='';
  COUNTS.filter(n=>n<=bank.length).forEach((n,x)=>{
   const b=document.createElement('button');b.type='button';
@@ -985,13 +1098,20 @@ function renderSetup(){
   b.onclick=()=>start(n,'practice');box.appendChild(b)});
  const all=document.createElement('button');all.type='button';all.className='btn count purple';
  all.textContent='All '+bank.length;all.onclick=()=>start(bank.length,'practice');box.appendChild(all);
- const mc=mockCount();
- $('mockInfo').textContent='Mock exam for '+courseName+': '+mc+' questions'+
-  (mc===bank.length&&!COUNTS.includes(mc)?' (every question in this course)':' (the largest standard exam size for this course)')+'.';
  const mb=$('mockBtnBox');mb.innerHTML='';
- const startBtn=document.createElement('button');startBtn.type='button';startBtn.className='btn amber big';
- startBtn.textContent='📝 Start mock exam — '+mc+' questions';
- startBtn.onclick=()=>start(mc,'mock');mb.appendChild(startBtn);
+ if(isNCLEX()){
+  $('mockInfo').textContent='NCLEX mock exam: choose 85, 100, 125, or 150 questions drawn across the test plan, timed, with Next Generation partial-credit scoring. No feedback until the end, then full rationales. Practice simulation only — not the official exam.';
+  [85,100,125,150].filter(n=>n<=bank.length).forEach(n=>{
+   const b=document.createElement('button');b.type='button';b.className='btn amber big';
+   b.textContent='📝 Mock exam — '+n+' questions';b.onclick=()=>start(n,'mock');mb.appendChild(b)});
+ }else{
+  const mc=mockCount();
+  $('mockInfo').textContent='Mock exam for '+courseName+': '+mc+' questions'+
+   (mc===bank.length&&!COUNTS.includes(mc)?' (every question in this course)':' (the largest standard exam size for this course)')+'.';
+  const startBtn=document.createElement('button');startBtn.type='button';startBtn.className='btn amber big';
+  startBtn.textContent='📝 Start mock exam — '+mc+' questions';
+  startBtn.onclick=()=>start(mc,'mock');mb.appendChild(startBtn);
+ }
  renderResume();
 }
 function renderResume(){
@@ -1068,7 +1188,7 @@ function validSaved(s){
   if(!Array.isArray(s[k])||s[k].length!==s.order.length)return false;
  return s.order.every((idx,x)=>Number.isInteger(idx)&&bank[idx]&&
   (!Array.isArray(s.hashes)||s.hashes[x]===stemHash(bank[idx]))&&
-  (s.picked[x]===null||(Number.isInteger(s.picked[x])&&s.picked[x]>=0&&s.picked[x]<bank[idx].choices.length)));
+  (s.picked[x]===null||bank[idx].ngn||(Number.isInteger(s.picked[x])&&s.picked[x]>=0&&s.picked[x]<bank[idx].choices.length)));
 }
 function loadLocalSaved(){
  try{const s=JSON.parse(localStorage.getItem(runKey())||'null');
@@ -1161,7 +1281,8 @@ function start(n,m){
  if(!runActive&&pendingSaved&&!confirm('Start a new set? Your auto-saved '+(pendingSaved.mode==='mock'?'mock exam':'practice set')+
   ' (question '+(pendingSaved.pos+1)+' of '+pendingSaved.order.length+') will be discarded. Saved history stays.'))return;
  clearSavedRun(false);
- mode=m;qs=[...bank].sort(()=>Math.random()-.5).slice(0,n)
+ mode=m;adaptTheta=0;
+ qs=(isNCLEX()?selectNCLEX(n):[...bank].sort(()=>Math.random()-.5).slice(0,n))
   .map(q=>({...q,picked:null,checked:false,ok:false}));
  i=0;runActive=true;runPaused=false;runDone=false;startedAt=Date.now();
  elapsedBase=0;segmentStart=Date.now();
@@ -1174,8 +1295,81 @@ function tickTimer(){
  $('timer').textContent='⏱ '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+' · 💾 auto-saved';
  saveRun(false);  // local every second; server syncs on answers/navigation
 }
-function answered(){return qs.filter(q=>mode==='mock'?q.picked!==null:q.checked)}
-function gradeRun(){qs.forEach(q=>{if(q.picked!==null){q.checked=true;q.ok=q.picked===q.answer}})}
+function answered(){return qs.filter(q=>mode==='mock'?isAnswered(q):q.checked)}
+function gradeRun(){qs.forEach(q=>{if(isAnswered(q)){q.checked=true;q.ok=scoreItem(q).ok}})}
+
+function renderNGN(it,o){
+ const pl=it.payload||{},t=it.qtype,locked=mode==='practice'&&it.checked;
+ const note=document.createElement('p');note.innerHTML='<b>'+esc(it.typeLabel||t)+'</b> · '+esc(it.topic||'');
+ o.appendChild(note);
+ const mkLabel=(text,picked,onpick,inputType)=>{
+  const l=document.createElement('label');l.className='opt'+(picked?' picked':'');
+  const r=document.createElement('input');r.type=inputType||'checkbox';r.checked=!!picked;r.disabled=locked;
+  l.appendChild(r);l.append(' '+text);
+  l.onclick=e=>{e.preventDefault();if(locked)return;onpick();show()};
+  o.appendChild(l);return l};
+ const toggleArr=(arr,j)=>{const a=Array.isArray(arr)?[...arr]:[];const ix=a.indexOf(j);
+  if(ix>=0)a.splice(ix,1);else a.push(j);return a};
+ if(['sata','select_n'].includes(t)){
+  (pl.options||[]).forEach((c,j)=>mkLabel(c,(it.picked||[]).includes(j),()=>{it.picked=toggleArr(it.picked,j)}));
+ }else if(t==='highlight_text'){
+  (pl.segments||[]).forEach((c,j)=>mkLabel(c,(it.picked||[]).includes(j),()=>{it.picked=toggleArr(it.picked,j)}));
+ }else if(t==='highlight_table'){
+  (pl.rows||[]).forEach((r,j)=>mkLabel(r.join(' | '),(it.picked||[]).includes(j),()=>{it.picked=toggleArr(it.picked,j)}));
+ }else if(['cloze','drag_drop','rationale'].includes(t)){
+  (pl.blanks||[]).forEach((b,bi)=>{
+   const h=document.createElement('p');h.innerHTML='<b>Blank '+(bi+1)+':</b>';o.appendChild(h);
+   b.options.forEach((c,j)=>mkLabel(c,it.picked&&it.picked[bi]===j,()=>{
+    const a=Array.isArray(it.picked)?[...it.picked]:[];a[bi]=j;it.picked=a},'radio'))});
+ }else if(t==='matrix_mc'){
+  (pl.rows||[]).forEach((row,ri)=>{
+   const h=document.createElement('p');h.innerHTML='<b>'+esc(row)+'</b>';o.appendChild(h);
+   (pl.columns||[]).forEach((c,j)=>mkLabel(c,it.picked&&it.picked[ri]===j,()=>{
+    const a=Array.isArray(it.picked)?[...it.picked]:[];a[ri]=j;it.picked=a},'radio'))});
+ }else if(t==='matrix_mr'){
+  (pl.rows||[]).forEach((row,ri)=>{
+   const h=document.createElement('p');h.innerHTML='<b>'+esc(row)+'</b>';o.appendChild(h);
+   (pl.columns||[]).forEach((c,j)=>mkLabel(c,(it.picked||[]).some(x=>x[0]===ri&&x[1]===j),()=>{
+    let a=Array.isArray(it.picked)?it.picked.map(x=>[...x]):[];
+    const ix=a.findIndex(x=>x[0]===ri&&x[1]===j);
+    if(ix>=0)a.splice(ix,1);else a.push([ri,j]);it.picked=a}))});
+ }else if(t==='grouping'){
+  (pl.groups||[]).forEach((g,gi)=>{
+   const h=document.createElement('p');h.innerHTML='<b>'+esc(g.label)+'</b>';o.appendChild(h);
+   g.options.forEach((c,j)=>mkLabel(c,it.picked&&it.picked[gi]&&it.picked[gi].includes(j),()=>{
+    const a=Array.isArray(it.picked)?it.picked.map(x=>Array.isArray(x)?[...x]:[]):[];
+    a[gi]=toggleArr(a[gi],j);it.picked=a}))});
+ }else if(t==='bowtie'){
+  const pp=()=>{if(!it.picked||typeof it.picked!=='object'||Array.isArray(it.picked))it.picked={actions:[],condition:null,parameters:[]};return it.picked};
+  let h=document.createElement('p');h.innerHTML='<b>Actions to take (select 2):</b>';o.appendChild(h);
+  (pl.actions||[]).forEach((c,j)=>mkLabel(c,it.picked&&it.picked.actions&&it.picked.actions.includes(j),()=>{const a=pp();a.actions=toggleArr(a.actions,j)}));
+  h=document.createElement('p');h.innerHTML='<b>Condition (select 1):</b>';o.appendChild(h);
+  (pl.conditions||[]).forEach((c,j)=>mkLabel(c,it.picked&&it.picked.condition===j,()=>{pp().condition=j},'radio'));
+  h=document.createElement('p');h.innerHTML='<b>Parameters to monitor (select 2):</b>';o.appendChild(h);
+  (pl.parameters||[]).forEach((c,j)=>mkLabel(c,it.picked&&it.picked.parameters&&it.picked.parameters.includes(j),()=>{const a=pp();a.parameters=toggleArr(a.parameters,j)}));
+ }else if(t==='ordered'){
+  const h=document.createElement('p');h.innerHTML='<b>Tap actions in order.</b> Tap again to remove. Current order: '+
+   esc((it.picked||[]).map((ix,n)=>(n+1)+'. '+(pl.options||[])[ix]).join('  ')||'none yet');o.appendChild(h);
+  (pl.options||[]).forEach((c,j)=>{
+   const pos=(it.picked||[]).indexOf(j);
+   mkLabel((pos>=0?'['+(pos+1)+'] ':'')+c,pos>=0,()=>{
+    let a=Array.isArray(it.picked)?[...it.picked]:[];
+    if(a.includes(j))a=a.filter(x=>x!==j);else a.push(j);it.picked=a})});
+ }else if(t==='calculation'){
+  const inp=document.createElement('input');inp.type='number';inp.step='any';inp.disabled=locked;
+  inp.value=(typeof it.picked==='number'?it.picked:'');inp.placeholder='Enter number'+(pl.unit?' ('+pl.unit+')':'');
+  inp.style.cssText='font-size:18px;padding:12px;border-radius:12px;width:220px';
+  inp.oninput=()=>{it.picked=inp.value===''?null:Number(inp.value);saveRun()};
+  o.appendChild(inp);
+ }else if(t==='hotspot'){
+  (pl.zones||[]).forEach(z=>mkLabel(z.label,it.picked===z.id,()=>{it.picked=z.id},'radio'));
+ }else{ // mcq-like NGN
+  (pl.options||it.choices||[]).forEach((c,j)=>mkLabel(c,it.picked===j,()=>{
+   it.picked=j;
+   if(mode==='practice'){it.checked=true;it.ok=scoreItem(it).ok;adaptReorder()}},'radio'));
+ }
+}
+
 function show(){
  const it=qs[i];if(!it)return;
  $('prog').textContent=(mode==='mock'?'📝 Mock exam':'✏️ Practice')+' · Question '+(i+1)+' of '+qs.length+
@@ -1183,7 +1377,9 @@ function show(){
  $('quizBar').style.width=Math.round(100*(i+1)/qs.length)+'%';
  $('q').textContent=it.q;
  const o=$('opts');o.innerHTML='';
- it.choices.forEach((c,j)=>{
+ if(it.ngn&&!['mcq','exhibit','trend'].includes(it.qtype)){renderNGN(it,o)}
+ else if(it.ngn){renderNGN(it,o)}
+ else it.choices.forEach((c,j)=>{
   const l=document.createElement('label');
   const reveal=mode==='practice'&&it.checked;   // mock: no right/wrong shown until review
   l.className='opt'+(it.picked===j?' picked':'')+
@@ -1197,28 +1393,30 @@ function show(){
    show()};
   o.appendChild(l)});
  if(mode==='practice'&&it.checked){
-  const correctText=it.choices[it.answer]!=null?it.choices[it.answer]:'';
-  $('why').innerHTML=(it.ok?'🎉 <b>Correct!</b><br>':'❌ <b>Not quite.</b> The correct answer is <b>'+esc(correctText)+'</b>.<br>')+
+  const sc=scoreItem(it);
+  $('why').innerHTML=(sc.ok?'🎉 <b>Correct!</b> ('+sc.earned+'/'+sc.max+' points)<br>':
+   '❌ <b>Not quite.</b> You earned '+sc.earned+'/'+sc.max+' points. The correct answer is <b>'+esc(correctText(it))+'</b>.<br>')+
    rationaleHtml(it);
  }else $('why').textContent='';
- $('check').hidden=true;   // practice checks on click; mock checks at the end
+ $('check').hidden=!(mode==='practice'&&it.ngn&&!['mcq','exhibit','trend'].includes(it.qtype)&&!it.checked);
+ $('check').textContent='Check answer';
  $('quizHint').textContent=mode==='practice'?
   'Tap an answer for instant feedback — right/wrong, the correct answer, and why. Once answered it locks so your score stays honest. Move freely with Previous/Next or the numbered dots.':
   'Mock exam: pick answers and move freely with Previous/Next or the numbered dots — you can change any answer. No feedback until you finish, then you get a full answer review.';
- $('check').disabled=it.picked===null;
+ $('check').disabled=!isAnswered(it);
  $('prevQ').disabled=i===0;
  $('next').textContent=i===qs.length-1?'Finish ➡':'Next ➡';
  const dots=$('qdots');dots.innerHTML='';
  if(qs.length<=200)qs.forEach((q,x)=>{
   const d=document.createElement('button');d.type='button';
-  d.className='qdot'+(x===i?' cur':mode==='practice'&&q.checked?(q.ok?' ok':' no'):q.picked!==null?' pick':'');
-  d.textContent=x+1;d.title='Question '+(x+1)+(mode==='practice'&&q.checked?(q.ok?' — correct':' — wrong'):q.picked!==null?' — answered':'');
+  d.className='qdot'+(x===i?' cur':mode==='practice'&&q.checked?(q.ok?' ok':' no'):isAnswered(q)?' pick':'');
+  d.textContent=x+1;d.title='Question '+(x+1)+(mode==='practice'&&q.checked?(q.ok?' — correct':' — wrong'):isAnswered(q)?' — answered':'');
   d.onclick=()=>{i=x;show()};dots.appendChild(d)});
  tickTimer();saveRun();
 }
 $('check').onclick=()=>{const it=qs[i];
- if(!it||it.checked||it.picked===null)return;   // locked after check: never double-counts
- it.checked=true;it.ok=it.picked===it.answer;show()};
+ if(!it||it.checked||!isAnswered(it))return;
+ it.checked=true;it.ok=scoreItem(it).ok;adaptReorder();show()};
 $('prevQ').onclick=()=>{if(i>0){i--;show()}};
 $('next').onclick=()=>{if(i<qs.length-1){i++;show()}else finish()};
 $('exitRun').onclick=()=>{          // back to setup; run auto-saved + resumable, timer paused
@@ -1230,7 +1428,8 @@ $('resumeFromReport').onclick=()=>{if(qs.length&&!runDone){runPaused=false;resum
 $('againBtn').onclick=()=>showTab('practice');
 
 /* ---------- progress report: saved history anytime + partial + final ---------- */
-function topicStats(list){const m={};list.forEach(r=>{const t=topicLabel(r.topic);m[t]=m[t]||{t:0,c:0};m[t].t++;if(r.ok)m[t].c++});
+function topicStats(list){const m={};list.forEach(r=>{const t=topicLabel(r.topic);m[t]=m[t]||{t:0,c:0};
+ if(r.q){const sc=scoreItem(r.q);m[t].t+=sc.max;m[t].c+=sc.earned}else{m[t].t++;if(r.ok)m[t].c++}});
  return Object.entries(m).map(([topic,v])=>({topic,total:v.t,correct:v.c,pct:Math.round(100*v.c/v.t)}))
   .sort((a,b)=>b.pct-a.pct||b.total-a.total)}
 function histKey(){return 'hh_progress_'+(id||'course')}
@@ -1278,8 +1477,8 @@ function renderPartial(){
   done.length+' of '+qs.length+' answered · '+right+' correct so far'+
   (done.length?' ('+Math.round(100*right/done.length)+'% of answered)':'')+
   ' · you are on question '+(i+1)+'.</p>'+
-  (done.length?strongWeakHtml(topicStats(done.map(q=>({topic:q.topic,ok:q.ok}))))+
-   topicStats(done.map(q=>({topic:q.topic,ok:q.ok}))).map(bar).join(''):
+  (done.length?strongWeakHtml(topicStats(done.map(q=>({topic:q.topic,ok:q.ok,q:q}))))+
+   topicStats(done.map(q=>({topic:q.topic,ok:q.ok,q:q}))).map(bar).join(''):
    '<p>Answer a question and your strong/weak topics for this run will show here.</p>');
 }
 function finish(){
@@ -1287,11 +1486,13 @@ function finish(){
  gradeRun();
  runDone=true;runActive=false;pauseTimer();$('timer').textContent='';
  clearSavedRun();  // finished: history/report below are the record now
- const done=answered(),score=done.filter(q=>q.ok).length;
- const pct=qs.length?Math.round(100*score/qs.length):0,now=new Date();
- const stats=topicStats(done.map(q=>({topic:q.topic,ok:q.ok})));
+ const done=answered();
+ const pts=qs.reduce((a,q)=>{const sc=isAnswered(q)?scoreItem(q):{earned:0,max:scoreItem(q).max};a.e+=sc.earned;a.m+=sc.max;return a},{e:0,m:0});
+ const score=pts.e,scoreMax=pts.m;
+ const pct=scoreMax?Math.round(100*score/scoreMax):0,now=new Date();
+ const stats=topicStats(done.map(q=>({topic:q.topic,ok:q.ok,q:q})));
  const hist=loadHist(),prev=hist.length?hist[hist.length-1].pct:null;
- hist.push({date:now.toISOString(),score,total:qs.length,pct,topics:stats});
+ hist.push({date:now.toISOString(),score,total:scoreMax,pct,topics:stats});
  try{localStorage.setItem(histKey(),JSON.stringify(hist.slice(-50)))}catch(e){}
  const trend=prev===null?'First saved attempt for this course.':
   pct>prev?'📈 Improving — up from '+prev+'% last attempt.':
@@ -1305,7 +1506,7 @@ function finish(){
   '<h3>Topic breakdown — this attempt</h3>'+(stats.length?stats.map(bar).join(''):'<p>No questions were checked this run.</p>')+
   '<h3>All-time topic strength (saved attempts)</h3>'+cumStats(hist).map(bar).join('')+
   histTable(hist)+'<p><small>Progress is saved on this device/browser for this course.</small></p>';
- $('score').textContent='Score: '+score+' / '+qs.length+' ('+pct+'%)';
+ $('score').textContent='Score: '+score+' / '+scoreMax+' points ('+pct+'%) · '+qs.length+' questions';
  $('report').innerHTML=reportHtml;
  $('done').hidden=false;$('partialCard').hidden=true;
  $('printsheet').innerHTML='<img src="logo-main.png" alt="Healing Hands Healthcare"><h1>Healing Hands Healthcare</h1>'+
@@ -1326,26 +1527,26 @@ let reviewFilter='all';
 function reviewKey(){return 'hh_review_'+(id||'course')}
 function saveReview(){
  try{localStorage.setItem(reviewKey(),JSON.stringify({date:new Date().toISOString(),mode,courseName,
-  items:qs.map(q=>({q:q.q,choices:q.choices,picked:q.picked,answer:q.answer,why:q.why||'',topic:q.topic}))}))}catch(e){}}
+  items:qs.map(q=>({q:q.q,choices:q.choices,picked:q.picked,answer:q.answer,why:q.why||'',topic:q.topic,ngn:!!q.ngn,qtype:q.qtype,payload:q.payload,correctAnswer:q.correctAnswer,typeLabel:q.typeLabel}))}))}catch(e){}}
 function loadReview(){try{return JSON.parse(localStorage.getItem(reviewKey())||'null')}catch(e){return null}}
 function renderReview(filter){
  reviewFilter=filter||reviewFilter;
  const rev=loadReview(),card=$('reviewCard');
  if(!rev||!rev.items||!rev.items.length){card.hidden=true;return}
  card.hidden=false;
- const wrong=rev.items.filter(x=>x.picked!==x.answer).length;
+ const wrong=rev.items.filter(x=>!scoreItem(x).ok).length;
  $('reviewInfo').innerHTML='<b>'+esc(rev.courseName||courseName)+'</b> · '+(rev.mode==='mock'?'📝 Mock exam':'✏️ Practice set')+
   ' · '+esc(new Date(rev.date).toLocaleString())+' · '+rev.items.length+' questions · '+wrong+' wrong. '+
   'Every question with your answer, the correct answer, and the rationale:';
  $('revAll').style.opacity=reviewFilter==='all'?'1':'.55';
  $('revWrong').style.opacity=reviewFilter==='wrong'?'1':'.55';
- const items=rev.items.map((x,n)=>({x,n})).filter(({x})=>reviewFilter==='all'||x.picked!==x.answer);
+ const items=rev.items.map((x,n)=>({x,n})).filter(({x})=>reviewFilter==='all'||!scoreItem(x).ok);
  $('reviewList').innerHTML=items.length?items.map(({x,n})=>{
-  const ok=x.picked===x.answer,correctText=x.choices[x.answer]!=null?x.choices[x.answer]:'';
-  return '<div class="rev '+(ok?'ok':'no')+'"><h4>'+(ok?'✅':'❌')+' Question '+(n+1)+' · '+esc(topicLabel(x.topic||''))+'</h4>'+
+  const sc=scoreItem(x),ok=sc.ok;
+  return '<div class="rev '+(ok?'ok':'no')+'"><h4>'+(ok?'✅':'❌')+' Question '+(n+1)+' · '+esc(topicLabel(x.topic||''))+' · '+sc.earned+'/'+sc.max+' points</h4>'+
    '<p><b>'+esc(x.q)+'</b></p>'+
-   '<p>Your answer: <b>'+(x.picked===null?'— not answered —':esc(x.choices[x.picked]))+'</b></p>'+
-   '<p>Correct answer: <b>'+esc(correctText)+'</b></p>'+
+   '<p>Your answer: <b>'+esc(pickedText(x))+'</b></p>'+
+   '<p>Correct answer: <b>'+esc(correctText(x))+'</b></p>'+
    '<div>'+rationaleHtml(x)+'</div></div>';
  }).join(''):'<p>🎉 Nothing wrong — every answer was correct.</p>';
 }
