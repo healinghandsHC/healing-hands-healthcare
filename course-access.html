@@ -192,7 +192,7 @@ function fillSelect(id){
   RESOURCES.forEach(function(r){var o=document.createElement('option');o.value=r[0];o.textContent=r[1];sel.appendChild(o);});
 }
 fillSelect('codeResource');fillSelect('reqResource');
-(function(){['codeResource','reqResource'].forEach(function(id){var o=document.createElement('option');o.value='nursing-school-package';o.textContent='Nursing School Package — all classes (bundle code)';document.getElementById(id).appendChild(o);});})();
+(function(){['codeResource','reqResource','buyResource','trialResource','revResource'].forEach(function(id){var o=document.createElement('option');o.value='nursing-school-package';o.textContent='Nursing School Package — all classes + NCLEX (bundle)';document.getElementById(id).appendChild(o);});})();
 (function(){var sel=document.getElementById('buyResource'),rev=document.getElementById('revResource');
 RESOURCES.filter(function(r){return ['book','master-paper','rn-paper','cna-paper','combined-paper'].indexOf(r[0])<0}).forEach(function(r){
 var o=document.createElement('option');o.value=r[0];o.textContent=r[1].replace(' (course · 30 days default)','').replace(' (tool · 30 days default)','');sel.appendChild(o);
@@ -400,6 +400,24 @@ async function requestAccess(){
   }catch(e){msg.className='msg err';msg.textContent=e.message;}
   btn.disabled=false;
 }
+</script>
+<script>
+/* Bundle plans: semester 180d $149, 1 year 365d $199, 2 years 730d $299.
+   Single class/tool: 30d $49, 90d $99, 180d $149. */
+function updateBundlePrices(){
+  var sel=document.getElementById('buyResource');if(!sel)return;
+  var bundle=sel.value==='nursing-school-package';
+  var cards=document.querySelectorAll('.price[data-days]');
+  var plans=bundle?[[180,'$149','Semester · 180 days','All classes + NCLEX'],[365,'$199','1 year · 365 days','All classes + NCLEX'],[730,'$299','2 years · 730 days','Whole program + NCLEX']]
+                   :[[30,'$49','30 days','Testing soon'],[90,'$99','90 days','Studying a season'],[180,'$149','180 days','All semester']];
+  cards.forEach(function(card,i){var p=plans[i];if(!p)return;card.setAttribute('data-days',p[0]);
+    card.innerHTML='<b>'+p[1]+'</b><span>'+p[2]+'</span><br>'+p[3];});
+  var first=cards[0];if(first&&typeof pickDays==='function')pickDays(first);
+}
+document.addEventListener('DOMContentLoaded',function(){
+  var sel=document.getElementById('buyResource');
+  if(sel){sel.addEventListener('change',updateBundlePrices);updateBundlePrices();}
+});
 </script>
 <script src="hh-enhance.js?v=20261231trial199" defer></script></body>
 </html>
