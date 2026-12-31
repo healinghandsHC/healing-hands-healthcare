@@ -78,25 +78,6 @@
     document.head.appendChild(css);
   });
 
-  /* ---------- Emblem logo swap ---------- */
-  safe(function () {
-    function swap() {
-      document.querySelectorAll("img").forEach(function (img) {
-        var src = img.getAttribute("src") || "";
-        if (/logo(-mark)?\.jpg/.test(src) && !img.dataset.hhx) {
-          img.dataset.hhx = "1";
-          img.src = BASE + "emblem.png";
-          img.style.borderRadius = "50%";
-          img.style.objectFit = "cover";
-        }
-      });
-      var icon = document.querySelector('link[rel="icon"]');
-      if (icon) icon.href = BASE + "emblem.png";
-    }
-    swap();
-    setInterval(swap, 3000);
-  });
-
   /* ---------- Watermark rules ---------- */
   safe(function () {
     var isPreview = inPapers || /-prep\.html$/.test(page) || /^tool-.*-preview\.html$/.test(page);
@@ -128,7 +109,7 @@
         var spots = [["6%", "4%"], ["34%", "62%"], ["58%", "10%"], ["80%", "66%"]];
         spans.forEach(function (s, i) {
           s.textContent = "";
-          s.style.cssText = "position:absolute;width:230px;height:230px;border-radius:50%;opacity:.07;transform:rotate(-14deg);background:url(" + BASE + "emblem.png) center/contain no-repeat;mix-blend-mode:multiply;top:" + spots[i % 4][0] + ";left:" + spots[i % 4][1];
+          s.style.cssText = "position:absolute;width:230px;height:230px;border-radius:50%;opacity:.07;transform:rotate(-14deg);background:url(" + BASE + "logo-mark.jpg) center/contain no-repeat;mix-blend-mode:multiply;top:" + spots[i % 4][0] + ";left:" + spots[i % 4][1];
         });
       });
     }
