@@ -115,4 +115,4 @@ why.textContent=Q[i][3];scoreEl();next.style.display="inline-block";next.textCon
 function scoreEl(){document.getElementById("score").textContent="Score: "+score+" / "+Q.length;}
 function nextQ(){if(i<Q.length-1){i++;show();}else{var pct=Math.round(score/Q.length*100);qtext.textContent="Done — "+score+"/"+Q.length+" ("+pct+"%). "+(pct>=80?"At or above the TNCC exam pass mark of 80%. Keep practicing the skills out loud.":"Below 80% — review the modules and try again.");opts.innerHTML="";why.textContent="";next.textContent="Restart";i=-1;score=0;}}
 show();
-</script></body></html>
+</script><script src="hh-enhance.js?v=20261230b" defer></script></body></html>

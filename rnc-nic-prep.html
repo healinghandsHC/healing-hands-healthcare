@@ -31,4 +31,4 @@ if(o===q.correct){score++;btn.classList.add('correct');fb.style.background='#dcf
 else{btn.classList.add('wrong');fb.style.background='#fee2e2';fb.textContent='Not quite. Correct: '+q.correct+'. '+q.why}
 document.getElementById('qMeta').textContent='Question '+(qi+1)+' of '+QS.length+' · Score '+score;}
 function nextQ(){if(qi<QS.length-1){qi++;render()}else{document.getElementById('qText').textContent='Preview score: '+score+' / '+QS.length+'. Request access for the full '+1300+'-question course.';document.getElementById('opts').innerHTML='';document.getElementById('feedback').style.display='none';document.getElementById('nextBtn').textContent='Restart quiz';qi=-1;score=0;}}
-render();</script></body></html>
+render();</script><script src="hh-enhance.js?v=20261230b" defer></script></body></html>
