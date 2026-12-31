@@ -2065,7 +2065,7 @@ window.ownerOpenFullCourse=async function(resourceId,btn){
   try{
     var d=await call('/owner/access/list');
     var stored=(d.courseFiles||[]).filter(function(l){return l.resource_id===resourceId})[0];
-    if(stored){try{var _t=sessionStorage.getItem('hh_api_token');if(_t)localStorage.setItem('hh_api_token',_t);}catch(e){} window.open('course-player.html?resource='+encodeURIComponent(resourceId),'_blank','noopener');}
+    if(stored){try{var _t=sessionStorage.getItem('hh_api_token');if(_t)localStorage.setItem('hh_api_token',_t);}catch(e){} window.open('course-player.html?resource='+encodeURIComponent(resourceId)+'&v='+Date.now()+'#t='+encodeURIComponent(sessionStorage.getItem('hh_api_token')||localStorage.getItem('hh_api_token')||''),'_blank','noopener');}
     else alert('This full course is being moved to your private GitHub storage. It will open here as soon as its export finishes. The public page stays a free preview only.');
   }catch(e){alert(e.message);}
   btn.disabled=false;btn.textContent=old;
@@ -2177,17 +2177,21 @@ function tok(){try{return sessionStorage.getItem('hh_api_token')||localStorage.g
 async function call(path,opts){opts=opts||{};opts.headers=Object.assign({'Content-Type':'application/json',Authorization:'Bearer '+tok()},opts.headers||{});
  var r=await fetch(API+path,opts);var d=await r.json().catch(function(){return{}});if(!r.ok)throw new Error(d.error||('Failed ('+r.status+')'));return d}
 window.hhMyAccessOpen=async function(id,btn){
+ var win=null;try{win=window.open('','_blank')}catch(e){}
+ if(win){try{win.document.write('<title>Opening…</title><p style="font-family:system-ui;padding:24px">Opening your full access…</p>')}catch(e){}}
  btn.disabled=true;var old=btn.textContent;btn.textContent='Opening…';
  try{
   var d=await call('/access/mine/open',{method:'POST',body:JSON.stringify({id:id})});
   try{sessionStorage.setItem('hh_access_token',d.token);localStorage.setItem('hh_access_token',d.token)}catch(e){}
   var g=d.grant||{};
   if(g.kind==='material'&&g.files&&g.files.length){
+    if(win)win.close();
     g.files.forEach(function(f){window.open(API+'/access/file?token='+encodeURIComponent(d.token)+'&id='+encodeURIComponent(f.id),'_blank','noopener')});
   }else{
-    window.open('course-player.html?resource='+encodeURIComponent(g.resourceId),'_blank','noopener');
+    var url='course-player.html?resource='+encodeURIComponent(g.resourceId)+'&v='+Date.now()+'#t='+encodeURIComponent(d.token);
+    if(win&&!win.closed)win.location.href=url;else location.href=url;
   }
- }catch(e){alert(e.message)}
+ }catch(e){if(win&&!win.closed)win.close();alert(e.message)}
  btn.disabled=false;btn.textContent=old;
 };
 window.hhMyAccessLoad=async function(){
