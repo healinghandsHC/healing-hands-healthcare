@@ -6,28 +6,40 @@
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#062a4d;background:linear-gradient(180deg,#ecfdf5,#e0f2fe);min-height:100vh}
 .wm{position:fixed;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:center;z-index:0}
 .wm span{transform:rotate(-24deg);font-size:clamp(22px,5vw,54px);font-weight:800;color:rgba(4,120,87,.10);white-space:nowrap}
-.wrap{position:relative;z-index:1;max-width:880px;margin:0 auto;padding:22px 16px 60px}
+.wrap{position:relative;z-index:1;max-width:920px;margin:0 auto;padding:22px 16px 60px}
 .home{display:inline-block;background:linear-gradient(90deg,#00a99d,#12b76a,#1479e6);color:#fff;font-weight:800;text-decoration:none;padding:12px 22px;border-radius:999px}
 h1{font-size:clamp(1.9rem,5vw,2.8rem);margin:22px 0 6px}.lede{color:#174a6b;font-size:1.08rem}
 .card{background:linear-gradient(160deg,#ffffff,#ecfdf5 55%,#dbeafe);border:2px solid #6ee7b7;border-radius:22px;padding:24px;box-shadow:0 24px 55px -24px rgba(6,42,77,.35)}
-h2{margin:26px 0 10px;color:#065f46}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.full{grid-column:1/-1}
+h2{margin:30px 0 6px;color:#065f46}.hint{color:#174a6b;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.full{grid-column:1/-1}
 label{font-weight:700;display:block;margin-bottom:5px}input,select,textarea{width:100%;padding:12px;border:2px solid #99e5d6;border-radius:12px;font:inherit;background:#f0fdf9}
-textarea{min-height:90px}.check{display:flex;gap:10px;align-items:flex-start;font-weight:600;margin:12px 0}.check input{width:auto;margin-top:4px}
-.lic{display:grid;grid-template-columns:90px 1fr 1fr 1fr auto;gap:8px;margin-bottom:8px}
+textarea{min-height:80px}.check{display:flex;gap:10px;align-items:flex-start;font-weight:600;margin:12px 0}.check input{width:auto;margin-top:4px}
+.entry{border:2px solid #7dd3fc;border-radius:16px;padding:16px;margin:12px 0;background:linear-gradient(150deg,#f0fdf9,#eff6ff)}
+.entry h3{margin:0 0 12px;color:#075985}
 .btn{border:0;cursor:pointer;color:#fff;font-weight:800;border-radius:14px;padding:15px 22px;font-size:1.05rem;background:linear-gradient(90deg,#00a99d,#059669 55%,#0284c7)}
-.btn2{background:linear-gradient(90deg,#7c3aed,#db2777);padding:11px 18px;font-size:.95rem}
-.rm{background:linear-gradient(90deg,#ef4444,#f97316);padding:10px 14px}
-#msg{font-weight:700;margin-top:16px}.ok{color:#047857}.err{color:#b91c1c}
-@media(max-width:640px){.grid{grid-template-columns:1fr}.lic{grid-template-columns:1fr 1fr}}
+.btn2{background:linear-gradient(90deg,#7c3aed,#db2777);padding:11px 18px;font-size:.95rem;margin-top:4px}
+.rm{background:linear-gradient(90deg,#ef4444,#f97316);padding:10px 16px;font-size:.92rem}
+#msg,#fillMsg{font-weight:700;margin-top:14px}.ok{color:#047857}.err{color:#b91c1c}
+.resumeBox{border:3px dashed #db2777;border-radius:18px;padding:18px;background:linear-gradient(150deg,#fdf2f8,#ecfdf5);margin:18px 0}
+@media(max-width:640px){.grid{grid-template-columns:1fr}}
 </style></head><body>
 <div class="wm" aria-hidden="true"><span>© 2026 Derrick Collins / Healing Hands Healthcare</span></div>
 <main class="wrap">
 <a class="home" href="index.html">⌂ Home</a>
 <h1>Apply to Healing Hands Healthcare</h1>
 <div id="jobBanner"></div>
-<p class="lede">RN, LPN, CNA, respiratory therapist, or physical therapist — apply online. Your application goes straight to our team with status <b>Submitted</b>. If we move forward, interview details and any offer letter come to your email.</p>
+<p class="lede">RN, LPN, CNA, respiratory therapist, or physical therapist — apply online. Your application goes straight to our team with status <b>Submitted</b>. Interview details and any offer letter come to your email.</p>
 <form class="card" id="appForm">
 <input type="text" name="website" style="display:none" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+<div class="resumeBox">
+<h2 style="margin-top:0">Start with your resume (optional)</h2>
+<p class="hint">Upload your resume and we will fill in what we can — name, contact, education, work history. Then review everything and fill in the rest. Nothing is submitted until you hit Submit. <b>Do not include your Social Security number.</b></p>
+<label>Resume file (PDF/DOCX/TXT, under 2 MB)</label>
+<input type="file" id="resume" accept=".pdf,.doc,.docx,.txt">
+<p id="fillMsg" role="status"></p>
+</div>
+
 <h2>About you</h2><div class="grid">
 <div><label>Full legal name *</label><input name="name" required autocomplete="name"></div>
 <div><label>Email *</label><input name="email" type="email" required autocomplete="email"></div>
@@ -36,29 +48,41 @@ textarea{min-height:90px}.check{display:flex;gap:10px;align-items:flex-start;fon
 <option>Registered Nurse (RN)</option><option>Licensed Practical Nurse (LPN)</option>
 <option>Certified Nursing Assistant (CNA)</option><option>Respiratory Therapist</option><option>Physical Therapist</option></select></div>
 <div class="full"><label>Street address</label><input name="address" autocomplete="street-address"></div>
+<div><label>ZIP code</label><input name="zip" inputmode="numeric" maxlength="10" autocomplete="postal-code" placeholder="Enter ZIP — city &amp; state fill in"></div>
 <div><label>City</label><input name="city" autocomplete="address-level2"></div>
-<div><label>State</label><input name="state" maxlength="2" placeholder="MD" autocomplete="address-level1"></div>
-<div><label>ZIP</label><input name="zip" autocomplete="postal-code"></div>
+<div><label>State</label><select name="state" class="stateSel" autocomplete="address-level1"></select></div>
 <div><label>Earliest start date</label><input name="startDate" type="date"></div>
+<div><label>Availability</label><input name="availability" placeholder="Per-diem / contract, days / nights, weekends"></div>
 </div>
-<h2>Licenses / certifications by state *</h2>
-<p>Add every state you hold a license or certification in. An offer letter lists your rate for each licensed state.</p>
+
+<h2>Licenses by state *</h2>
+<p class="hint">Add every state you hold a license in — one box per state. An offer letter lists your rate for each licensed state.</p>
 <div id="lics"></div>
-<button class="btn btn2" type="button" id="addLic">+ Add another state</button>
-<div class="grid" style="margin-top:16px">
-<div><label>Certifications (BLS, ACLS, PALS, CPI…)</label><input name="certifications" placeholder="BLS, ACLS"></div>
-<div><label>Certification expiry dates</label><input name="certExpiry" placeholder="BLS 11/2028"></div>
-</div>
-<h2>Experience &amp; education</h2><div class="grid">
-<div><label>Years of experience</label><input name="experienceYears" type="number" min="0" step="0.5"></div>
-<div><label>Specialties</label><input name="specialties" placeholder="Psychiatric, ICU, ED, med-surg…"></div>
-<div class="full"><label>Education</label><textarea name="education" placeholder="School, degree, graduation year"></textarea></div>
-<div class="full"><label>Work experience</label><textarea name="experience" placeholder="Employer, role, dates, unit/setting"></textarea></div>
-<div class="full"><label>Availability</label><input name="availability" placeholder="Per-diem / contract, days / nights, weekends"></div>
-<div class="full"><label>References (name, title, phone, email)</label><textarea name="references"></textarea></div>
-<div class="full"><label>Resume file (PDF/DOC/DOCX/TXT, under 2 MB)</label><input type="file" id="resume" accept=".pdf,.doc,.docx,.txt"></div>
-<div class="full"><label>Or paste resume / summary</label><textarea name="resumeText"></textarea></div>
-</div>
+<button class="btn btn2" type="button" data-add="lic">＋ Add another license</button>
+
+<h2>Certifications</h2>
+<p class="hint">One box per certification (BLS, ACLS, PALS, CPI…).</p>
+<div id="certs"></div>
+<button class="btn btn2" type="button" data-add="cert">＋ Add another certification</button>
+
+<h2>Education</h2>
+<p class="hint">One box per school. Hit ＋ to add another school.</p>
+<div id="edus"></div>
+<button class="btn btn2" type="button" data-add="edu">＋ Add another school</button>
+
+<h2>Work history</h2>
+<p class="hint">One box per employer, most recent first. Hit ＋ to add another employer. Put your specialties / unit type inside each employer.</p>
+<div id="jobs"></div>
+<button class="btn btn2" type="button" data-add="job">＋ Add another employer</button>
+
+<h2>References</h2>
+<p class="hint">One box per reference.</p>
+<div id="refs"></div>
+<button class="btn btn2" type="button" data-add="ref">＋ Add another reference</button>
+
+<h2>Resume summary</h2>
+<div class="grid"><div class="full"><label>Or paste resume / summary</label><textarea name="resumeText"></textarea></div></div>
+
 <h2>Confirm</h2>
 <label class="check"><input type="checkbox" name="workAuth" required> I am authorized to work in the United States. *</label>
 <label class="check"><input type="checkbox" name="backgroundConsent" required> I consent to a background check and license/credential verification if offered a position. *</label>
@@ -71,35 +95,238 @@ textarea{min-height:90px}.check{display:flex;gap:10px;align-items:flex-start;fon
 </main>
 <script>
 var STATES="AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY".split(" ");
-function licRow(){
- var d=document.createElement("div");d.className="lic";
- d.innerHTML='<select class="l-state" aria-label="License state">'+STATES.map(function(s){return '<option>'+s+'</option>'}).join("")+'</select>'+
- '<input class="l-type" placeholder="Type (RN, CNA…)"><input class="l-number" placeholder="License number"><input class="l-expiry" type="date" aria-label="Expiry">'+
- '<button class="btn rm" type="button">Remove</button>';
- d.querySelector(".rm").onclick=function(){if(document.querySelectorAll(".lic").length>1)d.remove()};
- document.getElementById("lics").appendChild(d);
+function stateOptions(sel){return '<option value="">—</option>'+STATES.map(function(s){return '<option'+(s===sel?' selected':'')+'>'+s+'</option>'}).join("")}
+document.querySelectorAll(".stateSel").forEach(function(s){s.innerHTML=stateOptions("")});
+/* ZIP -> city/state (free lookup, editable after) */
+function zipLookup(zipEl,cityEl,stateEl){
+ var z=zipEl.value.replace(/\D/g,"").slice(0,5);
+ if(z.length!==5)return;
+ fetch("https://api.zippopotam.us/us/"+z).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){
+  var p=d.places&&d.places[0];if(!p)return;
+  if(cityEl)cityEl.value=p["place name"];
+  if(stateEl)stateEl.value=p["state abbreviation"];
+ }).catch(function(){});
 }
-licRow();document.getElementById("addLic").onclick=licRow;
+function wireZip(scope){
+ var z=scope.querySelector(".f-zip");if(!z)return;
+ z.addEventListener("change",function(){zipLookup(z,scope.querySelector(".f-city"),scope.querySelector(".f-state"))});
+ z.addEventListener("input",function(){if(z.value.replace(/\D/g,"").length===5)zipLookup(z,scope.querySelector(".f-city"),scope.querySelector(".f-state"))});
+}
+wireZip(document.querySelector("#appForm"));
+document.querySelector('[name="zip"]').classList.add("f-zip");
+document.querySelector('[name="city"]').classList.add("f-city");
+document.querySelector('[name="state"]').classList.add("f-state");
+
+function entry(kind,title,inner){
+ var d=document.createElement("div");d.className="entry "+kind+"-entry";
+ d.innerHTML="<h3>"+title+'</h3><div class="grid">'+inner+'</div>'+
+ '<div style="margin-top:12px"><button class="btn rm" type="button">－ Remove</button></div>';
+ d.querySelector(".rm").onclick=function(){
+   var box=d.parentElement;
+   if(box.querySelectorAll(".entry").length>1)d.remove();else d.querySelectorAll("input,textarea,select").forEach(function(i){i.value=""});
+ };
+ wireZip(d);
+ return d;
+}
+function fld(label,cls,ph,type){return '<div><label>'+label+'</label><input class="'+cls+'"'+(type?' type="'+type+'"':'')+(ph?' placeholder="'+ph+'"':'')+'></div>'}
+function fldFull(label,cls,ph){return '<div class="full"><label>'+label+'</label><textarea class="'+cls+'"'+(ph?' placeholder="'+ph+'"':'')+'></textarea></div>'}
+function addrFields(){
+ return fld("Street address","f-address")+
+ fld("ZIP code","f-zip","Enter ZIP — city & state fill in")+
+ fld("City","f-city")+
+ '<div><label>State</label><select class="f-state">'+stateOptions("")+'</select></div>';
+}
+var BUILDERS={
+ lic:function(){return entry("lic","License",
+   '<div><label>State</label><select class="l-state">'+stateOptions("")+'</select></div>'+
+   fld("License type","l-type","RN, LPN, CNA, RT, PT")+
+   fld("License number","l-number")+
+   fld("Expiry date","l-expiry","","date"))},
+ cert:function(){return entry("cert","Certification",
+   fld("Certification","c-name","BLS, ACLS, PALS, CPI…")+
+   fld("Expiry date","c-expiry","","date"))},
+ edu:function(){return entry("edu","School",
+   fld("School name","e-school")+
+   fld("Degree / credential","e-degree","ASN, BSN, MSN, diploma…")+
+   fld("Field of study","e-field","Nursing")+
+   fld("Year started","e-startYear","2023","number")+
+   fld("Year graduated","e-gradYear","2025","number")+
+   addrFields())},
+ job:function(){return entry("job","Employer",
+   fld("Facility / employer name","j-facility")+
+   fld("Job title","j-title","Registered Nurse")+
+   addrFields()+
+   fld("Start date","j-start","","month")+
+   fld("End date","j-end","","month")+
+   '<div><label class="check"><input type="checkbox" class="j-current"> I currently work here</label></div>'+
+   fld("Specialties / unit at this employer","j-specialties","Psychiatric, ICU, ED, med-surg…")+
+   fld("Supervisor name","j-supervisor")+
+   fld("Supervisor phone / email","j-supervisorContact")+
+   fldFull("Duties / experience here","j-duties")+
+   fld("Reason for leaving","j-reason"))},
+ ref:function(){return entry("ref","Reference",
+   fld("Name","r-name")+fld("Title / relationship","r-title")+
+   fld("Facility","r-facility")+fld("Phone","r-phone","","tel")+fld("Email","r-email","","email"))}
+};
+var BOXES={lic:"lics",cert:"certs",edu:"edus",job:"jobs",ref:"refs"};
+Object.keys(BUILDERS).forEach(function(k){document.getElementById(BOXES[k]).appendChild(BUILDERS[k]())});
+document.querySelectorAll("[data-add]").forEach(function(b){
+ b.onclick=function(){var k=b.getAttribute("data-add");document.getElementById(BOXES[k]).appendChild(BUILDERS[k]())};
+});
+function collect(kind,map){
+ return Array.prototype.map.call(document.querySelectorAll("."+kind+"-entry"),function(e){
+  var o={};Object.keys(map).forEach(function(key){
+   var el=e.querySelector("."+map[key]);
+   o[key]=el?(el.type==="checkbox"?el.checked:el.value.trim()):"";
+  });return o;
+ }).filter(function(o){return Object.values(o).some(function(v){return v===true||(typeof v==="string"&&v)})});
+}
+/* ---- Resume auto-fill (client-side; applicant reviews everything) ---- */
+async function inflate(bytes,format){
+ try{
+  var ds=new DecompressionStream(format);
+  var stream=new Blob([bytes]).stream().pipeThrough(ds);
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+ }catch(e){return null}
+}
+async function docxText(buf){
+ var v=new DataView(buf),u=new Uint8Array(buf);
+ for(var i=0;i<u.length-30;i++){
+  if(v.getUint32(i,true)!==0x04034b50)continue;
+  var method=v.getUint16(i+8,true),csize=v.getUint32(i+18,true);
+  var nlen=v.getUint16(i+26,true),elen=v.getUint16(i+28,true);
+  var name=new TextDecoder().decode(u.slice(i+30,i+30+nlen));
+  var start=i+30+nlen+elen;
+  if(name==="word/document.xml"){
+   var raw=u.slice(start,start+csize);
+   var out=method===8?await inflate(raw,"deflate-raw"):raw;
+   if(!out)return "";
+   return new TextDecoder().decode(out).replace(/<w:p[ >]/g,"\n<w:p ").replace(/<[^>]+>/g," ").replace(/[ \t]+/g," ");
+  }
+  i=start+csize-1;
+ }
+ return "";
+}
+async function pdfText(buf){
+ var u=new Uint8Array(buf),s=new TextDecoder("latin1").decode(u),out=[];
+ var re=/stream\r?\n/g,m;
+ while((m=re.exec(s))){
+  var start=m.index+m[0].length,end=s.indexOf("endstream",start);
+  if(end<0)break;
+  var raw=u.slice(start,end),dec=await inflate(raw,"deflate");
+  var t=dec?new TextDecoder("latin1").decode(dec):s.slice(start,end);
+  var tj=/\((?:\\.|[^()\\])*\)\s*Tj/g,x;
+  while((x=tj.exec(t)))out.push(x[0].slice(1,x[0].lastIndexOf(")")).replace(/\\([()\\])/g,"$1"));
+  var arr=/\[((?:\((?:\\.|[^()\\])*\)|[^\]])*)\]\s*TJ/g;
+  while((x=arr.exec(t))){
+   var parts=x[1].match(/\((?:\\.|[^()\\])*\)/g)||[];
+   out.push(parts.map(function(p){return p.slice(1,-1).replace(/\\([()\\])/g,"$1")}).join(""));
+  }
+  out.push("\n");
+ }
+ return out.join("\n");
+}
+function setVal(name,val){var el=document.querySelector('[name="'+name+'"]');if(el&&val&&!el.value)el.value=val}
+function fillFromResume(text){
+ var filled=[];
+ var email=(text.match(/[\w.+-]+@[\w-]+\.[\w.]+/)||[])[0];
+ if(email){setVal("email",email);filled.push("email")}
+ var phone=(text.match(/\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}/)||[])[0];
+ if(phone){setVal("phone",phone);filled.push("phone")}
+ var lines=text.split(/\n+/).map(function(l){return l.trim()}).filter(Boolean);
+ for(var i=0;i<Math.min(lines.length,6);i++){
+  if(/^[A-Z][a-z]+(?:\s+[A-Z]\.?)?\s+[A-Z][a-z]+$/.test(lines[i])){setVal("name",lines[i]);filled.push("name");break}
+ }
+ var addr=text.match(/([A-Za-z ]+),\s*([A-Z]{2})\s+(\d{5})(?:-\d{4})?/);
+ if(addr){setVal("city",addr[1].trim());setVal("zip",addr[3]);
+  var st=document.querySelector('[name="state"]');if(st&&!st.value)st.value=addr[2];filled.push("city/state/ZIP")}
+ /* Certifications */
+ var certs=["BLS","ACLS","PALS","CPI","NRP","TNCC","ENPC","CCRN","CEN","PMH-BC"];
+ var found=certs.filter(function(c){return new RegExp("\\b"+c.replace("-","\\-")+"\\b").test(text)});
+ if(found.length){
+  var box=document.getElementById("certs");box.innerHTML="";
+  found.forEach(function(c){var e=BUILDERS.cert();e.querySelector(".c-name").value=c;box.appendChild(e)});
+  filled.push("certifications");
+ }
+ /* Education: lines naming a school */
+ var eduLines=lines.filter(function(l){return /(university|college|school of nursing|institute)/i.test(l)&&l.length<120});
+ if(eduLines.length){
+  var ebox=document.getElementById("edus");ebox.innerHTML="";
+  eduLines.slice(0,4).forEach(function(l){
+   var e=BUILDERS.edu();
+   e.querySelector(".e-school").value=l.replace(/\s{2,}.*$/,"").slice(0,100);
+   var deg=l.match(/\b(ASN|ADN|BSN|MSN|DNP|PhD|BS|BA|MS|MA|diploma)\b/i);
+   if(deg)e.querySelector(".e-degree").value=deg[1].toUpperCase();
+   var yrs=l.match(/\b(19|20)\d{2}\b/g);
+   if(yrs&&yrs.length)e.querySelector(".e-gradYear").value=yrs[yrs.length-1];
+   ebox.appendChild(e);
+  });
+  filled.push("education");
+ }
+ /* Work history: lines with a date range */
+ var jobLines=lines.filter(function(l){return /\b(19|20)\d{2}\b.*(?:-|–|to).*(?:\b(19|20)\d{2}\b|present|current)/i.test(l)&&l.length<160});
+ if(jobLines.length){
+  var jbox=document.getElementById("jobs");jbox.innerHTML="";
+  jobLines.slice(0,6).forEach(function(l){
+   var e=BUILDERS.job();
+   e.querySelector(".j-facility").value=l.replace(/\b(19|20)\d{2}\b.*$/,"").replace(/[|•·,-]+\s*$/,"").trim().slice(0,100);
+   var yrs=l.match(/\b(19|20)\d{2}\b/g)||[];
+   if(yrs[0])e.querySelector(".j-start").value=yrs[0]+"-01";
+   if(/present|current/i.test(l))e.querySelector(".j-current").checked=true;
+   else if(yrs[1])e.querySelector(".j-end").value=yrs[1]+"-01";
+   jbox.appendChild(e);
+  });
+  filled.push("work history");
+ }
+ var rt=document.querySelector('[name="resumeText"]');
+ if(rt&&!rt.value)rt.value=text.slice(0,5000);
+ return filled;
+}
+document.getElementById("resume").addEventListener("change",async function(){
+ var file=this.files[0],fm=document.getElementById("fillMsg");
+ if(!file)return;
+ if(file.size>2000000){fm.className="err";fm.textContent="Resume must be under 2 MB.";return}
+ fm.className="";fm.textContent="Reading your resume…";
+ try{
+  var buf=await file.arrayBuffer(),text="";
+  if(/\.txt$/i.test(file.name))text=new TextDecoder().decode(buf);
+  else if(/\.docx$/i.test(file.name))text=await docxText(buf);
+  else if(/\.pdf$/i.test(file.name))text=await pdfText(buf);
+  if(!text||text.replace(/\s/g,"").length<40)throw new Error("empty");
+  var filled=fillFromResume(text);
+  fm.className="ok";
+  fm.textContent=filled.length?("Filled in from your resume: "+filled.join(", ")+". Please review every box and fill in the rest."):
+   "Resume attached. We could not read fields from it — please fill in the boxes below.";
+ }catch(e){
+  fm.className="err";
+  fm.textContent="Resume attached, but we could not auto-fill from this file — please fill in the boxes below.";
+ }
+});
+/* ---- Job banner ---- */
 var JOB_ID=new URLSearchParams(location.search).get("job")||"";
 if(JOB_ID){
  fetch("https://healing-hands-api.healinghandstogether.workers.dev/jobs").then(function(r){return r.json()}).then(function(d){
   var j=(d.jobs||[]).find(function(x){return x.id===JOB_ID});
   var b=document.getElementById("jobBanner");
-  if(!j){b.innerHTML='<div class="card" style="border-color:#f59e0b"><b>That job posting is closed or no longer available.</b> You can still submit a general application below.</div>';JOB_ID="";return}
+  if(!j){b.innerHTML='<div class="card" style="border-color:#f59e0b;margin-bottom:16px"><b>That job posting is closed or no longer available.</b> You can still submit a general application below.</div>';JOB_ID="";return}
   var loc=[j.facility,j.city,j.state].filter(Boolean).join(" · ");
-  b.innerHTML='<div class="card" style="border-color:#db2777"><h2 style="margin-top:0">Applying for: '+j.title.replace(/</g,"&lt;")+'</h2><p>'+j.role.replace(/</g,"&lt;")+(loc?" · "+loc.replace(/</g,"&lt;"):"")+(j.shift?" · "+j.shift.replace(/</g,"&lt;"):"")+(j.pay?" · "+j.pay.replace(/</g,"&lt;"):"")+'</p></div>';
+  b.innerHTML='<div class="card" style="border-color:#db2777;margin-bottom:16px"><h2 style="margin-top:0">Applying for: '+j.title.replace(/</g,"&lt;")+'</h2><p>'+j.role.replace(/</g,"&lt;")+(loc?" · "+loc.replace(/</g,"&lt;"):"")+(j.shift?" · "+j.shift.replace(/</g,"&lt;"):"")+(j.pay?" · "+j.pay.replace(/</g,"&lt;"):"")+'</p></div>';
   var sel=document.querySelector('select[name="role"]');if(sel)sel.value=j.role;
  }).catch(function(){});
 }
+/* ---- Submit ---- */
 document.getElementById("appForm").addEventListener("submit",async function(e){
  e.preventDefault();
  var f=e.target,msg=document.getElementById("msg"),btn=document.getElementById("submitBtn");
  btn.disabled=true;msg.className="";msg.textContent="Submitting…";
- var data={};new FormData(f).forEach(function(v,k){data[k]=v});
+ var data={};new FormData(f).forEach(function(v,k){if(typeof v==="string")data[k]=v});
  if(JOB_ID)data.jobId=JOB_ID;
  data.workAuth=!!f.workAuth.checked;data.backgroundConsent=!!f.backgroundConsent.checked;data.attest=!!f.attest.checked;
- data.licenses=Array.prototype.map.call(document.querySelectorAll(".lic"),function(r){
-  return{state:r.querySelector(".l-state").value,type:r.querySelector(".l-type").value,number:r.querySelector(".l-number").value,expiry:r.querySelector(".l-expiry").value}});
+ data.licenses=collect("lic",{state:"l-state",type:"l-type",number:"l-number",expiry:"l-expiry"});
+ data.certificationsList=collect("cert",{name:"c-name",expiry:"c-expiry"});
+ data.educationList=collect("edu",{school:"e-school",degree:"e-degree",field:"e-field",startYear:"e-startYear",gradYear:"e-gradYear",address:"f-address",city:"f-city",state:"f-state",zip:"f-zip"});
+ data.workHistory=collect("job",{facility:"j-facility",title:"j-title",address:"f-address",city:"f-city",state:"f-state",zip:"f-zip",start:"j-start",end:"j-end",current:"j-current",specialties:"j-specialties",supervisor:"j-supervisor",supervisorContact:"j-supervisorContact",duties:"j-duties",reason:"j-reason"});
+ data.referencesList=collect("ref",{name:"r-name",title:"r-title",facility:"r-facility",phone:"r-phone",email:"r-email"});
  try{
   var file=document.getElementById("resume").files[0];
   if(file){
@@ -112,7 +339,9 @@ document.getElementById("appForm").addEventListener("submit",async function(e){
   var j=await res.json().catch(function(){return{}});
   if(!res.ok)throw new Error(j.error||("Could not submit ("+res.status+")"));
   msg.className="ok";msg.textContent="Application submitted ✓ Status: Submitted. A confirmation was emailed to "+data.email+".";
-  f.reset();document.getElementById("lics").innerHTML="";licRow();
+  f.reset();
+  Object.keys(BUILDERS).forEach(function(k){var b=document.getElementById(BOXES[k]);b.innerHTML="";b.appendChild(BUILDERS[k]())});
+  document.getElementById("fillMsg").textContent="";
  }catch(err){msg.className="err";msg.textContent=err.message}
  btn.disabled=false;
 });
