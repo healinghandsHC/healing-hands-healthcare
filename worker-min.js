@@ -833,7 +833,7 @@ async function hhHandleCourseAccess(req,env,url,path,method){
     return hhJson(req,{ok:true,access:out},201);
   }
   if(path==='/owner/access/list'&&method==='GET'){
-    const codes=await db.sql("SELECT id,person_name,person_email,resource_id,resource_title,kind,status,expires_at,use_count,last_used_at,created_at FROM access_codes ORDER BY created_at DESC LIMIT 200");
+    const codes=await db.sql("SELECT id,person_name,person_email,resource_id,resource_title,kind,status,expires_at,use_count,last_used_at,created_at,created_by FROM access_codes ORDER BY created_at DESC LIMIT 200");
     const requests=await db.sql("SELECT id,person_name,person_email,resource_id,resource_title,message,status,created_at FROM access_requests ORDER BY created_at DESC LIMIT 200");
     const links=await db.sql("SELECT resource_id,url FROM course_share_links");
     let courseFiles=[];try{courseFiles=await db.sql("SELECT resource_id,title,size_bytes,updated_at FROM course_files ORDER BY resource_id");}catch(e){}
@@ -1369,6 +1369,8 @@ async function hhSalesDb(env){
     await db.sql("CREATE TABLE IF NOT EXISTS course_reviews (id text PRIMARY KEY, code_id text UNIQUE, person_email text, resource_id text, resource_title text, stars int, review_text text, extension_granted boolean DEFAULT false, created_at timestamptz DEFAULT now())");
     await db.sql("ALTER TABLE access_codes ADD COLUMN IF NOT EXISTS review_extension_used boolean DEFAULT false");
     await db.sql("ALTER TABLE access_codes ADD COLUMN IF NOT EXISTS expiry_offer_sent_at timestamptz");
+    await db.sql("ALTER TABLE access_codes ADD COLUMN IF NOT EXISTS source text");
+    await db.sql("CREATE TABLE IF NOT EXISTS course_trials (id text PRIMARY KEY, person_name text, person_email text, resource_id text, resource_title text, access_code_id text, day2_email_sent_at timestamptz, created_at timestamptz DEFAULT now(), UNIQUE(person_email,resource_id))");
     hhSalesReady=true;
   }
   return db;
@@ -1394,7 +1396,7 @@ async function hhStripeSigOk(env,raw,header){
 }
 async function hhSendExpiryOffers(env){
   const db=await hhSalesDb(env);
-  const rows=await db.sql("SELECT * FROM access_codes WHERE status='active' AND kind='course' AND COALESCE(review_extension_used,false)=false AND expiry_offer_sent_at IS NULL AND expires_at>now() AND expires_at<=now()+interval '7 days' ORDER BY expires_at LIMIT 100");
+  const rows=await db.sql("SELECT * FROM access_codes WHERE status='active' AND kind='course' AND COALESCE(created_by,'')<>'trial' AND COALESCE(source,'')<>'trial' AND COALESCE(review_extension_used,false)=false AND expiry_offer_sent_at IS NULL AND expires_at>now() AND expires_at<=now()+interval '7 days' ORDER BY expires_at LIMIT 100");
   let sent=0;
   for(const row of rows){
     const expText=new Date(row.expires_at).toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric',timeZone:'America/New_York'});
@@ -1405,11 +1407,64 @@ async function hhSendExpiryOffers(env){
   }
   return{checked:rows.length,sent:sent};
 }
+
+async function hhSendTrialDay2(env){
+  const db=await hhSalesDb(env);
+  const rows=await db.sql("SELECT tr.id AS trial_id,tr.person_name,tr.person_email,tr.resource_id,tr.resource_title,c.expires_at FROM course_trials tr JOIN access_codes c ON c.id=tr.access_code_id WHERE tr.day2_email_sent_at IS NULL AND c.status='active' AND c.expires_at>now() AND c.expires_at<=now()+interval '36 hours' ORDER BY c.expires_at LIMIT 100");
+  let sent=0;
+  for(const row of rows){
+    const expText=new Date(row.expires_at).toLocaleString('en-US',{year:'numeric',month:'long',day:'numeric',hour:'numeric',minute:'2-digit',timeZone:'America/New_York',timeZoneName:'short'});
+    const buy=HH_SITE+'course-access.html?resource='+encodeURIComponent(row.resource_id)+'&tab=buy';
+    const ok=await hhSendMail(env,row.person_email,'Your free trial ends soon: '+(row.resource_title||row.resource_id),
+      'Hello '+(row.person_name||'')+',\n\nYour free 3-day trial of '+(row.resource_title||row.resource_id)+' ends '+expText+' — about a day left to use it.\n\nKeep going without losing access: buy 30 days for $49, 90 days for $99, or 180 days for $149 here:\n'+buy+'\n\nYour paid access code is emailed right after payment and opens this course/tool only.\n\n© 2026 Derrick Collins / Healing Hands Healthcare. All rights reserved.\nQuestions: healinghandstogether@gmail.com');
+    if(ok){await db.sql("UPDATE course_trials SET day2_email_sent_at=now() WHERE id=$1",[row.trial_id]);sent++;}
+  }
+  return{checked:rows.length,sent:sent};
+}
 async function hhHandleSales(req,env,url,path,method){
   if(method==='OPTIONS')return hhJson(req,{ok:true});
   if(!env.DATABASE_URL)return hhErr(req,500,'Database not configured');
   const db=await hhSalesDb(env);
   const ip=req.headers.get('CF-Connecting-IP')||'local';
+
+  if(path==='/trial/start'&&method==='POST'){
+    if(!hhAccessRate('trial:'+ip,5,36e5))return hhErr(req,429,'Too many trial requests — try again later');
+    const body=await req.clone().json().catch(()=>({}));
+    if(R(body.website,200)||R(body.company,200))return hhJson(req,{ok:true,message:'Check your email for your trial code.'},201);
+    const resourceId=String(body.resourceId||'');
+    const res=HH_RESOURCES[resourceId];
+    if(!res||res.kind!=='course')return hhErr(req,400,'Choose a course or tool for your free trial');
+    const name=R(body.name,120),email=String(body.email||'').trim().toLowerCase();
+    if(!name||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return hhErr(req,400,'Name and a valid email are required — your trial code is emailed there');
+    if(!hhAccessRate('trial-email:'+email,3,36e5))return hhErr(req,429,'Too many trial requests for that email — try again later');
+    const buyUrl=HH_SITE+'course-access.html?resource='+encodeURIComponent(resourceId)+'&tab=buy';
+    const reqUrl=HH_SITE+'course-access.html?resource='+encodeURIComponent(resourceId)+'&tab=request';
+    const used=await db.sql("SELECT id FROM course_trials WHERE person_email=$1 AND resource_id=$2 LIMIT 1",[email,resourceId]);
+    if(used.length)return hhJson(req,{error:'trial_already_used',message:'You already used your free 3-day trial for '+res.title+'. One free trial per person for each course/tool — you can buy access, or sign in as an employee to request access.',buyUrl:buyUrl,requestUrl:reqUrl},409);
+    const active=await db.sql("SELECT id FROM access_codes WHERE lower(person_email)=$1 AND resource_id=$2 AND status='active' AND expires_at>now() LIMIT 1",[email,resourceId]);
+    if(active.length)return hhJson(req,{error:'already_has_access',message:'You already have active access to '+res.title+' — check your email for your code, or My Access in Shift Pickup if you are an employee.',buyUrl:buyUrl},409);
+    const trialId=k();
+    try{
+      await db.sql("INSERT INTO course_trials (id,person_name,person_email,resource_id,resource_title) VALUES ($1,$2,$3,$4,$5)",[trialId,name,email,resourceId,res.title]);
+    }catch(e){
+      return hhJson(req,{error:'trial_already_used',message:'You already used your free 3-day trial for '+res.title+'. One free trial per person for each course/tool — you can buy access, or sign in as an employee to request access.',buyUrl:buyUrl,requestUrl:reqUrl},409);
+    }
+    const out=await hhCreateAccessCode(db,env,{name:name,email:email,resourceId:resourceId,days:3,sendEmail:false,createdBy:'trial'});
+    if(out.error){await db.sql("DELETE FROM course_trials WHERE id=$1",[trialId]);return hhErr(req,400,out.error);}
+    await db.sql("UPDATE course_trials SET access_code_id=$1 WHERE id=$2",[out.id,trialId]);
+    try{await db.sql("UPDATE access_codes SET source='trial' WHERE id=$1",[out.id]);}catch(e){}
+    const expText=new Date(out.expiresAt).toLocaleString('en-US',{year:'numeric',month:'long',day:'numeric',hour:'numeric',minute:'2-digit',timeZone:'America/New_York',timeZoneName:'short'});
+    const link=HH_SITE+'course-access.html?resource='+encodeURIComponent(resourceId)+'&tab=code';
+    const emailed=await hhSendMail(env,email,'Your free 3-day trial: '+res.title,
+      'Hello '+name+',\n\nYour free 3-day trial of '+res.title+' is ready. No payment details were collected.\n\n1. Open this link: '+link+'\n2. Enter your email ('+email+') and this access code: '+out.code+'\n\nYour trial runs for 3 days (72 hours) and ends '+expText+'. This code opens this course/tool only, and it is issued to you personally — please do not forward it. One free trial per person for each course/tool.\n\nWant to keep going after the trial? Buy 30 days for $49, 90 days for $99, or 180 days for $149:\n'+buyUrl+'\n\n© 2026 Derrick Collins / Healing Hands Healthcare. All rights reserved.\nQuestions: healinghandstogether@gmail.com');
+    if(!emailed){
+      await db.sql("UPDATE access_codes SET status='revoked' WHERE id=$1",[out.id]);
+      await db.sql("DELETE FROM course_trials WHERE id=$1",[trialId]);
+      return hhErr(req,502,'We could not email your trial code — please check the email address and try again.');
+    }
+    try{await db.sql("INSERT INTO audit_log (id,status,payload) VALUES ($1,$2,$3::jsonb)",[k(),'course_trial_started',JSON.stringify({resourceId:resourceId,email:email,expiresAt:out.expiresAt})])}catch(e){}
+    return hhJson(req,{ok:true,expiresAt:out.expiresAt,message:'Your free 3-day trial code was emailed to '+email+'. It ends '+expText+'.'},201);
+  }
   if(path==='/checkout/pricing'&&method==='GET'){
     return hhJson(req,{ok:true,paymentsConnected:!!env.STRIPE_SECRET_KEY,
       pricing:[{days:30,priceCents:4900},{days:90,priceCents:9900},{days:180,priceCents:14900}]});
@@ -1525,7 +1580,7 @@ async function hhHandleSales(req,env,url,path,method){
     if(existing.length)return hhErr(req,409,'A review was already left for this code — thank you. One review extension per code.');
     const now=Date.now(),exp=new Date(row.expires_at).getTime();
     const nearExpiry=exp>now&&exp<=now+7*864e5;
-    const eligible=nearExpiry&&!row.review_extension_used;
+    const eligible=nearExpiry&&!row.review_extension_used&&row.created_by!=='trial'&&row.source!=='trial';
     await db.sql("INSERT INTO course_reviews (id,code_id,person_email,resource_id,resource_title,stars,review_text,extension_granted) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)",
       [k(),row.id,email,row.resource_id,row.resource_title,stars,text,eligible]);
     let newExpiry=row.expires_at;
@@ -1549,11 +1604,12 @@ async function hhHandleSales(req,env,url,path,method){
     const orders=await db.sql("SELECT id,person_name,person_email,resource_id,resource_title,days,amount_cents,status,created_at,paid_at FROM course_orders ORDER BY created_at DESC LIMIT 200");
     const reviews=await db.sql("SELECT id,person_email,resource_id,resource_title,stars,review_text,extension_granted,created_at FROM course_reviews ORDER BY created_at DESC LIMIT 200");
     const paid=orders.filter(o=>o.status==='paid'||o.status==='fulfilled');
+    let trials=[];try{trials=await db.sql("SELECT tr.id,tr.person_name,tr.person_email,tr.resource_id,tr.resource_title,tr.created_at,tr.day2_email_sent_at,c.status AS code_status,c.expires_at FROM course_trials tr LEFT JOIN access_codes c ON c.id=tr.access_code_id ORDER BY tr.created_at DESC LIMIT 200");}catch(e){}
     return hhJson(req,{ok:true,paymentsConnected:!!env.STRIPE_SECRET_KEY,webhookConfigured:!!env.STRIPE_WEBHOOK_SECRET,
       pricing:[{days:30,priceCents:4900},{days:90,priceCents:9900},{days:180,priceCents:14900}],
       totals:{sales:paid.length,revenueCents:paid.reduce((a,o)=>a+Number(o.amount_cents||0),0),reviews:reviews.length,
-        averageStars:reviews.length?Math.round(reviews.reduce((a,r)=>a+Number(r.stars||0),0)/reviews.length*10)/10:null},
-      orders:orders,reviews:reviews});
+        averageStars:reviews.length?Math.round(reviews.reduce((a,r)=>a+Number(r.stars||0),0)/reviews.length*10)/10:null,trials:trials.length,trialsActive:trials.filter(x=>x.code_status==='active'&&new Date(x.expires_at).getTime()>Date.now()).length},
+      orders:orders,reviews:reviews,trials:trials});
   }
   if(path==='/owner/sales/expiry-offers'&&method==='POST'){
     const out=await hhSendExpiryOffers(env);
@@ -1567,7 +1623,7 @@ export default{async fetch(req,env,ctx){
   const path=url.pathname.replace(/\/+$/,'')||'/';
   const method=req.method.toUpperCase();
   try{
-    if(path.startsWith('/checkout/')||path.startsWith('/stripe/')||path.startsWith('/reviews/')||path.startsWith('/owner/sales'))return await hhHandleSales(req,env,url,path,method);
+    if(path.startsWith('/checkout/')||path.startsWith('/stripe/')||path.startsWith('/reviews/')||path.startsWith('/trial/')||path.startsWith('/owner/sales'))return await hhHandleSales(req,env,url,path,method);
     if(path==='/jobs'||path.startsWith('/owner/jobs'))return await hhHandleJobs(req,env,url,path,method);
     if(path.startsWith('/applicant/'))return await hhHandleApplicant(req,env,url,path,method);
     if(path.startsWith('/applications/')||path.startsWith('/owner/applications'))return await hhHandleApplications(req,env,url,path,method);
@@ -1608,7 +1664,7 @@ export default{async fetch(req,env,ctx){
       }
     }
   }catch(e){
-    if(path.startsWith('/checkout/')||path.startsWith('/stripe/')||path.startsWith('/reviews/')||path.startsWith('/owner/sales'))return hhErr(req,500,'Sales error: '+(e&&e.message||e));
+    if(path.startsWith('/checkout/')||path.startsWith('/stripe/')||path.startsWith('/reviews/')||path.startsWith('/trial/')||path.startsWith('/owner/sales'))return hhErr(req,500,'Sales error: '+(e&&e.message||e));
     if(path==='/jobs'||path.startsWith('/owner/jobs'))return hhErr(req,500,'Jobs error: '+(e&&e.message||e));
     if(path.startsWith('/applicant/'))return hhErr(req,500,'Applicant account error: '+(e&&e.message||e));
     if(path.startsWith('/applications/')||path.startsWith('/owner/applications'))return hhErr(req,500,'Application error: '+(e&&e.message||e));
@@ -1623,5 +1679,5 @@ export default{async fetch(req,env,ctx){
 },async scheduled(event,env,ctx){
   /* Daily: email course/tool holders expiring within 7 days the
      review-for-7-more-days offer (once per code). */
-  ctx.waitUntil(hhSendExpiryOffers(env).catch(()=>{}));
+  ctx.waitUntil(Promise.allSettled([hhSendExpiryOffers(env),hhSendTrialDay2(env)]));
 }};
