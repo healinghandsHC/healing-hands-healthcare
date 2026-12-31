@@ -139,6 +139,8 @@ textarea.other{min-height:44px;background:#f7fcfb}
 <div><label>PHQ-9 total (0–27)</label><div class="chips" id="chips_phq9"></div><input id="f_phq9" type="number" min="0" max="27"></div>
 <div><label>GAD-7 total (0–21)</label><div class="chips" id="chips_gad7"></div><input id="f_gad7" type="number" min="0" max="21"></div>
 <div><label>AUDIT-C total (0–12)</label><div class="chips" id="chips_auditc"></div><input id="f_auditc" type="number" min="0" max="12"></div>
+<div><label>CIWA-Ar total (0–67)</label><input id="f_ciwa" type="number" min="0" max="67"></div>
+<div><label>COWS total (0–48)</label><input id="f_cows" type="number" min="0" max="48"></div>
 <div><label>Other scales used</label><div class="chips" id="chips_scales"></div><input id="f_scales" placeholder="Scores / other (optional)"></div>
 </div>
 <h3>Live differential (click a diagnosis for printable education)</h3>
@@ -316,7 +318,7 @@ window.openEval=async id=>{
   const d=await api("/psych-eval/get?id="+encodeURIComponent(id),{token});
   currentId=id;fillForm(d.evaluation.payload||{});showTab("new");
 };
-const FIELDS=["label","age","pronouns","gender","sab","referral","cc","hpi","pastpsych","medical","substances","trauma","social","culture","mse_app","mse_behavior","mse_attitude","mse_eye","mse_psychomotor","mse_speech","mse_mood","mse_affect","mse_thoughtproc","mse_thought","mse_perc","mse_cog","mse_insight","mse_judgment","risk_si","risk_hi","risk_self","risk_prot","riskLevel","phq9","gad7","auditc","scales","notes","signature"];
+const FIELDS=["label","age","pronouns","gender","sab","referral","cc","hpi","pastpsych","medical","substances","trauma","social","culture","mse_app","mse_behavior","mse_attitude","mse_eye","mse_psychomotor","mse_speech","mse_mood","mse_affect","mse_thoughtproc","mse_thought","mse_perc","mse_cog","mse_insight","mse_judgment","risk_si","risk_hi","risk_self","risk_prot","riskLevel","phq9","gad7","auditc","ciwa","cows","scales","notes","signature"];
 function clearForm(){currentId="";FIELDS.forEach(f=>{const el=$("#f_"+f);if(el)el.value="";});
   document.querySelectorAll(".sym").forEach(c=>c.checked=false);document.querySelectorAll(".chip.on").forEach(c=>c.classList.remove("on"));Object.keys(lastGen).forEach(k=>lastGen[k]="");updateClickCount();$("#recBox").hidden=true;updateDifferential();}
 function collect(status){
@@ -371,7 +373,7 @@ $("#genBtn").onclick=()=>{
   <div class="alert ${risk==="High"||risk==="Imminent"?"urgent":"info"}"><b>Risk formulation:</b> overall risk ${esc(risk)}. ${risk==="High"||risk==="Imminent"?"Do not leave alone; consider emergency evaluation, means restriction, collateral, and documented safety plan now.":"Document ideation, plan, intent, means, prior behavior, protective factors, and follow-up interval."} Crisis: 988 / 911.</div>
   <h3>Differential (confirm duration, impairment, exclusions)</h3>
   ${diff.length?diff.slice(0,5).map(d=>`<p><a class="dx" onclick="showDx('${esc(d.dx[0])}')">${esc(d.dx[0])}</a> — ${d.n}/${d.dx[2].length} checklist symptoms. Rule out: ${esc(d.dx[5])}.</p>`).join(""):"<p>No checklist symptoms selected yet.</p>"}
-  <h3>Scales</h3><p>PHQ-9 ${phq||"—"} (${phq>=20?"severe":phq>=15?"moderately severe":phq>=10?"moderate":phq>=5?"mild":"minimal/none"}), GAD-7 ${gad||"—"} (${gad>=15?"severe":gad>=10?"moderate":gad>=5?"mild":"minimal/none"}), AUDIT-C ${aud||"—"} (${aud>=4?"positive screen — full alcohol assessment":"below common positive cutoff"}).</p>
+  <h3>Scales</h3><p>PHQ-9 ${phq||"—"} (${phq>=20?"severe":phq>=15?"moderately severe":phq>=10?"moderate":phq>=5?"mild":"minimal/none"}), GAD-7 ${gad||"—"} (${gad>=15?"severe":gad>=10?"moderate":gad>=5?"mild":"minimal/none"}), AUDIT-C ${aud||"—"} (${aud>=4?"positive screen — full alcohol assessment":"below common positive cutoff"}), CIWA-Ar ${$("#f_ciwa").value||"—"} (${SCALES.ciwa.sev(+$("#f_ciwa").value||0)}), COWS ${$("#f_cows").value||"—"} (${SCALES.cows.sev(+$("#f_cows").value||0)}).</p>
   <h3>Workup to consider</h3><p>Vitals/BP, pregnancy test when relevant, TSH, CBC/CMP, B12, glucose/A1c, lipids before antipsychotics, ECG for QT risk, urine drug screen with consent, medication/substance review, sleep apnea screen, collateral and records.</p>
   <h3>Therapy &amp; psychosocial</h3><p>${diff.length?esc(diff[0].dx[7]):"Evidence-based psychotherapy matched to presentation."} Respect culture, faith, language, gender, family involvement, traditional remedies (check interactions), food/medicine preferences, modesty/chaperone and clinician-gender preference as documented above. Adapt familiar foods/practices rather than banning them; plan medicine timing around fasting when relevant.</p>
   <h3>Medication options for clinician review (click for printable sheet)</h3>
@@ -439,7 +441,7 @@ risk_si:["Denies suicidal ideation","Passive SI (wish to be dead)","Active SI, n
 risk_hi:["Denies homicidal ideation","HI thoughts, no plan","HI with plan","HI with intent","History of aggression","Access to weapons","Target identified"],
 risk_self:["No self-harm","Cutting / self-harm","Impulsivity","Firearms access","Means restriction done","Intoxicated now","Command hallucinations","Elopement risk","Fall risk"],
 risk_prot:["Family support","Faith / spirituality","Children / family to live for","Employment / school","Future plans","Engaged in treatment","Reasons for living stated","Coping skills","No access to means","Supportive friends","Pets"],
-scales:["C-SSRS","PCL-5","MDQ","ASRS","AUDIT (full)","DAST-10","CIWA-Ar","COWS","MoCA","MMSE","YMRS","HAM-D","Beck Depression","Columbia (full)"]
+scales:["C-SSRS","PCL-5","MDQ","ASRS","AUDIT (full)","DAST-10","MoCA","MMSE","YMRS","HAM-D","Beck Depression","Columbia (full)"]
 };
 const lastGen={};
 function chipText(target){
@@ -468,17 +470,20 @@ const SCALES={
   sev:t=>t>=15?"severe":t>=10?"moderate":t>=5?"mild":"minimal/none"},
  auditc:{name:"AUDIT-C (alcohol)",max:4,labels:["0","1","2","3","4"],
   items:["How often do you drink alcohol? (never→4+/wk)","Drinks on a typical drinking day (1-2→10+)","How often 6+ drinks on one occasion? (never→daily)"],
-  sev:t=>t>=4?"positive screen — full alcohol assessment":"below common positive cutoff"}
+  sev:t=>t>=4?"positive screen — full alcohol assessment":"below common positive cutoff"},
+ ciwa:{name:"CIWA-Ar — alcohol withdrawal (tap each item)",max:7,labels:[],items:[["Nausea / vomiting (none \u2192 constant nausea, dry heaves/vomiting)", 7], ["Tremor, arms extended (none \u2192 severe, even without extending)", 7], ["Sweating (none \u2192 drenching sweats)", 7], ["Anxiety (none \u2192 acute panic equivalent)", 7], ["Agitation (normal activity \u2192 pacing / thrashing)", 7], ["Tactile disturbance \u2014 itching, burning, numbness, bugs crawling (none \u2192 continuous hallucinations)", 7], ["Auditory disturbance \u2014 sounds harsh/frightening, hearing things (none \u2192 continuous hallucinations)", 7], ["Visual disturbance \u2014 light sensitivity, seeing things (none \u2192 continuous hallucinations)", 7], ["Headache / fullness in head (none \u2192 extremely severe)", 7], ["Orientation / clouding of sensorium (oriented \u2192 disoriented to place/person)", 4]],sev:t=>t>=19?"severe withdrawal — urgent medical management per protocol":t>=10?"moderate withdrawal":"mild / minimal withdrawal",src:["CIWA-Ar reference (MDCalc)","https://www.mdcalc.com/calc/1736/ciwa-ar-alcohol-withdrawal"]},
+ cows:{name:"COWS — opioid withdrawal (tap each item)",max:5,labels:[],items:[["Resting pulse (\u226480 \u2192 >120)", 4], ["Sweating, past 30 min (none \u2192 beads streaming down face)", 4], ["Restlessness during assessment (sits still \u2192 unable to sit more than a few seconds)", 5], ["Pupil size (pinned/normal \u2192 only rim of iris visible)", 5], ["Bone / joint aches (none \u2192 rubbing joints, unable to sit still)", 4], ["Runny nose / tearing (none \u2192 nose running, tears streaming)", 4], ["GI upset, past 30 min (none \u2192 multiple vomiting/diarrhea episodes)", 5], ["Tremor, outstretched hands (none \u2192 gross tremor / muscle twitching)", 4], ["Yawning during assessment (none \u2192 several times per minute)", 4], ["Anxiety / irritability (none \u2192 difficult to interview)", 4], ["Gooseflesh skin (smooth \u2192 prominent piloerection)", 5]],sev:t=>t>36?"severe withdrawal":t>=25?"moderately severe withdrawal":t>=13?"moderate withdrawal":t>=5?"mild withdrawal":"no / minimal withdrawal",src:["COWS reference (MDCalc)","https://www.mdcalc.com/calc/1850/clinical-opiate-withdrawal-scale-cows"]}
+
 };
-const scaleScores={phq9:[],gad7:[],auditc:[]};
+const scaleScores={phq9:[],gad7:[],auditc:[],ciwa:[],cows:[]};
 function scaleTotal(f){return scaleScores[f].reduce((a,b)=>a+(b||0),0);}
 function renderScaleItems(){
   const box=$('#scaleItems');if(!box)return;
   box.innerHTML=Object.entries(SCALES).map(([f,s])=>
    '<h4 style="margin:14px 0 4px">'+esc(s.name)+' <span class="pill" id="sev_'+f+'"></span></h4>'+
-   s.items.map((it,i)=>'<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:5px 0"><span style="flex:1 1 260px">'+(i+1)+'. '+esc(it)+'</span>'+
-     Array.from({length:s.max+1},(_,v)=>'<button type="button" class="chip c'+(v%6)+'" data-scaleitem="'+f+'" data-idx="'+i+'" data-val="'+v+'" title="'+esc(s.labels[v]||v)+'">'+v+'</button>').join('')+
-   '</div>').join('')).join('');
+   s.items.map((it,i)=>{const lbl=Array.isArray(it)?it[0]:it, mx=Array.isArray(it)?it[1]:s.max;return '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:5px 0"><span style="flex:1 1 260px">'+(i+1)+'. '+esc(lbl)+'</span>'+
+     Array.from({length:mx+1},(_,v)=>'<button type="button" class="chip c'+(v%6)+'" data-scaleitem="'+f+'" data-idx="'+i+'" data-val="'+v+'" title="'+esc(s.labels[v]||v)+'">'+v+'</button>').join('')+
+   '</div>';}).join('')+(s.src?'<p class="hint">Item wording paraphrased for scoring support; follow your facility protocol. Source: <a href="'+s.src[1]+'" target="_blank" rel="noopener">'+esc(s.src[0])+'</a></p>':'')).join('');
   box.querySelectorAll('[data-scaleitem]').forEach(b=>b.onclick=()=>{
     const f=b.dataset.scaleitem,i=+b.dataset.idx,v=+b.dataset.val;
     scaleScores[f][i]=scaleScores[f][i]===v?undefined:v;
