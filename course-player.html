@@ -318,6 +318,7 @@ placeholder="🔎 Search — e.g. sepsis, blood pressure, breathing…">
 // Course JSON is fetched only from the gated Healing Hands Worker
 // (owner session or approved code). No question bank is in this page.
 const p=new URLSearchParams(location.search), id=p.get('resource')||'';
+if(id==='nursing-school-package')location.replace('nursing-school-package.html');
 const API='https://healing-hands-api.healinghandstogether.workers.dev';
 let bank=[],qs=[],i=0,courseName='Full Course',mode='practice',runActive=false,runPaused=false,runDone=false,startedAt=0,timerInt=null;
 let pendingSaved=null,elapsedBase=0,segmentStart=null,restoringUi=false;

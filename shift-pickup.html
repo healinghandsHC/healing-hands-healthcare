@@ -2188,7 +2188,7 @@ window.hhMyAccessOpen=async function(id,btn){
     if(win)win.close();
     g.files.forEach(function(f){window.open(API+'/access/file?token='+encodeURIComponent(d.token)+'&id='+encodeURIComponent(f.id),'_blank','noopener')});
   }else{
-    var url='course-player.html?resource='+encodeURIComponent(g.resourceId)+'&v='+Date.now()+'#t='+encodeURIComponent(d.token);
+    var url=g.url?g.url:('course-player.html?resource='+encodeURIComponent(g.resourceId)+'&v='+Date.now()+(d.token?'#t='+encodeURIComponent(d.token):''));
     if(win&&!win.closed)win.location.href=url;else location.href=url;
   }
  }catch(e){if(win&&!win.closed)win.close();alert(e.message)}
@@ -2201,8 +2201,8 @@ window.hhMyAccessLoad=async function(){
   var items=d.items||[];
   if(!items.length){box.innerHTML='<p class="hint">Nothing granted yet. When Derrick approves a request or generates a code for your account email, it will show here.</p>';return}
   box.innerHTML=items.map(function(it){
-   var exp=new Date(it.expiresAt).toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
-   var pill=it.status==='active'?'<span class="pill ok">Active — through '+esc(exp)+'</span>':it.status==='expired'?'<span class="pill warn">Expired '+esc(exp)+'</span>':'<span class="pill warn">Revoked</span>';
+   var exp=it.expiresAt?new Date(it.expiresAt).toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'}):'';
+   var pill=it.owner?'<span class="pill ok">Owner — full access, no code, no expiry</span>':it.status==='active'?'<span class="pill ok">Active — through '+esc(exp)+'</span>':it.status==='expired'?'<span class="pill warn">Expired '+esc(exp)+'</span>':'<span class="pill warn">Revoked</span>';
    return '<div class="item" style="margin:8px 0"><h3>'+esc(it.resourceTitle)+'</h3><p class="hint">'+(it.kind==='material'?'Book / paper copy':'Full course / tool')+'</p>'+pill+
    (it.status==='active'?' <button class="btn" type="button" style="background:linear-gradient(90deg,#00897b,#12b76a);color:#fff" onclick="hhMyAccessOpen(\''+esc(it.id)+'\',this)">Open full</button>':'')+
 

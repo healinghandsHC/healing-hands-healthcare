@@ -741,6 +741,7 @@ async function hhHandleCourseAccess(req,env,url,path,method){
       }
     }
     if(!allowed)return hhErr(req,401,'Owner login or an approved access code for this course is required.');
+    if(resourceId==='nursing-school-package')return hhJson(req,{ok:true,url:HH_SITE+'nursing-school-package.html',name:'Nursing School Package'});
     const meta=await db.sql("SELECT resource_id,title FROM course_files WHERE resource_id=$1 LIMIT 1",[resourceId]);
     if(!meta.length)return hhErr(req,404,'This full course is being moved to GitHub storage — check back shortly.');
     const chunks=await db.sql("SELECT data FROM course_file_chunks WHERE resource_id=$1 ORDER BY idx",[resourceId]);
@@ -839,6 +840,10 @@ async function hhHandleCourseAccess(req,env,url,path,method){
   if(path==='/access/mine'&&method==='GET'){
     const me=await hhAuth(db,req).catch(()=>null);
     if(!me)return hhErr(req,401,'Login required');
+    if(me.role==='owner'){
+      const items=Object.entries(HH_RESOURCES).filter(([,res])=>res.kind==='course'||res.kind==='tool').map(([rid,res])=>({id:'owner:'+rid,resourceId:rid,resourceTitle:res.title,kind:res.kind,status:'active',owner:true,expiresAt:null,useCount:0,previewUrl:res.preview?HH_SITE+res.preview:null}));
+      return hhJson(req,{ok:true,owner:true,items:items});
+    }
     const codes=await db.sql("SELECT id,person_name,person_email,resource_id,resource_title,kind,status,expires_at,use_count,created_at FROM access_codes WHERE lower(person_email)=$1 ORDER BY created_at DESC LIMIT 200",[String(me.email||'').toLowerCase()]);
     const items=[];
     for(const c of codes){
@@ -852,6 +857,11 @@ async function hhHandleCourseAccess(req,env,url,path,method){
   if(path==='/access/mine/open'&&method==='POST'){
     const me=await hhAuth(db,req).catch(()=>null);
     if(!me)return hhErr(req,401,'Login required');
+    if(me.role==='owner'&&String(body.id||'').startsWith('owner:')){
+      const rid=String(body.id).slice(6);const res=HH_RESOURCES[rid];
+      if(!res)return hhErr(req,400,'Unknown resource');
+      return hhJson(req,{ok:true,token:'',grant:{resourceId:rid,resourceTitle:res.title,kind:res.kind,owner:true,url:rid==='nursing-school-package'?HH_SITE+'nursing-school-package.html':null}});
+    }
     const rows=await db.sql("SELECT * FROM access_codes WHERE id=$1 LIMIT 1",[String(body.id||'')]);
     const row=rows[0];
     if(!row||String(row.person_email||'').toLowerCase()!==String(me.email||'').toLowerCase())

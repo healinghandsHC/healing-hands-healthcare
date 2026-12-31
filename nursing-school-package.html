@@ -88,4 +88,23 @@ document.getElementById('q').addEventListener('input',function(e){
  document.querySelectorAll('#cards .class-card').forEach(function(card){
   var hit=!q||card.getAttribute('data-search').indexOf(q)>-1;card.style.display=hit?'':'none';if(hit)shown++;});
  document.getElementById('noResults').hidden=shown>0;});
-</script><script src="hh-enhance.js?v=20261231nsp" defer></script></body></html>
+</script><script>/* Owner / bundle-code mode: full access, no buy/trial/code prompts */
+(function(){var API='https://healing-hands-api.healinghandstogether.workers.dev';
+function tok(){try{return sessionStorage.getItem('hh_api_token')||localStorage.getItem('hh_api_token')}catch(e){return null}}
+function fullAccess(label){
+ document.querySelectorAll('a[href*="course-access.html"]').forEach(function(a){a.style.display='none'});
+ var b=document.createElement('div');
+ b.setAttribute('style','margin:16px auto;max-width:1100px;padding:16px 20px;border-radius:16px;background:linear-gradient(90deg,#00897b,#12b76a);color:#fff;font:700 18px system-ui,sans-serif;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.18)');
+ b.textContent=label+' — every class below is fully open. Tap Open full class.';
+ var main=document.querySelector('main')||document.body;main.insertBefore(b,main.firstChild);
+}
+var t=tok();if(!t)return;
+fetch(API+'/auth/me',{headers:{Authorization:'Bearer '+t}}).then(function(r){return r.ok?r.json():null}).then(function(d){
+ if(d&&d.user&&d.user.role==='owner'){fullAccess('✅ Owner signed in — full access, no code needed');return;}
+ return fetch(API+'/access/mine',{headers:{Authorization:'Bearer '+t}}).then(function(r){return r.ok?r.json():null}).then(function(m){
+  var items=(m&&m.items)||[];
+  if(items.some(function(it){return it.resourceId==='nursing-school-package'&&it.status==='active'}))
+   fullAccess('✅ Bundle access active');
+ });
+}).catch(function(){});
+})();</script><script src="hh-enhance.js?v=20261231nsp" defer></script></body></html>
