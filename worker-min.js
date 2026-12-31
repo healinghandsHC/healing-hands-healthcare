@@ -388,6 +388,39 @@ const HH_RESOURCES={
  'combined-paper':{title:'RN + CNA combined paper — full',kind:'material',files:['rn-cna-combined-paper-pdf','rn-cna-combined-paper-docx']}
 };
 const HH_SITE='https://healinghandshc.github.io/healing-hands-healthcare/';
+/* Full tools are served by this Worker at each app's original base path so
+   its router sees the path it was built for (blank main area otherwise).
+   Owner = no watermark. Approved code = watermark retained. */
+const HH_TOOL_BASE={
+ 'tool-ekg':'/ekg-coach/','tool-cvicu':'/cvicu-nurse-expert-academy/',
+ 'tool-ed':'/ed-nurse-expert-academy/','tool-acls-code':'/acls-med-learn/',
+ 'tool-nursing-review':'/nursing-quiz-master/','tool-resp':'/resp-therapy-coach/',
+ 'tool-drip':'/drip-guide/','tool-er-triage':'/er-triage/',
+ 'tool-psych-crisis':'/psych-crisis/'};
+const HH_BASE_RESOURCE={};for(const[k,v]of Object.entries(HH_TOOL_BASE))HH_BASE_RESOURCE[v.replace(/\/$/,'')]=k;
+function hhToolHtml(html,authType){
+  let out=String(html||'');
+  if(authType==='owner'){
+    out=out.replace(/<div class="hh-watermark"[^>]*>[\s\S]*?<\/div>/g,'');
+    out=out.replace(/<footer style="position:fixed;right:8px;bottom:6px[^>]*>[\s\S]*?<\/footer>/g,'');
+  }
+  const home='<a href="'+HH_SITE+'" style="position:fixed;left:12px;bottom:12px;z-index:2147483647;background:linear-gradient(90deg,#ff5f9e,#7b2ff7,#1b6ac9);color:#fff;padding:9px 16px;border-radius:999px;text-decoration:none;font:700 14px system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.35)">\u{1F3E0} Home</a>';
+  if(out.includes('</body>'))out=out.replace('</body>',home+'</body>');else out+=home;
+  return out;
+}
+async function hhToolAuth(db,req,resourceId){
+  const owner=await hhAuth(db,req).catch(()=>null);
+  if(owner&&owner.role==='owner')return{authType:'owner',codeId:null,expiresAt:new Date(Date.now()+12*36e5)};
+  const auth=req.headers.get('Authorization')||'';
+  const token=(auth.startsWith('Bearer ')?auth.slice(7).trim():'');
+  if(!token)return null;
+  const rows=await db.sql("SELECT s.resource_id,s.expires_at AS sess_exp,c.id AS code_id,c.status,c.expires_at FROM access_sessions s JOIN access_codes c ON c.id=s.code_id WHERE s.token_hash=$1 LIMIT 1",[await L(token)]);
+  const row=rows[0];
+  if(!row||row.resource_id!==resourceId||row.status!=='active')return null;
+  const exp=Math.min(new Date(row.sess_exp).getTime(),new Date(row.expires_at).getTime());
+  if(exp<=Date.now())return null;
+  return{authType:'code',codeId:row.code_id,expiresAt:new Date(exp)};
+}
 let hhAccessReady=false;
 const hhAccessHits=new Map();
 function hhAccessRate(ip,limit,windowMs){
@@ -406,6 +439,8 @@ async function hhAccessDb(env){
     await db.sql("CREATE TABLE IF NOT EXISTS course_share_links (resource_id text PRIMARY KEY, url text, updated_at timestamptz DEFAULT now())");
     await db.sql("CREATE TABLE IF NOT EXISTS course_files (resource_id text PRIMARY KEY, title text, size_bytes bigint, sha256 text, chunks int, updated_at timestamptz DEFAULT now())");
     await db.sql("CREATE TABLE IF NOT EXISTS course_file_chunks (resource_id text, idx int, data text, PRIMARY KEY(resource_id,idx))");
+    await db.sql("CREATE TABLE IF NOT EXISTS tool_tickets (token_hash text PRIMARY KEY, resource_id text, auth_type text, code_id text, target text, expires_at timestamptz, created_at timestamptz DEFAULT now())");
+    await db.sql("CREATE TABLE IF NOT EXISTS tool_sessions (token_hash text PRIMARY KEY, resource_id text, auth_type text, code_id text, expires_at timestamptz, created_at timestamptz DEFAULT now())");
     hhAccessReady=true;
   }
   return db;
@@ -565,6 +600,68 @@ async function hhHandleCourseAccess(req,env,url,path,method){
     if(['https://healinghandshc.github.io','http://localhost:8000','http://127.0.0.1:8000'].includes(origin))h['Access-Control-Allow-Origin']=origin;
     return new Response(chunks.map(r=>r.data).join(''),{status:200,headers:h});
   }
+
+  /* Full tool auto-open: player exchanges owner/code auth for a one-time
+     ticket, then the browser lands directly on the full tool document.
+     No intermediate "Access approved / Open the full tool" page. */
+  if(path==='/courses/ticket'&&method==='POST'){
+    const resourceId=String(body.resourceId||'');
+    if(!resourceId.startsWith('tool-')||!HH_RESOURCES[resourceId])
+      return hhErr(req,400,'Choose a tool');
+    const grant=await hhToolAuth(db,req,resourceId);
+    if(!grant)return hhErr(req,401,'Owner login or an approved access code for this tool is required.');
+    let target=HH_TOOL_BASE[resourceId]||null;
+    if(!target){
+      const chunks=await db.sql("SELECT data FROM course_file_chunks WHERE resource_id=$1 ORDER BY idx",[resourceId]);
+      if(!chunks.length)return hhErr(req,404,'Tool not stored yet');
+      let parsed={};try{parsed=JSON.parse(chunks.map(r=>r.data).join(''))}catch(e){}
+      target=parsed.url||null;
+      if(!target||!/^https:\/\//.test(target))return hhErr(req,404,'Tool link not stored yet');
+    }
+    const ticket=K(32);
+    await db.sql("INSERT INTO tool_tickets (token_hash,resource_id,auth_type,code_id,target,expires_at) VALUES ($1,$2,$3,$4,$5,$6)",
+      [await L(ticket),resourceId,grant.authType,grant.codeId,target,new Date(Date.now()+5*6e4).toISOString()]);
+    const origin=new URL(req.url).origin;
+    return hhJson(req,{ok:true,openUrl:origin+'/courses/open?ticket='+encodeURIComponent(ticket),authType:grant.authType});
+  }
+  if(path==='/courses/open'&&method==='GET'){
+    const ticket=url.searchParams.get('ticket')||'';
+    const rows=await db.sql("SELECT * FROM tool_tickets WHERE token_hash=$1 LIMIT 1",[await L(ticket)]);
+    const row=rows[0];
+    if(!row||new Date(row.expires_at).getTime()<=Date.now())
+      return hhErr(req,401,'That open link expired — click the tool again from Owner Resources or enter your code again.');
+    await db.sql("DELETE FROM tool_tickets WHERE token_hash=$1",[await L(ticket)]);
+    if(/^https:\/\//.test(row.target))
+      return new Response(null,{status:302,headers:{Location:row.target,'Cache-Control':'no-store'}});
+    const sess=K(32);
+    const exp=row.auth_type==='owner'?new Date(Date.now()+12*36e5):new Date(Date.now()+12*36e5);
+    await db.sql("INSERT INTO tool_sessions (token_hash,resource_id,auth_type,code_id,expires_at) VALUES ($1,$2,$3,$4,$5)",
+      [await L(sess),row.resource_id,row.auth_type,row.code_id,exp.toISOString()]);
+    return new Response(null,{status:302,headers:{Location:row.target,'Cache-Control':'no-store',
+      'Set-Cookie':'hh_tool='+sess+'; Path=/; Max-Age=43200; HttpOnly; Secure; SameSite=Lax'}});
+  }
+  const baseResource=HH_BASE_RESOURCE[path]||HH_BASE_RESOURCE['/'+path.split('/').filter(Boolean)[0]];
+  if(baseResource&&method==='GET'){
+    const cookie=req.headers.get('Cookie')||'';
+    const m=cookie.match(/(?:^|;\s*)hh_tool=([^;]+)/);
+    if(!m)return hhErr(req,401,'Owner login or an approved access code for this tool is required.');
+    const rows=await db.sql("SELECT * FROM tool_sessions WHERE token_hash=$1 LIMIT 1",[await L(decodeURIComponent(m[1]))]);
+    const sess=rows[0];
+    if(!sess||sess.resource_id!==baseResource||new Date(sess.expires_at).getTime()<=Date.now())
+      return hhErr(req,401,'Tool access expired — click the tool again from Owner Resources or enter your code again.');
+    if(sess.code_id){
+      const codes=await db.sql("SELECT status,expires_at FROM access_codes WHERE id=$1 LIMIT 1",[sess.code_id]);
+      if(!codes.length||codes[0].status!=='active'||new Date(codes[0].expires_at).getTime()<=Date.now())
+        return hhErr(req,401,'This access code expired or was revoked.');
+    }
+    const chunks=await db.sql("SELECT data FROM course_file_chunks WHERE resource_id=$1 ORDER BY idx",[baseResource]);
+    if(!chunks.length)return hhErr(req,404,'Tool not stored yet');
+    let parsed={};try{parsed=JSON.parse(chunks.map(r=>r.data).join(''))}catch(e){}
+    if(!parsed.html)return hhErr(req,404,'Tool document not stored yet');
+    return new Response(hhToolHtml(parsed.html,sess.auth_type),{status:200,headers:{
+      'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store',
+      'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}});
+  }
   /* Owner only below */
   const user=await hhAuth(db,req);
   if(!user)return hhErr(req,401,'Login required');
@@ -619,7 +716,7 @@ export default{async fetch(req,env,ctx){
     if(path.startsWith('/offer/'))return await hhHandleOffer(req,env,url,path,method);
     if(path.startsWith('/screening/'))return await hhHandleScreening(req,env,url,path,method);
     if(path.startsWith('/owner/resources/'))return await hhHandleOwnerResources(req,env,url,path,method);
-    if(path.startsWith('/access/')||path.startsWith('/owner/access/')||path.startsWith('/courses/'))return await hhHandleCourseAccess(req,env,url,path,method);
+    if(path.startsWith('/access/')||path.startsWith('/owner/access/')||path.startsWith('/courses/')||HH_BASE_RESOURCE[path]||HH_BASE_RESOURCE['/'+path.split('/').filter(Boolean)[0]])return await hhHandleCourseAccess(req,env,url,path,method);
     /* Employee invites must carry a valid offer letter. */
     if(path==='/invites'&&method==='POST'&&env.DATABASE_URL){
       const body=await req.clone().json().catch(()=>({}));
