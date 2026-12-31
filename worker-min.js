@@ -1580,7 +1580,7 @@ async function hhHandleSales(req,env,url,path,method){
     form.set('automatic_tax[enabled]','true');
     form.set('billing_address_collection','required');
     form.set('line_items[0][price_data][tax_behavior]','exclusive');
-    form.set('line_items[0][price_data][product_data][tax_code]','txcd_20060358');
+    form.set('line_items[0][price_data][product_data][tax_code]','txcd_10000000');
     form.set('success_url',HH_SITE+'course-access.html?resource='+encodeURIComponent(resourceId)+'&tab=code&purchase=success');
     form.set('cancel_url',HH_SITE+'course-access.html?resource='+encodeURIComponent(resourceId)+'&tab=trial&purchase=cancelled');
     form.set('customer_email',email);
@@ -1639,7 +1639,7 @@ async function hhHandleSales(req,env,url,path,method){
     form.set('automatic_tax[enabled]','true');
     form.set('billing_address_collection','required');
     form.set('line_items[0][price_data][tax_behavior]','exclusive');
-    form.set('line_items[0][price_data][product_data][tax_code]','txcd_20060358');
+    form.set('line_items[0][price_data][product_data][tax_code]','txcd_10000000');
     form.set('success_url',HH_SITE+'course-access.html?resource='+encodeURIComponent(resourceId)+'&tab=code&purchase=success');
     form.set('cancel_url',HH_SITE+'course-access.html?resource='+encodeURIComponent(resourceId)+'&tab=buy&purchase=cancelled');
     form.set('customer_email',email);
