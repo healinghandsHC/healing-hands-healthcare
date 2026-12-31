@@ -334,4 +334,147 @@
     }
     setInterval(build, 2500);
   });
+
+  /* ---------- 6) Paid course sales (Dec 31, 2026) ----------
+     Buy buttons next to Request Access on course/tool cards
+     ($49/30 days, $99/90, $149/180 via Stripe-hosted checkout on
+     course-access.html), owner Sales & Reviews panel in Shift Pickup,
+     and an in-course review prompt after a finished practice/mock run
+     (review within 7 days of expiry = +7 days on the same code). */
+  safe(function () {
+    if (page === "shift-pickup.html" || page === "course-access.html") return;
+    var links = document.querySelectorAll('a[href*="course-access.html?resource="][href*="tab=request"]');
+    links.forEach(function (a) {
+      if (a.dataset.hhBuyAdded) return;
+      var m = (a.getAttribute("href") || "").match(/resource=([^&]+)/);
+      if (!m) return;
+      var resource = decodeURIComponent(m[1]);
+      if (["book","master-paper","rn-paper","cna-paper","combined-paper"].indexOf(resource) > -1) return;
+      a.dataset.hhBuyAdded = "1";
+      var buy = document.createElement("a");
+      buy.href = BASE + "course-access.html?resource=" + encodeURIComponent(resource) + "&tab=buy";
+      buy.textContent = "💳 Buy — $49 / 30 days";
+      buy.className = a.className;
+      buy.style.cssText += ";background:linear-gradient(90deg,#d97706,#ef4444)!important;color:#fff!important";
+      a.parentNode.insertBefore(buy, a.nextSibling);
+      a.parentNode.insertBefore(document.createTextNode(" "), buy);
+    });
+  });
+
+  safe(function () {
+    if (page !== "course-player.html") return;
+    var resource = new URLSearchParams(location.search).get("resource") || "";
+    if (!resource || resource.indexOf("tool-") === 0) return;
+    var done = document.getElementById("done");
+    if (!done) return;
+    function inject() {
+      if (done.hidden || document.getElementById("hhReviewBox")) return;
+      var box = document.createElement("div");
+      box.id = "hhReviewBox";
+      box.style.cssText = "margin-top:16px;padding:18px;border-radius:16px;color:#fff;background:linear-gradient(135deg,#0891b2,#1479e6 55%,#7c3aed)";
+      box.innerHTML = "<h3 style='margin:0 0 6px;color:#fff'>How did this help you?</h3>" +
+        "<p style='margin:0 0 8px'>Leave a quick review — if your access ends within 7 days, we add <b>7 more days free</b> to your same code.</p>" +
+        "<div id='hhRevStars' style='font-size:36px;line-height:1'></div>" +
+        "<input id='hhRevText' maxlength='500' placeholder='One sentence — how did it help you?' style='width:100%;box-sizing:border-box;padding:12px;border:0;border-radius:12px;font-size:16px;margin:10px 0'>" +
+        "<input id='hhRevEmail' type='email' placeholder='Email your code was sent to' style='width:100%;box-sizing:border-box;padding:12px;border:0;border-radius:12px;font-size:16px;margin:0 0 10px'>" +
+        "<input id='hhRevCode' placeholder='Access code HH-XXXX-XXXX-XXXX' style='width:100%;box-sizing:border-box;padding:12px;border:0;border-radius:12px;font-size:16px;text-transform:uppercase'>" +
+        "<button type='button' id='hhRevSend' style='margin-top:12px;border:0;cursor:pointer;padding:12px 22px;border-radius:999px;background:linear-gradient(90deg,#d97706,#ef4444);color:#fff;font-weight:800;font-size:16px'>⭐ Send review</button>" +
+        "<p id='hhRevMsg' role='status' style='font-weight:800'></p>";
+      done.appendChild(box);
+      var stars = 0, starBox = box.querySelector("#hhRevStars");
+      for (var n = 1; n <= 5; n++) {
+        (function (n) {
+          var b = document.createElement("button");
+          b.type = "button"; b.textContent = "★"; b.setAttribute("aria-label", n + " stars");
+          b.style.cssText = "border:0;background:none;cursor:pointer;font-size:36px;color:#cbd5e1;padding:2px";
+          b.onclick = function () {
+            stars = n;
+            Array.prototype.forEach.call(starBox.children, function (x, i) {
+              x.style.color = i < stars ? "#f59e0b" : "#cbd5e1";
+            });
+          };
+          starBox.appendChild(b);
+        })(n);
+      }
+      box.querySelector("#hhRevSend").onclick = function () {
+        var msg = box.querySelector("#hhRevMsg");
+        msg.textContent = "Sending your review…";
+        fetch(API + "/reviews/submit", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            resourceId: resource, stars: stars,
+            text: box.querySelector("#hhRevText").value.trim(),
+            email: box.querySelector("#hhRevEmail").value.trim(),
+            code: box.querySelector("#hhRevCode").value.trim()
+          })
+        }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+          .then(function (x) { msg.textContent = x.ok ? (x.d.message || "Thank you for the review!") : (x.d.error || "Review failed — check your email and code."); })
+          .catch(function () { msg.textContent = "Review failed — check your connection and try again."; });
+      };
+    }
+    setInterval(inject, 1500);
+  });
+
+  safe(function () {
+    if (page !== "shift-pickup.html") return;
+    var loading = false;
+    function esc(x) {
+      return String(x == null ? "" : x).replace(/[&<>"']/g, function (c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+      });
+    }
+    function build() {
+      if (loading || document.getElementById("hhxSales") || !token()) return;
+      var dash = document.getElementById("hhxDash");
+      if (!dash) return;
+      loading = true;
+      fetch(API + "/owner/sales", { headers: { Authorization: "Bearer " + token() } })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (d) {
+          var panel = document.createElement("div");
+          panel.id = "hhxSales";
+          var t = d.totals || {};
+          var html = "<h3 style='margin:20px 0 8px'>💳 Course sales &amp; reviews</h3>" +
+            "<p style='font-weight:800'>" + (d.paymentsConnected
+              ? "Stripe payments: CONNECTED ✓" + (d.webhookConfigured ? " · webhook ✓" : " · webhook secret still needed")
+              : "Stripe payments: not connected yet — Buy buttons show “being set up” until Stripe keys are added.") + "</p>" +
+            "<div class='hhx-dash'>" +
+            "<div class='hhx-card' style='background:linear-gradient(135deg,#d97706,#ef4444);cursor:default'><b>$" + ((t.revenueCents || 0) / 100).toFixed(2) + "</b><span>Revenue</span></div>" +
+            "<div class='hhx-card' style='background:linear-gradient(135deg,#00897b,#12b76a);cursor:default'><b>" + (t.sales || 0) + "</b><span>Sales</span></div>" +
+            "<div class='hhx-card' style='background:linear-gradient(135deg,#0891b2,#1479e6);cursor:default'><b>" + (t.reviews || 0) + "</b><span>Reviews" + (t.averageStars ? " · ★" + t.averageStars : "") + "</span></div>" +
+            "</div>";
+          html += "<h4 style='margin:12px 0 6px'>Recent orders</h4>";
+          html += (d.orders || []).length ? (d.orders || []).slice(0, 20).map(function (o) {
+            return "<p style='margin:4px 0'>" + esc(new Date(o.created_at).toLocaleDateString()) + " · <b>" +
+              esc(o.resource_title) + "</b> · " + esc(o.days) + " days · $" + (Number(o.amount_cents) / 100) +
+              " · " + esc(o.status) + " · " + esc(o.person_name) + " (" + esc(o.person_email) + ")</p>";
+          }).join("") : "<p>No orders yet.</p>";
+          html += "<h4 style='margin:12px 0 6px'>Recent reviews</h4>";
+          html += (d.reviews || []).length ? (d.reviews || []).slice(0, 20).map(function (r) {
+            return "<p style='margin:4px 0'>★" + esc(r.stars) + " · <b>" + esc(r.resource_title) + "</b> — “" +
+              esc(r.review_text) + "” · " + esc(r.person_email) +
+              (r.extension_granted ? " · +7 days granted" : "") + "</p>";
+          }).join("") : "<p>No reviews yet.</p>";
+          html += "<button type='button' id='hhxExpiryOffers' style='margin-top:10px;border:0;cursor:pointer;padding:11px 18px;border-radius:12px;background:linear-gradient(90deg,#0891b2,#7c3aed);color:#fff;font-weight:800'>Email review-for-+7-days offers (expiring ≤7 days)</button>" +
+            "<p id='hhxExpiryMsg' role='status' style='font-weight:800'></p>";
+          panel.innerHTML = html;
+          dash.parentNode.insertBefore(panel, dash.nextSibling);
+          panel.querySelector("#hhxExpiryOffers").onclick = function () {
+            var msg = panel.querySelector("#hhxExpiryMsg");
+            msg.textContent = "Sending offers…";
+            fetch(API + "/owner/sales/expiry-offers", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Authorization: "Bearer " + token() },
+              body: "{}"
+            }).then(function (r) { return r.json(); }).then(function (x) {
+              msg.textContent = x.ok ? ("Offers sent: " + x.sent + " (checked " + x.checked + ").") : (x.error || "Failed.");
+            }).catch(function () { msg.textContent = "Failed — try again."; });
+          };
+          loading = false;
+        })
+        .catch(function () { loading = false; });
+    }
+    setInterval(build, 3000);
+  });
+
 })();
