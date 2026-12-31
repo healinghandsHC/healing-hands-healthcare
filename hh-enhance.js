@@ -78,12 +78,20 @@
     document.head.appendChild(css);
   });
 
+  /* Favicon: main logo on every page that lacks one. */
+  safe(function () {
+    if (!document.querySelector('link[rel~="icon"]')) {
+      var l = document.createElement("link"); l.rel = "icon"; l.type = "image/png";
+      l.href = BASE + "favicon.png"; document.head.appendChild(l);
+    }
+  });
+
   /* ---------- Watermark rules ---------- */
   safe(function () {
     var isPreview = inPapers || /-prep\.html$/.test(page) || /^tool-.*-preview\.html$/.test(page);
     var isOwnerPage = page === "medical-screening.html" || page === "payroll.html" || page === "course-player.html";
     function apply() {
-      var wms = document.querySelectorAll(".hh-watermark");
+      var wms = document.querySelectorAll(".hh-watermark, .wm");
       var loggedIn = !!token();
       if (isOwnerPage || (loggedIn && page === "shift-pickup.html") || (loggedIn && isPreview)) {
         wms.forEach(function (w) { w.style.display = "none"; });
@@ -100,7 +108,7 @@
         w.className = "hh-watermark"; w.setAttribute("aria-hidden", "true");
         w.innerHTML = "<span></span><span></span><span></span><span></span>";
         document.body.appendChild(w);
-        wms = document.querySelectorAll(".hh-watermark");
+        wms = document.querySelectorAll(".hh-watermark, .wm");
       }
       wms.forEach(function (w) {
         w.style.display = "";
@@ -109,7 +117,7 @@
         var spots = [["6%", "4%"], ["34%", "62%"], ["58%", "10%"], ["80%", "66%"]];
         spans.forEach(function (s, i) {
           s.textContent = "";
-          s.style.cssText = "position:absolute;width:230px;height:230px;border-radius:50%;opacity:.07;transform:rotate(-14deg);background:url(" + BASE + "logo-mark.jpg) center/contain no-repeat;mix-blend-mode:multiply;top:" + spots[i % 4][0] + ";left:" + spots[i % 4][1];
+          s.style.cssText = "position:absolute;width:230px;height:230px;border-radius:50%;opacity:.07;transform:rotate(-14deg);background:url(" + BASE + "logo-main.png) center/contain no-repeat;mix-blend-mode:multiply;top:" + spots[i % 4][0] + ";left:" + spots[i % 4][1];
         });
       });
     }
