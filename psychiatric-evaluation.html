@@ -39,6 +39,21 @@ a.dx,a.med{color:#0077b6;font-weight:800;cursor:pointer;text-decoration:underlin
 .sheet{border:2px solid #00a99d;border-radius:16px;padding:20px;background:#f7fcfb}
 .sheet h3{color:#0077b6}
 [hidden]{display:none!important}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
+.chip{border:2px solid transparent;color:#fff;font-weight:700;font-size:14px;padding:9px 14px;border-radius:999px;cursor:pointer;opacity:.55;transition:opacity .12s,transform .12s}
+.chip:hover{opacity:.85}
+.chip.on{opacity:1;border-color:#073b5c;transform:scale(1.04);box-shadow:0 2px 8px rgba(0,60,80,.25)}
+.chip.c0{background:linear-gradient(90deg,#00897b,#12b76a)}.chip.c1{background:linear-gradient(90deg,#0891b2,#1479e6)}
+.chip.c2{background:linear-gradient(90deg,#db2777,#7c3aed)}.chip.c3{background:linear-gradient(90deg,#d97706,#ef4444)}
+.chip.c4{background:linear-gradient(90deg,#0f766e,#2563eb)}.chip.c5{background:linear-gradient(90deg,#9333ea,#db2777)}
+.chip.riskb{font-size:16px;padding:12px 22px}
+textarea.other{min-height:44px;background:#f7fcfb}
+.otherlbl{font-size:13px;color:#456;font-weight:600;margin:6px 0 2px}
+#checklists .check{display:inline-flex;align-items:center;gap:7px;margin:4px 4px 4px 0;padding:8px 13px;border-radius:999px;background:linear-gradient(90deg,#0891b2,#1479e6);color:#fff;font-weight:700;font-size:14px;cursor:pointer;opacity:.55}
+#checklists .check:has(input:checked){opacity:1;outline:3px solid #073b5c}
+#checklists .check input{accent-color:#fff;transform:scale(1.2);margin:0}
+.clickcount{font-weight:800;color:#0077b6}
 @media print{header,.noprint,.tabs{display:none!important}body{background:#fff}.card{box-shadow:none;border:0}main{max-width:none}}
 </style></head><body>
 <header><img src="logo-main.png" alt="Healing Hands Healthcare logo"><div>
@@ -71,52 +86,52 @@ a.dx,a.med{color:#0077b6;font-weight:800;cursor:pointer;text-decoration:underlin
 
 <div class="card" id="tab-new" hidden>
 <h2>Comprehensive psychiatric evaluation</h2>
-<p class="hint">Use initials or a label only. Do not enter full SSN, bank, or card numbers. Autosaves as a draft when you save; decision support only — confirm every diagnosis and medication clinically.</p>
+<p class="hint"><b>Mostly clicking:</b> tap the colorful buttons that fit — the narrative fills itself in. Type only in the small “Other” boxes if you want. <span class="clickcount" id="clickCount"></span></p><p class="hint">Use initials or a label only. Do not enter full SSN, bank, or card numbers. Autosaves as a draft when you save; decision support only — confirm every diagnosis and medication clinically.</p>
 <div class="grid">
 <div><label>Label / initials</label><input id="f_label" placeholder="e.g. J.D. — intake"></div>
 <div><label>Age</label><input id="f_age" inputmode="numeric"></div>
-<div><label>Pronouns</label><input id="f_pronouns"></div>
-<div><label>Gender identity</label><input id="f_gender"></div>
-<div><label>Sex assigned at birth (screening cutoffs only)</label><input id="f_sab"></div>
-<div><label>Referral source / reason</label><input id="f_referral"></div>
+<div><label>Pronouns</label><select id="f_pronouns"><option value="">Select</option><option>she/her</option><option>he/him</option><option>they/them</option><option>she/they</option><option>he/they</option><option>name only</option><option>other (note below)</option></select></div>
+<div><label>Gender identity</label><select id="f_gender"><option value="">Select</option><option>Woman</option><option>Man</option><option>Nonbinary</option><option>Transgender woman</option><option>Transgender man</option><option>Genderfluid</option><option>Questioning</option><option>Prefer not to say</option><option>Other (note below)</option></select></div>
+<div><label>Sex assigned at birth (screening cutoffs only)</label><select id="f_sab"><option value="">Select</option><option>Female</option><option>Male</option><option>Intersex</option><option>Prefer not to say</option></select></div>
+<div><label>Referral source / reason</label><select id="f_referral"><option value="">Select</option><option>Self-referred</option><option>Primary care</option><option>Emergency department</option><option>Inpatient unit</option><option>Therapist</option><option>Psychiatrist</option><option>Court / legal</option><option>School / work</option><option>Family</option><option>Substance-use program</option><option>Other</option></select></div>
 </div>
-<label>Chief complaint (patient's own words)</label><textarea id="f_cc"></textarea>
-<label>History of present illness — onset, course, triggers, impairment</label><textarea id="f_hpi"></textarea>
-<label>Past psychiatric history — diagnoses, hospitalizations, therapy, medication trials/response</label><textarea id="f_pastpsych"></textarea>
-<label>Medical history, allergies, current medications</label><textarea id="f_medical"></textarea>
-<label>Substance use — alcohol, nicotine, cannabis, other drugs, caffeine; amount/frequency/last use</label><textarea id="f_substances"></textarea>
-<label>Trauma, abuse, safety at home, trafficking risk (ask privately; patient may skip)</label><textarea id="f_trauma"></textarea>
-<label>Social / developmental — housing, work/school, supports, legal, access barriers</label><textarea id="f_social"></textarea>
+<label>Chief complaint (patient's own words)</label><div class="chips" id="chips_cc"></div><div class="otherlbl">Other / details (optional — clicks above fill this in)</div><textarea class="other" id="f_cc"></textarea>
+<label>History of present illness — onset, course, triggers, impairment</label><div class="chips" id="chips_hpi"></div><div class="otherlbl">Other / details (optional — clicks above fill this in)</div><textarea class="other" id="f_hpi"></textarea>
+<label>Past psychiatric history — diagnoses, hospitalizations, therapy, medication trials/response</label><div class="chips" id="chips_pastpsych"></div><div class="otherlbl">Other / details (optional — clicks above fill this in)</div><textarea class="other" id="f_pastpsych"></textarea>
+<label>Medical history, allergies, current medications</label><div class="chips" id="chips_medical"></div><div class="otherlbl">Other / details (optional — clicks above fill this in)</div><textarea class="other" id="f_medical"></textarea>
+<label>Substance use — alcohol, nicotine, cannabis, other drugs, caffeine; amount/frequency/last use</label><div class="chips" id="chips_substances"></div><div class="otherlbl">Other / details (optional — clicks above fill this in)</div><textarea class="other" id="f_substances"></textarea>
+<label>Trauma, abuse, safety at home, trafficking risk (ask privately; patient may skip)</label><div class="chips" id="chips_trauma"></div><div class="otherlbl">Other / details (optional — clicks above fill this in)</div><textarea class="other" id="f_trauma"></textarea>
+<label>Social / developmental — housing, work/school, supports, legal, access barriers</label><div class="chips" id="chips_social"></div><div class="otherlbl">Other / details (optional — clicks above fill this in)</div><textarea class="other" id="f_social"></textarea>
 <h3>Culture, faith, ethnicity &amp; gender formulation</h3>
 <p class="hint">Ask, never assume. Language/interpreter, faith practices, family involvement, traditional remedies, modesty/chaperone, clinician-gender preference, food/medicine preferences (halal, kosher, vegetarian, fasting, pork/gelatin, alcohol ingredients), stigma/privacy concerns.</p>
-<textarea id="f_culture"></textarea>
+<div class="chips" id="chips_culture"></div><div class="otherlbl">Other / details (optional — clicks above fill this in)</div><textarea class="other" id="f_culture"></textarea>
 <h3>Symptom checklists (DSM-5-TR paraphrase)</h3>
 <p class="hint">Check what is present. The live differential below ranks diagnoses by checklist match — confirm duration, impairment, exclusions, and medical/substance causes clinically.</p>
 <div id="checklists"></div>
 <h3>Mental status examination</h3>
 <div class="grid">
-<div><label>Appearance / behavior</label><input id="f_mse_app"></div>
-<div><label>Speech</label><input id="f_mse_speech"></div>
-<div><label>Mood / affect</label><input id="f_mse_mood"></div>
-<div><label>Thought process / content</label><input id="f_mse_thought"></div>
-<div><label>Perception</label><input id="f_mse_perc"></div>
-<div><label>Cognition / insight / judgment</label><input id="f_mse_cog"></div>
+<div><label>Appearance / behavior</label><div class="chips" id="chips_mse_app"></div><input id="f_mse_app" placeholder="Other (optional)"></div>
+<div><label>Speech</label><div class="chips" id="chips_mse_speech"></div><input id="f_mse_speech" placeholder="Other (optional)"></div>
+<div><label>Mood / affect</label><div class="chips" id="chips_mse_mood"></div><input id="f_mse_mood" placeholder="Other (optional)"></div>
+<div><label>Thought process / content</label><div class="chips" id="chips_mse_thought"></div><input id="f_mse_thought" placeholder="Other (optional)"></div>
+<div><label>Perception</label><div class="chips" id="chips_mse_perc"></div><input id="f_mse_perc" placeholder="Other (optional)"></div>
+<div><label>Cognition / insight / judgment</label><div class="chips" id="chips_mse_cog"></div><input id="f_mse_cog" placeholder="Other (optional)"></div>
 </div>
 <h3>Structured risk assessment</h3>
 <div class="grid">
-<div><label>Suicidal ideation / plan / intent / means / prior attempts</label><textarea id="f_risk_si"></textarea></div>
-<div><label>Homicidal ideation / aggression</label><textarea id="f_risk_hi"></textarea></div>
-<div><label>Self-harm, impulsivity, access to firearms/means</label><textarea id="f_risk_self"></textarea></div>
-<div><label>Protective factors &amp; reasons for living</label><textarea id="f_risk_prot"></textarea></div>
+<div><label>Suicidal ideation / plan / intent / means / prior attempts</label><div class="chips" id="chips_risk_si"></div><div class="otherlbl">Other / details (optional)</div><textarea class="other" id="f_risk_si"></textarea></div>
+<div><label>Homicidal ideation / aggression</label><div class="chips" id="chips_risk_hi"></div><div class="otherlbl">Other / details (optional)</div><textarea class="other" id="f_risk_hi"></textarea></div>
+<div><label>Self-harm, impulsivity, access to firearms/means</label><div class="chips" id="chips_risk_self"></div><div class="otherlbl">Other / details (optional)</div><textarea class="other" id="f_risk_self"></textarea></div>
+<div><label>Protective factors &amp; reasons for living</label><div class="chips" id="chips_risk_prot"></div><div class="otherlbl">Other / details (optional)</div><textarea class="other" id="f_risk_prot"></textarea></div>
 </div>
-<label>Overall risk level</label>
+<label>Overall risk level — tap one</label><div class="chips" id="riskBtns"></div>
 <select id="f_riskLevel"><option value="">Select</option><option>Low</option><option>Moderate</option><option>High</option><option>Imminent</option></select>
 <h3>Scales</h3>
 <div class="grid">
-<div><label>PHQ-9 total (0–27)</label><input id="f_phq9" type="number" min="0" max="27"></div>
-<div><label>GAD-7 total (0–21)</label><input id="f_gad7" type="number" min="0" max="21"></div>
-<div><label>AUDIT-C total (0–12)</label><input id="f_auditc" type="number" min="0" max="12"></div>
-<div><label>Other scales / scores</label><input id="f_scales"></div>
+<div><label>PHQ-9 total (0–27)</label><div class="chips" id="chips_phq9"></div><input id="f_phq9" type="number" min="0" max="27"></div>
+<div><label>GAD-7 total (0–21)</label><div class="chips" id="chips_gad7"></div><input id="f_gad7" type="number" min="0" max="21"></div>
+<div><label>AUDIT-C total (0–12)</label><div class="chips" id="chips_auditc"></div><input id="f_auditc" type="number" min="0" max="12"></div>
+<div><label>Other scales used</label><div class="chips" id="chips_scales"></div><input id="f_scales" placeholder="Scores / other (optional)"></div>
 </div>
 <h3>Live differential (click a diagnosis for printable education)</h3>
 <div id="differential"><p class="hint">Check symptoms above to rank the differential.</p></div>
@@ -295,18 +310,22 @@ window.openEval=async id=>{
 };
 const FIELDS=["label","age","pronouns","gender","sab","referral","cc","hpi","pastpsych","medical","substances","trauma","social","culture","mse_app","mse_speech","mse_mood","mse_thought","mse_perc","mse_cog","risk_si","risk_hi","risk_self","risk_prot","riskLevel","phq9","gad7","auditc","scales","notes","signature"];
 function clearForm(){currentId="";FIELDS.forEach(f=>{const el=$("#f_"+f);if(el)el.value="";});
-  document.querySelectorAll(".sym").forEach(c=>c.checked=false);$("#recBox").hidden=true;updateDifferential();}
+  document.querySelectorAll(".sym").forEach(c=>c.checked=false);document.querySelectorAll(".chip.on").forEach(c=>c.classList.remove("on"));Object.keys(lastGen).forEach(k=>lastGen[k]="");updateClickCount();$("#recBox").hidden=true;updateDifferential();}
 function collect(status){
   const p={status:status||"draft",savedAt:new Date().toISOString(),symptoms:{}};
   FIELDS.forEach(f=>{const el=$("#f_"+f);p[f]=el?el.value:"";});
   document.querySelectorAll(".sym:checked").forEach(c=>{p.symptoms[c.dataset.dx]=p.symptoms[c.dataset.dx]||[];p.symptoms[c.dataset.dx].push(c.value);});
+  p.clicks={};document.querySelectorAll('.chip.on[data-group]').forEach(c=>{(p.clicks[c.dataset.group]=p.clicks[c.dataset.group]||[]).push(c.dataset.val);});
   const diff=ranked();p.topDifferential=diff.length?diff[0].dx[0]:"";p.differential=diff.map(d=>({name:d.dx[0],matched:d.n,of:d.dx[2].length}));
   return p;
 }
 function fillForm(p){
   FIELDS.forEach(f=>{const el=$("#f_"+f);if(el)el.value=p[f]||"";});
   document.querySelectorAll(".sym").forEach(c=>{c.checked=!!(p.symptoms&&p.symptoms[c.dataset.dx]&&p.symptoms[c.dataset.dx].includes(c.value));});
-  updateDifferential();
+  document.querySelectorAll('.chip[data-group]').forEach(c=>c.classList.toggle('on',!!(p.clicks&&p.clicks[c.dataset.group]&&p.clicks[c.dataset.group].includes(c.dataset.val))));
+  Object.keys(CHIPGROUPS).forEach(g=>lastGen[g]=chipText(g));
+  document.querySelectorAll('[data-risk]').forEach(b=>b.classList.toggle('on',b.dataset.risk===(p.riskLevel||'')));
+  updateDifferential();updateClickCount();
 }
 async function save(status){
   const m=$("#saveMsg");m.textContent="";
@@ -335,7 +354,10 @@ $("#genBtn").onclick=()=>{
   const diff=ranked(),risk=$("#f_riskLevel").value||"not rated";
   const phq=+$("#f_phq9").value||0,gad=+$("#f_gad7").value||0,aud=+$("#f_auditc").value||0;
   const medNames=[...new Set(diff.slice(0,3).flatMap(d=>d.dx[8]))];
+  const clickNarr=Object.entries(CHIPGROUPS).map(([g])=>{const t=chipText(g);const extra=($("#f_"+g)||{}).value||"";
+    const body=extra&&extra!==t?extra:t;return body?'<p><b>'+esc(g.replace(/_/g,' ').toUpperCase())+':</b> '+esc(body)+'</p>':'';}).join('');
   $("#recHtml").innerHTML=`
+  <h3>Evaluation narrative (auto-generated from clicks — edit in Clinician notes)</h3>${clickNarr||'<p>No items clicked yet.</p>'}
   <div class="alert ${risk==="High"||risk==="Imminent"?"urgent":"info"}"><b>Risk formulation:</b> overall risk ${esc(risk)}. ${risk==="High"||risk==="Imminent"?"Do not leave alone; consider emergency evaluation, means restriction, collateral, and documented safety plan now.":"Document ideation, plan, intent, means, prior behavior, protective factors, and follow-up interval."} Crisis: 988 / 911.</div>
   <h3>Differential (confirm duration, impairment, exclusions)</h3>
   ${diff.length?diff.slice(0,5).map(d=>`<p><a class="dx" onclick="showDx('${esc(d.dx[0])}')">${esc(d.dx[0])}</a> — ${d.n}/${d.dx[2].length} checklist symptoms. Rule out: ${esc(d.dx[5])}.</p>`).join(""):"<p>No checklist symptoms selected yet.</p>"}
@@ -378,6 +400,75 @@ async function loadUpdates(){
 }
 $("#checkBtn").onclick=async()=>{await api("/psych-eval/check-updates",{method:"POST",token,body:"{}"});loadUpdates();};
 let built=false;
+
+/* Click-first chip groups: tapping fills the narrative field automatically. */
+const CHIPGROUPS={
+cc:["Feels depressed","Feels anxious","Can't sleep","Mood swings","Hearing voices","Panic attacks","Drinking too much","Using drugs","Can't focus","Anger / irritability","Trauma memories","Suicidal thoughts","No appetite","Racing thoughts","Memory problems","Relationship problems","Court-ordered evaluation","Medication evaluation","Feels hopeless","Wants help coping"],
+hpi:["Sudden onset","Gradual onset","Days","Weeks","Months","Years","Getting worse","Improving","Constant","Comes and goes","Triggered by stress","Loss / grief","Job loss","Breakup / divorce","Medical illness","Substance use","Medication change","Sleep loss","Impairing work","Impairing school","Impairing home life","Impairing self-care","First episode","Prior similar episodes","Worse in mornings","Worse at night"],
+pastpsych:["Prior depression","Prior anxiety","Prior bipolar","Prior schizophrenia / psychosis","Prior PTSD","Prior ADHD","Prior substance-use disorder","No prior diagnosis","Prior hospitalization ×1","Prior hospitalizations ×2+","Prior suicide attempt","No prior attempt","Therapy: CBT","Therapy: DBT","Therapy: trauma-focused","Med trial: SSRI","Med trial: SNRI","Med trial: mood stabilizer","Med trial: antipsychotic","Med trial: stimulant","ECT","TMS","Crisis / ED visits","No prior treatment","Treatment helped before","Stopped meds (side effects)","Stopped meds (cost / access)"],
+medical:["Hypertension","Diabetes","Thyroid disease","Asthma / COPD","Heart disease","Seizures","Head injury / TBI","Chronic pain","Liver disease","Kidney disease","Pregnant","Postpartum","No medical problems","Allergy: none known","Allergy: penicillin","Allergy: sulfa","Allergy: latex","Meds: blood pressure","Meds: diabetes","Meds: inhaler","Meds: pain","Meds: birth control","Meds: none","Recent labs done","Needs labs"],
+substances:["Denies all substances","Alcohol: weekends","Alcohol: daily","Alcohol: binge","Alcohol withdrawal shakes","Nicotine: cigarettes","Nicotine: vaping","Cannabis: occasional","Cannabis: daily","Cocaine","Methamphetamine","Opioids (prescribed)","Opioids (non-prescribed)","Benzodiazepines","Caffeine heavy","Last use: today","Last use: this week","Cravings","Prior detox","Prior rehab","AA / NA","Wants to cut down","Wants abstinence","Not ready to change"],
+trauma:["No trauma reported","Physical abuse (past)","Sexual abuse (past)","Emotional abuse","Neglect","Domestic violence (past)","Domestic violence (current)","Unsafe at home","Safe now","Trafficking risk signs","Weapons in home","Declined to answer","Ask privately later","Needs safety resources"],
+social:["Housing: stable","Housing: unstable","Homeless / shelter","Lives alone","Lives with family","Lives with partner","Has children","Employed","Unemployed","Disability","Student","Supports: strong","Supports: limited","Supports: none","Legal: probation","Legal: court case","Insurance: Medicaid","Insurance: Medicare","Insurance: private","Insurance: none","Transportation barrier","Food insecurity","Education: high school","Education: college+","Veteran"],
+culture:["Interpreter needed","Language: Spanish","Language: other","Faith: Christian","Faith: Muslim","Faith: Jewish","Faith: Hindu","Faith: Buddhist","Faith: none","Faith: other","Prayer important","Family involvement wanted","Family involvement not wanted","Uses traditional remedies","Halal","Kosher","Vegetarian","Vegan","Fasting (Ramadan)","Fasting (Lent / other)","Avoid pork / gelatin","Avoid alcohol ingredients","Modesty / chaperone","Clinician preference: female","Clinician preference: male","Clinician preference: none","Stigma concerns","Privacy concerns","Translated materials wanted"],
+mse_app:["Well-groomed","Disheveled","Eye contact good","Eye contact poor","Cooperative","Guarded","Agitated","Psychomotor slowed","Psychomotor restless","Dressed appropriately","Tearful"],
+mse_speech:["Normal rate/rhythm","Pressured","Soft / quiet","Loud","Slow","Poverty of speech","Rapid","Slurred","Monotone"],
+mse_mood:["Mood: depressed","Mood: anxious","Mood: euthymic","Mood: irritable","Mood: elevated","Affect: flat","Affect: blunted","Affect: labile","Affect: congruent","Affect: incongruent","Affect: bright"],
+mse_thought:["Linear / goal-directed","Circumstantial","Tangential","Loose associations","Flight of ideas","Paranoid","Delusions: persecutory","Delusions: grandiose","Obsessions","Denies SI/HI content","Suicidal content","Homicidal content"],
+mse_perc:["Denies hallucinations","Auditory hallucinations","Visual hallucinations","Command hallucinations","Illusions","Responding to internal stimuli"],
+mse_cog:["Alert, oriented ×4","Disoriented","Memory intact","Memory impaired","Concentration intact","Concentration poor","Insight good","Insight fair","Insight poor","Judgment good","Judgment fair","Judgment poor"],
+risk_si:["Denies suicidal ideation","Passive SI (wish to be dead)","Active SI, no plan","SI with plan, no intent","SI with intent","Access to means","Prior attempt","Recent attempt","Self-harm history","Agrees to safety plan","Ambivalent about living"],
+risk_hi:["Denies homicidal ideation","HI thoughts, no plan","HI with plan","HI with intent","History of aggression","Access to weapons","Target identified"],
+risk_self:["No self-harm","Cutting / self-harm","Impulsivity","Firearms access","Means restriction done","Intoxicated now","Command hallucinations","Elopement risk","Fall risk"],
+risk_prot:["Family support","Faith / spirituality","Children / family to live for","Employment / school","Future plans","Engaged in treatment","Reasons for living stated","Coping skills","No access to means","Supportive friends","Pets"],
+scales:["C-SSRS","PCL-5","MDQ","ASRS","AUDIT (full)","DAST-10","CIWA-Ar","COWS","MoCA","MMSE","YMRS","HAM-D","Beck Depression","Columbia (full)"]
+};
+const lastGen={};
+function chipText(target){
+  const sel=[...document.querySelectorAll('.chip.on[data-group="'+target+'"]')].map(c=>c.dataset.val);
+  const listy=target.startsWith('mse_')||target==='scales';
+  return listy?sel.join(', '):sel.map(s=>s.replace(/\.$/,'')+'.').join(' ');
+}
+function syncChips(target){
+  const el=$('#f_'+target);if(!el)return;
+  const gen=chipText(target);
+  if(!el.value||el.value===lastGen[target]){el.value=gen;}
+  lastGen[target]=gen;updateClickCount();
+}
+function updateClickCount(){
+  const n=document.querySelectorAll('.chip.on').length+document.querySelectorAll('.sym:checked').length;
+  const el=$('#clickCount');if(el)el.textContent=n?('('+n+' items clicked so far)'):'';
+}
+function buildChips(){
+  Object.entries(CHIPGROUPS).forEach(([group,opts])=>{
+    const box=$('#chips_'+group);if(!box)return;
+    box.innerHTML=opts.map((o,i)=>'<button type="button" class="chip c'+(i%6)+'" data-group="'+group+'" data-val="'+esc(o)+'">'+esc(o)+'</button>').join('');
+  });
+  document.querySelectorAll('.chip[data-group]').forEach(c=>c.onclick=()=>{
+    c.classList.toggle('on');
+    const t=c.dataset.group,el=$('#f_'+t);
+    if(el&&el.value&&el.value!==lastGen[t]){ /* manual text present: append/remove this item only */
+      const item=t.startsWith('mse_')||t==='scales'?c.dataset.val:c.dataset.val.replace(/\.$/,'')+'.';
+      if(c.classList.contains('on')){if(!el.value.includes(c.dataset.val))el.value=(el.value.replace(/[\s,]+$/,'')+(t.startsWith('mse_')||t==='scales'?', ':' ')+item);}
+      else{el.value=el.value.replace(item,'').replace(/\s{2,}/g,' ').replace(/,\s*,/g,',').trim();}
+      lastGen[t]=chipText(t);updateClickCount();
+    }else syncChips(t);
+  });
+  /* risk level big buttons */
+  const rb=$('#riskBtns');
+  if(rb){rb.innerHTML=['Low','Moderate','High','Imminent'].map((r,i)=>'<button type="button" class="chip riskb c'+[0,3,3,2][i]+'" data-risk="'+r+'">'+r+'</button>').join('');
+    rb.querySelectorAll('[data-risk]').forEach(b=>b.onclick=()=>{$('#f_riskLevel').value=b.dataset.risk;
+      rb.querySelectorAll('[data-risk]').forEach(x=>x.classList.toggle('on',x===b));});}
+  /* scale quick-pick totals */
+  [['phq9',[0,5,10,15,20,25,27]],['gad7',[0,5,10,15,21]],['auditc',[0,2,4,6,8,10,12]]].forEach(([f,vals])=>{
+    const box=$('#chips_'+f);if(!box)return;
+    box.innerHTML=vals.map((v,i)=>'<button type="button" class="chip c'+(i%6)+'" data-scale="'+f+'" data-val="'+v+'">'+v+'</button>').join('');
+    box.querySelectorAll('[data-scale]').forEach(b=>b.onclick=()=>{$('#f_'+f).value=b.dataset.val;
+      box.querySelectorAll('[data-scale]').forEach(x=>x.classList.toggle('on',x===b));});
+  });
+  document.querySelectorAll('.sym').forEach(c=>c.addEventListener('change',updateClickCount));
+}
+
 function buildAll(){
   if(built)return;built=true;
   $("#checklists").innerHTML=DX.map(d=>`<h3><a class="dx" onclick="showDx('${esc(d[0])}')">${esc(d[0])}</a> <span class="hint">${esc(d[4])}</span></h3>`+
@@ -389,6 +480,7 @@ function buildAll(){
   const renderMed=q=>{$("#medList").innerHTML=MEDS.filter(m=>m[0].toLowerCase().includes(q)||m[1].toLowerCase().includes(q)).map(m=>
     `<div class="item"><div><a class="med" onclick="showMed('${esc(m[0])}')">${esc(m[0])}</a><br><span class="hint">${esc(m[1])} · ${esc(m[2])}</span></div></div>`).join("")||'<p class="hint">No matches.</p>';};
   renderMed("");$("#medSearch").oninput=e=>renderMed(e.target.value.toLowerCase());
+  buildChips();
   $("#resourceList").innerHTML=RESOURCES.map(r=>`<div class="item"><div><a href="${r[1]}" target="_blank" rel="noopener"><b>${esc(r[0])}</b></a></div></div>`).join("");
 }
 init();
