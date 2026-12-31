@@ -1597,8 +1597,8 @@ The public site stays watermarked excerpts and free previews only, full copies o
 <label style="color:#fff;font-weight:700">Person email</label><input id="shareEmail" type="email" autocomplete="off" style="width:100%;padding:11px;border-radius:10px;border:0;margin:6px 0 12px">
 <button class="ownerResBtn" type="button" onclick="ownerAccessGenerate(this)">Generate code &amp; email link + code</button>
 <p id="shareMsg" role="status" style="margin-top:10px"></p><div id="shareResult"></div></div>
-<div class="ownerResCard"><h3>Connect a full course link</h3>
-<p>Publish a course Share link in its Muse space, paste it here once, and every code for that course opens the full course. Until then codes open the preview page and say the full link is being connected.</p>
+<div class="ownerResCard"><h3>Full courses — stored on GitHub</h3>
+<p>Your full courses are stored in your private GitHub repository (healinghandsHC/healing-hands-courses), not on Muse and not in the public website repo. Open full course above opens the GitHub-stored course; approved 30-day codes open that same course. The public site stays free preview only.</p>
 <label style="color:#fff;font-weight:700">Course</label><select id="linkResource" style="width:100%;padding:11px;border-radius:10px;border:0;margin:6px 0 10px"><option value="tncc">TNCC Prep Program</option><option value="nclex">NCLEX Prep Program</option><option value="acls">ACLS Prep Course</option><option value="pals">PALS Prep Course</option><option value="cen">CEN Prep Course</option><option value="psych">Psych Certification Prep (PMH-BC)</option><option value="ccrn">CCRN — Critical Care</option><option value="pccn">PCCN — Progressive Care</option><option value="cmsrn">CMSRN — Med-Surg</option><option value="onc">ONC — Orthopaedic</option><option value="rnc-ob">RNC-OB — Obstetric</option><option value="rnc-nic">RNC-NIC — Neonatal ICU</option><option value="cpn">CPN — Pediatric</option><option value="capa">CAPA — Ambulatory Perianesthesia</option><option value="cpan">CPAN — Post Anesthesia</option><option value="cnor">CNOR — Perioperative</option><option value="crn">CRN — Radiology</option><option value="tcrn">TCRN — Trauma</option><option value="cfrn">CFRN — Flight</option><option value="ocn">OCN — Oncology</option><option value="chpn">CHPN — Hospice & Palliative</option><option value="cnn">CNN — Nephrology</option><option value="cgrn">CGRN — Gastroenterology</option><option value="book">Safe Staffing Saves Lives — full book (copy)</option><option value="master-paper">Master research paper (copy)</option><option value="rn-paper">RN ratio paper (copy)</option><option value="cna-paper">CNA ratio paper (copy)</option><option value="combined-paper">RN + CNA combined paper (copy)</option></select>
 <label style="color:#fff;font-weight:700">Full course Share link (https)</label><input id="linkUrl" autocomplete="off" placeholder="Paste Share link" style="width:100%;padding:11px;border-radius:10px;border:0;margin:6px 0 12px">
 <button class="ownerResBtn" type="button" onclick="ownerAccessSetLink(this)">Save full course link</button>
@@ -2057,11 +2057,12 @@ window.ownerOpenFullCourse=async function(resourceId,btn){
   var old=btn.textContent;btn.disabled=true;btn.textContent='Opening full course\u2026';
   try{
     var d=await call('/owner/access/list');
-    var link=(d.shareLinks||[]).filter(function(l){return l.resource_id===resourceId})[0];
-    if(link&&link.url){window.open(link.url,'_blank','noopener');}
+    var stored=(d.courseFiles||[]).filter(function(l){return l.resource_id===resourceId})[0];
+    if(stored){window.open('course-player.html?resource='+encodeURIComponent(resourceId),'_blank','noopener');}
     else{
-      var sel=document.getElementById('linkResource');if(sel){sel.value=resourceId;sel.scrollIntoView({behavior:'smooth',block:'center'});}
-      alert('This full course link is not connected yet. Publish the course Share link in its Muse space, paste it in "Connect a full course link" above and save \u2014 then this button opens your full course. The public page stays a free preview only.');
+      var link=(d.shareLinks||[]).filter(function(l){return l.resource_id===resourceId})[0];
+      if(link&&link.url){window.open(link.url,'_blank','noopener');}
+      else alert('This full course is being moved to your private GitHub storage. It will open here as soon as its export finishes. The public page stays a free preview only.');
     }
   }catch(e){alert(e.message);}
   btn.disabled=false;btn.textContent=old;
