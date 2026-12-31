@@ -218,10 +218,25 @@ async function hhHandleOffer(req,env,url,path,method){
 }
 
 /* ===== Healing Hands Medical Screening (owner-only, Dec 30, 2026) =====
-   Separate screening username/password. First creation is gated by an
-   existing Healing Hands OWNER session, so nobody can claim it first.
+   Single sign-on: existing Healing Hands OWNER session alone authorizes.
+   No separate username/password; employee/manager denied.
    Screenings stored server-side in Neon; no patient data in GitHub.
    Screening/education only — not diagnosis, prescribing, or HIPAA claim. */
+
+/* Single sign-on: the Healing Hands OWNER session alone authorizes
+   owner-only programs (Medical Screening, Psychiatric Evaluation).
+   No separate username/password. Employee/manager sessions are denied. */
+async function hhOwnerSession(db,req){
+  const auth=req.headers.get('Authorization')||'';
+  const tok=auth.startsWith('Bearer ')?auth.slice(7).trim():'';
+  if(!tok)return {error:401,message:'Login required'};
+  const rows=await db.sql("SELECT u.email AS email,u.status AS ustatus,u.payload AS up FROM sessions s JOIN users u ON u.id=s.ref_id WHERE s.token_hash=$1 AND s.status='active' AND s.expires_at>now() LIMIT 1",[await L(tok)]);
+  if(!rows.length||rows[0].ustatus!=='active')return {error:401,message:'Login required'};
+  const role=(rows[0].up||{}).role||'';
+  if(role!=='owner')return {error:403,message:'Owner only'};
+  return {email:rows[0].email,role};
+}
+
 let hhScrReady=false;
 async function hhScrDb(env){
   const db=new V(env.DATABASE_URL);
@@ -230,6 +245,7 @@ async function hhScrDb(env){
     await db.sql("CREATE TABLE IF NOT EXISTS screening_sessions (token_hash text PRIMARY KEY, expires_at timestamptz, created_at timestamptz DEFAULT now())");
     await db.sql("CREATE TABLE IF NOT EXISTS medical_screenings (id text PRIMARY KEY, payload jsonb, created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now())");
     await db.sql("CREATE TABLE IF NOT EXISTS screening_attempts (ip_hash text, created_at timestamptz DEFAULT now())");
+    try{await db.sql("DELETE FROM screening_sessions");await db.sql("DELETE FROM screening_owner");await db.sql("DELETE FROM screening_attempts");}catch(e){}
     hhScrReady=true;
   }
   return db;
@@ -246,57 +262,16 @@ async function hhHandleScreening(req,env,url,path,method){
   if(!env.DATABASE_URL)return hhErr(req,500,'Database not configured');
   const db=await hhScrDb(env);
   const body=method==='POST'?await req.clone().json().catch(()=>({})):{};
+  const owner=await hhOwnerSession(db,req);
+  if(owner.error)return hhErr(req,owner.error,owner.message);
   if(path==='/screening/status'&&method==='GET'){
-    const rows=await db.sql("SELECT id FROM screening_owner WHERE id='owner' LIMIT 1");
-    return hhJson(req,{setupDone:rows.length>0});
+    return hhJson(req,{setupDone:true,sso:true,owner:true,email:owner.email});
   }
-  if(path==='/screening/setup'&&method==='POST'){
-    const _auth=req.headers.get('Authorization')||'';
-    const _tok=_auth.startsWith('Bearer ')?_auth.slice(7).trim():'';
-    const _rows=_tok?await db.sql("SELECT u.email AS email,u.payload AS up FROM sessions s JOIN users u ON u.id=s.ref_id WHERE s.token_hash=$1 AND s.status='active' AND s.expires_at>now() LIMIT 1",[await L(_tok)]):[];
-    const user=_rows.length?{email:_rows[0].email,role:(_rows[0].up||{}).role||''}:null;
-    if(!user||user.role!=='owner')return hhErr(req,403,'Sign in with the Healing Hands owner account first');
-    const existing=await db.sql("SELECT id FROM screening_owner WHERE id='owner' LIMIT 1");
-    if(existing.length)return hhErr(req,409,'Screening account already created');
-    const username=String(body.username||'').trim();
-    const password=String(body.password||'');
-    if(username.length<3||username.length>40)return hhErr(req,400,'Username must be 3 to 40 characters');
-    if(!H(password)||password.length<12)return hhErr(req,400,'Password must be at least 12 characters with upper and lower case letters and a number');
-    await db.sql("INSERT INTO screening_owner (id,username,password_hash) VALUES ('owner',$1,$2) ON CONFLICT (id) DO NOTHING",[username,await U(password)]);
-    const check=await db.sql("SELECT username FROM screening_owner WHERE id='owner' LIMIT 1");
-    if(!check.length||check[0].username!==username)return hhErr(req,409,'Screening account already created');
-    return hhJson(req,{ok:true},201);
+  if((path==='/screening/setup'||path==='/screening/login'||path==='/screening/change-password')&&method==='POST'){
+    return hhErr(req,400,'Single sign-on: no separate screening password. Your Healing Hands owner sign-in opens this program.');
   }
-  if(path==='/screening/login'&&method==='POST'){
-    const ip=req.headers.get('CF-Connecting-IP')||'local';
-    const ipHash=await L(ip);
-    const recent=await db.sql("SELECT count(*)::int AS c FROM screening_attempts WHERE ip_hash=$1 AND created_at>now()-interval '15 minutes'",[ipHash]);
-    if(recent[0].c>=10)return hhErr(req,429,'Too many attempts. Wait 15 minutes and try again.');
-    const rows=await db.sql("SELECT username,password_hash FROM screening_owner WHERE id='owner' LIMIT 1");
-    const ok=rows.length&&String(body.username||'').trim()===rows[0].username&&await J(String(body.password||''),rows[0].password_hash);
-    if(!ok){
-      await db.sql("INSERT INTO screening_attempts (ip_hash) VALUES ($1)",[ipHash]);
-      return hhErr(req,401,'Wrong username or password');
-    }
-    await db.sql("DELETE FROM screening_attempts WHERE ip_hash=$1",[ipHash]);
-    const tok=K(32);
-    await db.sql("INSERT INTO screening_sessions (token_hash,expires_at) VALUES ($1,now()+interval '12 hours')",[await L(tok)]);
-    return hhJson(req,{ok:true,token:tok});
-  }
-  const session=await hhScrSession(db,req);
-  if(!session)return hhErr(req,401,'Locked. Sign in first.');
   if(path==='/screening/logout'&&method==='POST'){
-    await db.sql("DELETE FROM screening_sessions WHERE token_hash=$1",[await L(session)]);
-    return hhJson(req,{ok:true});
-  }
-  if(path==='/screening/change-password'&&method==='POST'){
-    const rows=await db.sql("SELECT password_hash FROM screening_owner WHERE id='owner' LIMIT 1");
-    if(!rows.length||!await J(String(body.currentPassword||''),rows[0].password_hash))return hhErr(req,401,'Current password is wrong');
-    const np=String(body.newPassword||'');
-    if(!H(np)||np.length<12)return hhErr(req,400,'New password must be at least 12 characters with upper and lower case letters and a number');
-    await db.sql("UPDATE screening_owner SET password_hash=$1,updated_at=now() WHERE id='owner'",[await U(np)]);
-    await db.sql("DELETE FROM screening_sessions WHERE token_hash<>$1",[await L(session)]);
-    return hhJson(req,{ok:true});
+    return hhJson(req,{ok:true,sso:true});
   }
   if(path==='/screening/list'&&method==='GET'){
     const rows=await db.sql("SELECT id,payload->>'label' AS label,payload->>'urgency' AS urgency,created_at FROM medical_screenings ORDER BY created_at DESC LIMIT 200");
@@ -328,8 +303,8 @@ async function hhHandleScreening(req,env,url,path,method){
 
 
 /* ===== Healing Hands Psychiatric Evaluation (owner-only, Dec 30, 2026) =====
-   Separate psych-eval username/password. First creation gated by existing
-   Healing Hands OWNER session. Evaluations + DSM update log in Neon.
+   Single sign-on: existing Healing Hands OWNER session alone authorizes.
+   No separate username/password; employee/manager denied. Evaluations + DSM update log in Neon.
    No public link/preview/search entry; Owner tools only. Decision support
    only — not a diagnosis, order, EHR, or HIPAA claim. */
 let hhPsyReady=false;
@@ -341,6 +316,7 @@ async function hhPsyDb(env){
     await db.sql("CREATE TABLE IF NOT EXISTS psych_evaluations (id text PRIMARY KEY, payload jsonb, created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now())");
     await db.sql("CREATE TABLE IF NOT EXISTS psych_eval_attempts (ip_hash text, created_at timestamptz DEFAULT now())");
     await db.sql("CREATE TABLE IF NOT EXISTS psych_eval_update_log (id text PRIMARY KEY, payload jsonb, created_at timestamptz DEFAULT now())");
+    try{await db.sql("DELETE FROM psych_eval_sessions");await db.sql("DELETE FROM psych_eval_owner");await db.sql("DELETE FROM psych_eval_attempts");}catch(e){}
     hhPsyReady=true;
   }
   return db;
@@ -357,57 +333,16 @@ async function hhHandlePsychEval(req,env,url,path,method){
   if(!env.DATABASE_URL)return hhErr(req,500,'Database not configured');
   const db=await hhPsyDb(env);
   const body=method==='POST'?await req.clone().json().catch(()=>({})):{} ;
+  const owner=await hhOwnerSession(db,req);
+  if(owner.error)return hhErr(req,owner.error,owner.message);
   if(path==='/psych-eval/status'&&method==='GET'){
-    const rows=await db.sql("SELECT id FROM psych_eval_owner WHERE id='owner' LIMIT 1");
-    return hhJson(req,{setupDone:rows.length>0});
+    return hhJson(req,{setupDone:true,sso:true,owner:true,email:owner.email});
   }
-  if(path==='/psych-eval/setup'&&method==='POST'){
-    const _auth=req.headers.get('Authorization')||'';
-    const _tok=_auth.startsWith('Bearer ')?_auth.slice(7).trim():'';
-    const _rows=_tok?await db.sql("SELECT u.email AS email,u.payload AS up FROM sessions s JOIN users u ON u.id=s.ref_id WHERE s.token_hash=$1 AND s.status='active' AND s.expires_at>now() LIMIT 1",[await L(_tok)]):[];
-    const user=_rows.length?{email:_rows[0].email,role:(_rows[0].up||{}).role||''}:null;
-    if(!user||user.role!=='owner')return hhErr(req,403,'Sign in with the Healing Hands owner account first');
-    const existing=await db.sql("SELECT id FROM psych_eval_owner WHERE id='owner' LIMIT 1");
-    if(existing.length)return hhErr(req,409,'Psychiatric evaluation account already created');
-    const username=String(body.username||'').trim();
-    const password=String(body.password||'');
-    if(username.length<3||username.length>40)return hhErr(req,400,'Username must be 3 to 40 characters');
-    if(!H(password))return hhErr(req,400,'Password must be at least 12 characters with upper and lower case letters and a number');
-    await db.sql("INSERT INTO psych_eval_owner (id,username,password_hash) VALUES ('owner',$1,$2) ON CONFLICT (id) DO NOTHING",[username,await U(password)]);
-    const check=await db.sql("SELECT username FROM psych_eval_owner WHERE id='owner' LIMIT 1");
-    if(!check.length||check[0].username!==username)return hhErr(req,409,'Psychiatric evaluation account already created');
-    return hhJson(req,{ok:true},201);
+  if((path==='/psych-eval/setup'||path==='/psych-eval/login'||path==='/psych-eval/change-password')&&method==='POST'){
+    return hhErr(req,400,'Single sign-on: no separate evaluation password. Your Healing Hands owner sign-in opens this program.');
   }
-  if(path==='/psych-eval/login'&&method==='POST'){
-    const ip=req.headers.get('CF-Connecting-IP')||'local';
-    const ipHash=await L(ip);
-    const recent=await db.sql("SELECT count(*)::int AS c FROM psych_eval_attempts WHERE ip_hash=$1 AND created_at>now()-interval '15 minutes'",[ipHash]);
-    if(recent[0].c>=10)return hhErr(req,429,'Too many attempts. Wait 15 minutes and try again.');
-    const rows=await db.sql("SELECT username,password_hash FROM psych_eval_owner WHERE id='owner' LIMIT 1");
-    const ok=rows.length&&String(body.username||'').trim()===rows[0].username&&await J(String(body.password||''),rows[0].password_hash);
-    if(!ok){
-      await db.sql("INSERT INTO psych_eval_attempts (ip_hash) VALUES ($1)",[ipHash]);
-      return hhErr(req,401,'Wrong username or password');
-    }
-    await db.sql("DELETE FROM psych_eval_attempts WHERE ip_hash=$1",[ipHash]);
-    const tok=K(32);
-    await db.sql("INSERT INTO psych_eval_sessions (token_hash,expires_at) VALUES ($1,now()+interval '12 hours')",[await L(tok)]);
-    return hhJson(req,{ok:true,token:tok});
-  }
-  const session=await hhPsySession(db,req);
-  if(!session)return hhErr(req,401,'Locked. Sign in first.');
   if(path==='/psych-eval/logout'&&method==='POST'){
-    await db.sql("DELETE FROM psych_eval_sessions WHERE token_hash=$1",[await L(session)]);
-    return hhJson(req,{ok:true});
-  }
-  if(path==='/psych-eval/change-password'&&method==='POST'){
-    const rows=await db.sql("SELECT password_hash FROM psych_eval_owner WHERE id='owner' LIMIT 1");
-    if(!rows.length||!await J(String(body.currentPassword||''),rows[0].password_hash))return hhErr(req,401,'Current password is wrong');
-    const np=String(body.newPassword||'');
-    if(!H(np))return hhErr(req,400,'New password must be at least 12 characters with upper and lower case letters and a number');
-    await db.sql("UPDATE psych_eval_owner SET password_hash=$1,updated_at=now() WHERE id='owner'",[await U(np)]);
-    await db.sql("DELETE FROM psych_eval_sessions WHERE token_hash<>$1",[await L(session)]);
-    return hhJson(req,{ok:true});
+    return hhJson(req,{ok:true,sso:true});
   }
   if(path==='/psych-eval/list'&&method==='GET'){
     const rows=await db.sql("SELECT id,payload->>'label' AS label,payload->>'status' AS status,payload->>'riskLevel' AS risk_level,payload->>'topDifferential' AS top_differential,created_at,updated_at FROM psych_evaluations ORDER BY updated_at DESC LIMIT 200");

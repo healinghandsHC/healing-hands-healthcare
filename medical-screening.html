@@ -39,35 +39,17 @@ h2{margin-top:0}h3{margin:18px 0 6px}
 <header><h1>Medical Screening Application</h1><p>Healing Hands Healthcare — owner only. Screening and education only, not diagnosis or prescribing. Emergency: call 911. Mental health crisis: call or text 988.</p></header>
 <main>
 <section class="card" id="lockCard">
-<h2 id="lockTitle">Locked</h2>
-<div id="setupBox" hidden>
-<p class="hint">First time only: sign in with your Healing Hands <b>owner</b> account, then create your screening username and password. Nobody else can claim this account.</p>
-<label>Owner email</label><input id="ownerEmail" type="email" autocomplete="username">
-<label>Owner password</label><input id="ownerPass" type="password" autocomplete="current-password">
-<label>Create screening username</label><input id="newUser" autocomplete="off">
-<label>Create screening password (12+ characters, upper + lower case + number)</label><input id="newPass" type="password" autocomplete="new-password">
-<label>Confirm screening password</label><input id="newPass2" type="password" autocomplete="new-password">
-<button class="btn" id="setupBtn">Create account &amp; unlock</button>
-</div>
-<div id="loginBox" hidden>
-<label>Screening username</label><input id="loginUser" autocomplete="username">
-<label>Screening password</label><input id="loginPass" type="password" autocomplete="current-password">
-<button class="btn" id="loginBtn">Unlock</button>
-</div>
-<p class="msg" id="lockMsg" role="status"></p>
+<h2 id="lockTitle">Owner sign-in required</h2>
+<p class="hint">This program is owner only and opens automatically from your Healing Hands owner sign-in — no second username or password. If you are not signed in as the owner, sign in first, then come back here.</p>
+<p><a class="btn" href="shift-pickup.html">Go to Shift Pickup sign-in</a></p>
+<p class="msg" id="lockMsg"></p>
 </section>
 
 <section id="app" hidden>
 <div class="card noprint">
 <h2>Saved screenings</h2>
 <button class="btn" id="newBtn">Start new screening</button>
-<button class="btn ghost" id="lockBtn">Lock program</button>
-<button class="btn ghost" id="pwBtn">Change password</button>
-<div id="pwBox" hidden>
-<label>Current password</label><input id="curPass" type="password">
-<label>New password (12+ characters, upper + lower case + number)</label><input id="chgPass" type="password">
-<button class="btn" id="pwSave">Save new password</button><p class="msg" id="pwMsg"></p>
-</div>
+<a class="btn ghost" href="shift-pickup.html">Back to Owner tools</a>
 <div id="list"></div>
 </div>
 <div class="card" id="formCard" hidden></div>
@@ -77,7 +59,7 @@ h2{margin-top:0}h3{margin:18px 0 6px}
 </main>
 <script>
 const API="https://healing-hands-api.healinghandstogether.workers.dev";
-let token=sessionStorage.getItem("hh_scr_token")||"";
+let token=sessionStorage.getItem("hh_api_token")||localStorage.getItem("hh_api_token")||"";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function api(path,opts={}){
@@ -87,40 +69,12 @@ async function api(path,opts={}){
   return d;
 }
 async function init(){
-  if(token){try{await api("/screening/list",{token});return unlock();}catch(e){token="";sessionStorage.removeItem("hh_scr_token");}}
-  try{
-    const s=await api("/screening/status");
-    $("#setupBox").hidden=s.setupDone;$("#loginBox").hidden=!s.setupDone;
-    $("#lockTitle").textContent=s.setupDone?"Owner sign-in":"Create your owner account";
-  }catch(e){$("#lockMsg").textContent="Cannot reach the Healing Hands server. Try again.";}
+  token=sessionStorage.getItem("hh_api_token")||localStorage.getItem("hh_api_token")||"";
+  if(!token){$("#lockMsg").textContent="Sign in with your Healing Hands owner account in Shift Pickup, then open this program from Owner tools.";return;}
+  try{await api("/screening/list",{token});return unlock();}
+  catch(e){$("#lockMsg").textContent=(e&&e.message)||"Owner sign-in required.";}
 }
-$("#setupBtn").onclick=async()=>{
-  const m=$("#lockMsg");m.textContent="";
-  if($("#newPass").value!==$("#newPass2").value){m.textContent="Passwords do not match.";return;}
-  try{
-    const login=await api("/auth/login",{method:"POST",body:JSON.stringify({email:$("#ownerEmail").value.trim(),password:$("#ownerPass").value})});
-    const ownerToken=login.token||login.sessionToken||(login.session&&login.session.token);
-    if(!ownerToken)throw new Error("Owner sign-in did not return a session.");
-    await api("/screening/setup",{method:"POST",token:ownerToken,body:JSON.stringify({username:$("#newUser").value.trim(),password:$("#newPass").value})});
-    const s=await api("/screening/login",{method:"POST",body:JSON.stringify({username:$("#newUser").value.trim(),password:$("#newPass").value})});
-    token=s.token;sessionStorage.setItem("hh_scr_token",token);unlock();
-  }catch(e){m.textContent=e.message;}
-};
-$("#loginBtn").onclick=async()=>{
-  const m=$("#lockMsg");m.textContent="";
-  try{
-    const s=await api("/screening/login",{method:"POST",body:JSON.stringify({username:$("#loginUser").value.trim(),password:$("#loginPass").value})});
-    token=s.token;sessionStorage.setItem("hh_scr_token",token);unlock();
-  }catch(e){m.textContent=e.message;}
-};
 function unlock(){$("#lockCard").hidden=true;$("#app").hidden=false;loadList();}
-$("#lockBtn").onclick=async()=>{try{await api("/screening/logout",{method:"POST",token,body:"{}"});}catch(e){}token="";sessionStorage.removeItem("hh_scr_token");location.reload();};
-$("#pwBtn").onclick=()=>{$("#pwBox").hidden=!$("#pwBox").hidden;};
-$("#pwSave").onclick=async()=>{
-  try{await api("/screening/change-password",{method:"POST",token,body:JSON.stringify({currentPassword:$("#curPass").value,newPassword:$("#chgPass").value})});
-  $("#pwMsg").style.color="#0a7d4f";$("#pwMsg").textContent="Password changed.";}
-  catch(e){$("#pwMsg").style.color="#c0392b";$("#pwMsg").textContent=e.message;}
-};
 async function loadList(){
   const d=await api("/screening/list",{token});
   $("#list").innerHTML=d.screenings.length?d.screenings.map(s=>

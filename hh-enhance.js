@@ -89,7 +89,7 @@
   /* ---------- Watermark rules ---------- */
   safe(function () {
     var isPreview = inPapers || /-prep\.html$/.test(page) || /^tool-.*-preview\.html$/.test(page);
-    var isOwnerPage = page === "medical-screening.html" || page === "payroll.html" || page === "course-player.html";
+    var isOwnerPage = page === "medical-screening.html" || page === "psychiatric-evaluation.html" || page === "payroll.html" || page === "course-player.html";
     function apply() {
       var wms = document.querySelectorAll(".hh-watermark, .wm");
       var loggedIn = !!token();
