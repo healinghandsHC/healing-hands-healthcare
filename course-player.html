@@ -181,6 +181,9 @@ background:linear-gradient(135deg,#fef3c7,#fce7f3 60%,#ede9fe);border:3px solid 
 .case-panel h3{margin:0 0 6px;color:#92400e}
 .case-panel .case-text{white-space:pre-line;font-size:16px}
 .type-note{font-weight:700}
+.only-btn{border:0;cursor:pointer;background:rgba(255,255,255,.92);color:#073b5c;font-weight:900;font-size:12.5px;padding:3px 10px;border-radius:999px;font-family:inherit}
+.only-btn:hover{background:#fff}
+.quick-starts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 @media(max-width:640px){.tab{min-width:29%;font-size:14px;padding:12px 4px}.mod-body{padding:4px 15px 16px;font-size:16px}}
 </style></head><body>
 <header><a class="home" id="headerHome" href="https://healinghandshc.github.io/healing-hands-healthcare/">🏠 Home</a>
@@ -220,7 +223,13 @@ background:linear-gradient(135deg,#fef3c7,#fce7f3 60%,#ede9fe);border:3px solid 
 <div class="card blue"><h2>✏️ Practice questions</h2>
 <p id="practiceInfo">Loading questions…</p>
 <p><b>Your choice:</b> pick which topics, which <b>question types</b>, and how many questions — or leave everything selected for a full mixed set. You can exit and change your set anytime, go back and forth between questions, and check your Progress Report whenever you like. Every question shows its rationale, right or wrong.</p>
+<div class="quick-starts">
+<button type="button" class="btn teal big" id="quickMix">🌐 Generic mix — all topics + all types, start 25</button>
+<button type="button" class="btn amber big" id="quickWeak">📚 Practice my weak topics</button>
+</div>
+<p class="type-note" id="quickMsg" aria-live="polite"></p>
 <h3 class="setup-h">1️⃣ Which topics?</h3>
+<p class="type-note">Weak in one subject — like OB? Tap <b>🎯 Drill only this subject</b> (or <b>Only</b> on one topic) and your set is just that subject. Leave everything checked for a generic all-topics mix.</p>
 <div class="topic-tools">
 <input class="topic-search" id="topicSearch" type="search" autocomplete="off" placeholder="🔎 Search topics…" hidden>
 <button type="button" class="btn teal" id="topicAll">✅ Select all topics</button>
@@ -282,6 +291,8 @@ background:linear-gradient(135deg,#fef3c7,#fce7f3 60%,#ede9fe);border:3px solid 
 <button class="btn amber" id="revWrong" type="button">Wrong only</button></p>
 <div id="reviewList"></div></div>
 <div class="card blue report" id="savedCard"><h2>📊 Progress Report</h2><div id="savedReport"><p>No saved attempts yet for this course on this device. Finish a practice set or mock exam and your strong/weak topics will live here.</p></div>
+<p><button class="btn amber big" id="weakBtn" type="button">📚 Practice my weak topics</button></p>
+<p class="type-note" id="weakMsg" aria-live="polite"></p>
 <button class="btn purple" id="printSavedBtn" type="button" hidden>🖨 Print / Save progress report (PDF)</button></div>
 </section>
 <section id="panel-glossary" role="tabpanel" hidden>
@@ -1265,6 +1276,17 @@ function drawPractice(pool,n,sets,rand){
  }
  return out;
 }
+// Weak = under 70% all-time, weakest first. Names are full topic names.
+function weakTopicNames(stats){
+ return(stats||[]).filter(x=>x&&x.total>0&&x.pct<70)
+  .sort((a,b)=>a.pct-b.pct||b.total-a.total).map(x=>x.topic);
+}
+function matchWeakTopicKeys(weakNames,groups){
+ const weak=new Set(weakNames||[]),keys=[];
+ for(const g of groups||[])for(const t of g.topics)
+  if(weak.has(t.label)||weak.has(t.key))keys.push(t.key);
+ return keys;
+}
 function capPracticeCount(n,available){
  available=Math.max(0,Math.floor(Number(available)||0));
  n=Math.floor(Number(n)||0);
@@ -1325,17 +1347,28 @@ function renderTopicBox(){
   const groupKeys=g.topics.map(t=>t.key),allOn=groupKeys.every(k=>sel.has(k));
   html+='<div class="topic-group"><div class="topic-group-head" style="background:'+GRADS[gi%GRADS.length]+'">'+
    '<span>'+esc(g.group)+'</span><span class="gcount">'+g.count+' questions</span>'+
+   '<button type="button" data-group-drill="'+esc(g.group)+'">🎯 Drill only this subject</button>'+
    '<button type="button" data-group-toggle="'+esc(g.group)+'">'+(allOn?'Clear group':'Select group')+'</button></div>'+
    '<div class="topic-chips">'+topics.map(t=>{
     const on=sel.has(t.key);
     return '<label class="topic-chip'+(on?'':' off')+'" style="background:'+GRADS[(chipN++)%GRADS.length]+'">'+
      '<input type="checkbox" data-topic="'+esc(t.key)+'"'+(on?' checked':'')+'>'+esc(t.label)+
-     '<span class="tcount">'+t.count+'</span></label>'}).join('')+'</div></div>';
+     '<span class="tcount">'+t.count+'</span>'+
+     '<button type="button" class="only-btn" data-topic-only="'+esc(t.key)+'" title="Drill only '+esc(t.label)+'">🎯 Only</button></label>'}).join('')+'</div></div>';
  });
  box.innerHTML=shown?html:'<div class="empty-note">🔎 No topics match “'+esc(topicQuery)+'”. Try a shorter word.</div>';
  box.querySelectorAll('[data-topic]').forEach(cb=>cb.onchange=()=>{
   if(cb.checked)sel.add(cb.dataset.topic);else sel.delete(cb.dataset.topic);
   saveSetup();refreshPracticeSetup();
+ });
+ box.querySelectorAll('[data-group-drill]').forEach(b=>b.onclick=()=>{
+  const g=groups.find(x=>x.group===b.dataset.groupDrill);if(!g)return;
+  drillOnly(g.topics.map(t=>t.key),'🎯 Drilling only: '+g.group+' — every question type, pick your count below and start.');
+ });
+ box.querySelectorAll('[data-topic-only]').forEach(b=>b.onclick=e=>{
+  e.preventDefault();e.stopPropagation();
+  const key=b.dataset.topicOnly,label=key.includes('|')?key.split('|').slice(1).join('|'):key;
+  drillOnly([key],'🎯 Drilling only: '+label+' — every question type, pick your count below and start.');
  });
  box.querySelectorAll('[data-group-toggle]').forEach(b=>b.onclick=()=>{
   const g=groups.find(x=>x.group===b.dataset.groupToggle);if(!g)return;
@@ -1436,6 +1469,42 @@ $('customCount').addEventListener('input',e=>{
  const v=parseInt(e.target.value,10);
  if(v>0){practiceCount=v;saveSetup();renderCounts()}
 });
+function drillOnly(keys,msg){
+ practiceSel=new Set(keys);
+ practiceTypes=new Set(typeCounts(bank).keys());practiceCase=true;
+ if(!practiceCount||practiceCount>practiceAvailable())practiceCount=Math.min(25,practiceAvailable()||25);
+ saveSetup();refreshPracticeSetup();
+ $('quickMsg').textContent=msg||'';
+ const sum=$('setupSummary');if(sum)sum.scrollIntoView({behavior:'smooth',block:'center'});
+}
+function startAllTopicsMix(){
+ practiceSel=new Set(allTopicKeys());
+ practiceTypes=new Set(typeCounts(bank).keys());practiceCase=true;practiceCount=25;
+ saveSetup();refreshPracticeSetup();
+ start(capPracticeCount(25,practiceAvailable()),'practice');
+}
+function practiceWeakTopics(msgEl){
+ const hist=loadHist(),weak=weakTopicNames(cumStats(hist));
+ const keys=matchWeakTopicKeys(weak,practiceTopicGroups(bank,isNCLEX()));
+ if(!hist.length||!weak.length||!keys.length){
+  const msg=!hist.length?
+   '🌱 No saved attempts yet, so no weak topics to drill — finish a set and they will show here. Meanwhile, start a generic all-topics mix:':
+   '🎉 No weak topics right now — nothing under 70%. Keep it up with a generic all-topics mix:';
+  if(msgEl)msgEl.innerHTML=esc(msg)+
+   ' <button type="button" class="btn teal" data-all-mix="1">🌐 Start all-topics mix (25)</button>';
+  document.querySelectorAll('[data-all-mix]').forEach(b=>b.onclick=startAllTopicsMix);
+  return;
+ }
+ practiceSel=new Set(keys);
+ practiceTypes=new Set(typeCounts(bank).keys());practiceCase=true;practiceCount=25;
+ saveSetup();refreshPracticeSetup();
+ if(msgEl)msgEl.textContent='📚 Drilling your weak topics: '+weak.join(', ')+'.';
+ showTab('practice');
+ start(capPracticeCount(25,practiceAvailable()),'practice');
+}
+$('quickMix').onclick=startAllTopicsMix;
+$('quickWeak').onclick=()=>practiceWeakTopics($('quickMsg'));
+$('weakBtn').onclick=()=>practiceWeakTopics($('weakMsg'));
 $('startPractice').onclick=()=>{
  const avail=practiceAvailable();
  if(!avail)return;
