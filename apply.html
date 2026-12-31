@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Apply — Healing Hands Healthcare</title>
+<meta name="description" content="Apply online to join Healing Hands Healthcare: RN, LPN, CNA, respiratory therapist, physical therapist.">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#062a4d;background:linear-gradient(180deg,#ecfdf5,#e0f2fe);min-height:100vh}
+.wm{position:fixed;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:center;z-index:0}
+.wm span{transform:rotate(-24deg);font-size:clamp(22px,5vw,54px);font-weight:800;color:rgba(4,120,87,.10);white-space:nowrap}
+.wrap{position:relative;z-index:1;max-width:880px;margin:0 auto;padding:22px 16px 60px}
+.home{display:inline-block;background:linear-gradient(90deg,#00a99d,#12b76a,#1479e6);color:#fff;font-weight:800;text-decoration:none;padding:12px 22px;border-radius:999px}
+h1{font-size:clamp(1.9rem,5vw,2.8rem);margin:22px 0 6px}.lede{color:#174a6b;font-size:1.08rem}
+.card{background:linear-gradient(160deg,#ffffff,#ecfdf5 55%,#dbeafe);border:2px solid #6ee7b7;border-radius:22px;padding:24px;box-shadow:0 24px 55px -24px rgba(6,42,77,.35)}
+h2{margin:26px 0 10px;color:#065f46}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.full{grid-column:1/-1}
+label{font-weight:700;display:block;margin-bottom:5px}input,select,textarea{width:100%;padding:12px;border:2px solid #99e5d6;border-radius:12px;font:inherit;background:#f0fdf9}
+textarea{min-height:90px}.check{display:flex;gap:10px;align-items:flex-start;font-weight:600;margin:12px 0}.check input{width:auto;margin-top:4px}
+.lic{display:grid;grid-template-columns:90px 1fr 1fr 1fr auto;gap:8px;margin-bottom:8px}
+.btn{border:0;cursor:pointer;color:#fff;font-weight:800;border-radius:14px;padding:15px 22px;font-size:1.05rem;background:linear-gradient(90deg,#00a99d,#059669 55%,#0284c7)}
+.btn2{background:linear-gradient(90deg,#7c3aed,#db2777);padding:11px 18px;font-size:.95rem}
+.rm{background:linear-gradient(90deg,#ef4444,#f97316);padding:10px 14px}
+#msg{font-weight:700;margin-top:16px}.ok{color:#047857}.err{color:#b91c1c}
+@media(max-width:640px){.grid{grid-template-columns:1fr}.lic{grid-template-columns:1fr 1fr}}
+</style></head><body>
+<div class="wm" aria-hidden="true"><span>© 2026 Derrick Collins / Healing Hands Healthcare</span></div>
+<main class="wrap">
+<a class="home" href="index.html">⌂ Home</a>
+<h1>Apply to Healing Hands Healthcare</h1>
+<p class="lede">RN, LPN, CNA, respiratory therapist, or physical therapist — apply online. Your application goes straight to our team with status <b>Submitted</b>. If we move forward, interview details and any offer letter come to your email.</p>
+<form class="card" id="appForm">
+<input type="text" name="website" style="display:none" tabindex="-1" autocomplete="off" aria-hidden="true">
+<h2>About you</h2><div class="grid">
+<div><label>Full legal name *</label><input name="name" required autocomplete="name"></div>
+<div><label>Email *</label><input name="email" type="email" required autocomplete="email"></div>
+<div><label>Phone *</label><input name="phone" type="tel" required autocomplete="tel"></div>
+<div><label>Role applying for *</label><select name="role" required>
+<option>Registered Nurse (RN)</option><option>Licensed Practical Nurse (LPN)</option>
+<option>Certified Nursing Assistant (CNA)</option><option>Respiratory Therapist</option><option>Physical Therapist</option></select></div>
+<div class="full"><label>Street address</label><input name="address" autocomplete="street-address"></div>
+<div><label>City</label><input name="city" autocomplete="address-level2"></div>
+<div><label>State</label><input name="state" maxlength="2" placeholder="MD" autocomplete="address-level1"></div>
+<div><label>ZIP</label><input name="zip" autocomplete="postal-code"></div>
+<div><label>Earliest start date</label><input name="startDate" type="date"></div>
+</div>
+<h2>Licenses / certifications by state *</h2>
+<p>Add every state you hold a license or certification in. An offer letter lists your rate for each licensed state.</p>
+<div id="lics"></div>
+<button class="btn btn2" type="button" id="addLic">+ Add another state</button>
+<div class="grid" style="margin-top:16px">
+<div><label>Certifications (BLS, ACLS, PALS, CPI…)</label><input name="certifications" placeholder="BLS, ACLS"></div>
+<div><label>Certification expiry dates</label><input name="certExpiry" placeholder="BLS 11/2028"></div>
+</div>
+<h2>Experience &amp; education</h2><div class="grid">
+<div><label>Years of experience</label><input name="experienceYears" type="number" min="0" step="0.5"></div>
+<div><label>Specialties</label><input name="specialties" placeholder="Psychiatric, ICU, ED, med-surg…"></div>
+<div class="full"><label>Education</label><textarea name="education" placeholder="School, degree, graduation year"></textarea></div>
+<div class="full"><label>Work experience</label><textarea name="experience" placeholder="Employer, role, dates, unit/setting"></textarea></div>
+<div class="full"><label>Availability</label><input name="availability" placeholder="Per-diem / contract, days / nights, weekends"></div>
+<div class="full"><label>References (name, title, phone, email)</label><textarea name="references"></textarea></div>
+<div class="full"><label>Resume file (PDF/DOC/DOCX/TXT, under 2 MB)</label><input type="file" id="resume" accept=".pdf,.doc,.docx,.txt"></div>
+<div class="full"><label>Or paste resume / summary</label><textarea name="resumeText"></textarea></div>
+</div>
+<h2>Confirm</h2>
+<label class="check"><input type="checkbox" name="workAuth" required> I am authorized to work in the United States. *</label>
+<label class="check"><input type="checkbox" name="backgroundConsent" required> I consent to a background check and license/credential verification if offered a position. *</label>
+<label class="check"><input type="checkbox" name="attest" required> I attest this application is true and complete. *</label>
+<p><b>Do not enter your Social Security number on this application.</b></p>
+<button class="btn" type="submit" id="submitBtn">Submit application</button>
+<p id="msg" role="status"></p>
+</form>
+<p>Questions? healinghandstogether@gmail.com · (512) 693-7941</p>
+</main>
+<script>
+var STATES="AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY".split(" ");
+function licRow(){
+ var d=document.createElement("div");d.className="lic";
+ d.innerHTML='<select class="l-state" aria-label="License state">'+STATES.map(function(s){return '<option>'+s+'</option>'}).join("")+'</select>'+
+ '<input class="l-type" placeholder="Type (RN, CNA…)"><input class="l-number" placeholder="License number"><input class="l-expiry" type="date" aria-label="Expiry">'+
+ '<button class="btn rm" type="button">Remove</button>';
+ d.querySelector(".rm").onclick=function(){if(document.querySelectorAll(".lic").length>1)d.remove()};
+ document.getElementById("lics").appendChild(d);
+}
+licRow();document.getElementById("addLic").onclick=licRow;
+document.getElementById("appForm").addEventListener("submit",async function(e){
+ e.preventDefault();
+ var f=e.target,msg=document.getElementById("msg"),btn=document.getElementById("submitBtn");
+ btn.disabled=true;msg.className="";msg.textContent="Submitting…";
+ var data={};new FormData(f).forEach(function(v,k){data[k]=v});
+ data.workAuth=!!f.workAuth.checked;data.backgroundConsent=!!f.backgroundConsent.checked;data.attest=!!f.attest.checked;
+ data.licenses=Array.prototype.map.call(document.querySelectorAll(".lic"),function(r){
+  return{state:r.querySelector(".l-state").value,type:r.querySelector(".l-type").value,number:r.querySelector(".l-number").value,expiry:r.querySelector(".l-expiry").value}});
+ try{
+  var file=document.getElementById("resume").files[0];
+  if(file){
+   if(file.size>2000000)throw new Error("Resume must be under 2 MB");
+   data.resume={name:file.name,mime:file.type,data:await new Promise(function(res,rej){
+    var r=new FileReader();r.onload=function(){res(String(r.result).split(",")[1])};r.onerror=rej;r.readAsDataURL(file)})};
+  }
+  var res=await fetch("https://healing-hands-api.healinghandstogether.workers.dev/applications/submit",
+   {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
+  var j=await res.json().catch(function(){return{}});
+  if(!res.ok)throw new Error(j.error||("Could not submit ("+res.status+")"));
+  msg.className="ok";msg.textContent="Application submitted ✓ Status: Submitted. A confirmation was emailed to "+data.email+".";
+  f.reset();document.getElementById("lics").innerHTML="";licRow();
+ }catch(err){msg.className="err";msg.textContent=err.message}
+ btn.disabled=false;
+});
+</script></body></html>
