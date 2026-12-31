@@ -307,10 +307,10 @@ function offerSummaryHTML(rec){
   var o=rec.offer||rec;
   var rows=(o.states||[]).map(function(s){return '<div class="kv"><b>'+esc(SNAME[s.state]||s.state)+' ('+esc(s.state)+')</b>'+money(s.rate)+' / hour</div>'}).join('');
   var head=rec.status==='signed'
-    ? '<p><span class="pill ok">Signed</span> <b>'+esc(rec.signedName||o.name||'')+'</b> signed on <b>'+esc(fmtDate(rec.signedDate||rec.signedAt))+'</b></p>'
+    ? '<p><span class="pill ok" style="background:linear-gradient(90deg,#00897b,#12b76a);color:#fff">Accepted — signed</span> <b>'+esc(rec.signedName||o.name||'')+'</b> signed on <b>'+esc(fmtDate(rec.signedDate||rec.signedAt))+'</b></p>'
     : rec.status==='rejected'
-    ? '<p><span class="pill warn">Rejected</span> Rejected'+(rec.rejectedAt?' '+esc(fmtDate(rec.rejectedAt)):'')+(rec.rejectReason?' — reason: '+esc(rec.rejectReason):'')+'</p>'
-    : '<p><span class="pill warn">Awaiting signature</span> Offer sent'+(rec.createdAt?' '+esc(fmtDate(rec.createdAt)):'')+' — not signed yet.</p>';
+    ? '<p><span class="pill warn" style="background:linear-gradient(90deg,#ef4444,#b91c1c);color:#fff">Rejected</span> Rejected'+(rec.rejectedAt?' '+esc(fmtDate(rec.rejectedAt)):'')+(rec.rejectReason?' — reason: '+esc(rec.rejectReason):'')+'</p>'
+    : '<p><span class="pill warn" style="background:linear-gradient(90deg,#d97706,#f59e0b);color:#fff">Offer pending signature</span> Offer sent'+(rec.createdAt?' '+esc(fmtDate(rec.createdAt)):'')+' — not signed yet.</p>';
   return head+'<div class="kv"><b>Job title</b>'+esc(o.title||'')+'</div>'
     +'<div class="kv"><b>Hire date</b>'+esc(fmtDate(o.hireDate))+'</div>'
     +'<div class="kv"><b>Worker type</b>'+esc(workerLabel(o.workerType))+'</div>'+rows;
