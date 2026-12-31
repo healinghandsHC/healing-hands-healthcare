@@ -17,7 +17,7 @@ const HH_STATES=new Set('AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA M
 let hhTableReady=false;
 function hhJson(req,obj,status){
   const origin=req.headers.get('Origin')||'';
-  const allowed=['https://healinghandshc.github.io','http://localhost:8000','http://127.0.0.1:8000'];
+  const allowed=['https://healinghandshc.github.io','http://localhost:8000','http://127.0.0.1:8000','https://psychrx-advisor.onrender.com','https://symptom-diagnosis-pro.onrender.com','https://symptom-diagnosis-guide.onrender.com','https://cna-study-coach.onrender.com'];
   const h={'Content-Type':'application/json','Access-Control-Allow-Methods':'GET,POST,OPTIONS','Access-Control-Allow-Headers':'Content-Type,Authorization'};
   if(allowed.includes(origin))h['Access-Control-Allow-Origin']=origin;
   return new Response(JSON.stringify(obj),{status:status||200,headers:h});
@@ -398,6 +398,10 @@ const HH_TOOL_BASE={
  'tool-drip':'/drip-guide/','tool-er-triage':'/er-triage/',
  'tool-psych-crisis':'/psych-crisis/'};
 const HH_BASE_RESOURCE={};for(const[k,v]of Object.entries(HH_TOOL_BASE))HH_BASE_RESOURCE[v.replace(/\/$/,'')]=k;
+/* Render-hosted full tools: ticket open creates a tool session and hands it
+   to the tool (?hh_token=); the tool + its API validate it here. Direct
+   visits without a valid session get the tool's lock screen. */
+const HH_RENDER_TOOLS={'tool-psychrx':'https://psychrx-advisor.onrender.com','tool-symptom-pro':'https://symptom-diagnosis-pro.onrender.com','tool-symptom-guide':'https://symptom-diagnosis-guide.onrender.com','tool-cna':'https://cna-study-coach.onrender.com'};
 function hhToolHtml(html,authType){
   let out=String(html||'');
   if(authType==='owner'){
@@ -601,6 +605,23 @@ async function hhHandleCourseAccess(req,env,url,path,method){
     return new Response(chunks.map(r=>r.data).join(''),{status:200,headers:h});
   }
 
+  /* Render tool lock check: tool frontend/API present the tool-session
+     token; valid only for that one tool, code still active/unexpired. */
+  if(path==='/courses/validate'&&method==='POST'){
+    const resourceId=String(body.resourceId||'');
+    const token=String(body.token||'');
+    if(!HH_RENDER_TOOLS[resourceId]||!token)return hhErr(req,401,'Owner login or an approved access code for this tool is required.');
+    const rows=await db.sql("SELECT * FROM tool_sessions WHERE token_hash=$1 LIMIT 1",[await L(token)]);
+    const sess=rows[0];
+    if(!sess||sess.resource_id!==resourceId||new Date(sess.expires_at).getTime()<=Date.now())
+      return hhErr(req,401,'Tool access expired — open it again from Healing Hands or enter your code again.');
+    if(sess.code_id){
+      const codes=await db.sql("SELECT status,expires_at FROM access_codes WHERE id=$1 LIMIT 1",[sess.code_id]);
+      if(!codes.length||codes[0].status!=='active'||new Date(codes[0].expires_at).getTime()<=Date.now())
+        return hhErr(req,401,'This access code expired or was revoked.');
+    }
+    return hhJson(req,{ok:true,authType:sess.auth_type,resourceId:resourceId,expiresAt:sess.expires_at});
+  }
   /* Full tool auto-open: player exchanges owner/code auth for a one-time
      ticket, then the browser lands directly on the full tool document.
      No intermediate "Access approved / Open the full tool" page. */
@@ -610,7 +631,7 @@ async function hhHandleCourseAccess(req,env,url,path,method){
       return hhErr(req,400,'Choose a tool');
     const grant=await hhToolAuth(db,req,resourceId);
     if(!grant)return hhErr(req,401,'Owner login or an approved access code for this tool is required.');
-    let target=HH_TOOL_BASE[resourceId]||null;
+    let target=HH_TOOL_BASE[resourceId]||HH_RENDER_TOOLS[resourceId]||null;
     if(!target){
       const chunks=await db.sql("SELECT data FROM course_file_chunks WHERE resource_id=$1 ORDER BY idx",[resourceId]);
       if(!chunks.length)return hhErr(req,404,'Tool not stored yet');
@@ -631,8 +652,12 @@ async function hhHandleCourseAccess(req,env,url,path,method){
     if(!row||new Date(row.expires_at).getTime()<=Date.now())
       return hhErr(req,401,'That open link expired — click the tool again from Owner Resources or enter your code again.');
     await db.sql("DELETE FROM tool_tickets WHERE token_hash=$1",[await L(ticket)]);
-    if(/^https:\/\//.test(row.target))
-      return new Response(null,{status:302,headers:{Location:row.target,'Cache-Control':'no-store'}});
+    if(/^https:\/\//.test(row.target)){
+      const sess2=K(32);
+      await db.sql("INSERT INTO tool_sessions (token_hash,resource_id,auth_type,code_id,expires_at) VALUES ($1,$2,$3,$4,$5)",
+        [await L(sess2),row.resource_id,row.auth_type,row.code_id,new Date(Date.now()+12*36e5).toISOString()]);
+      return new Response(null,{status:302,headers:{Location:row.target+'/?hh_token='+encodeURIComponent(sess2),'Cache-Control':'no-store','Referrer-Policy':'no-referrer'}});
+    }
     const sess=K(32);
     const exp=row.auth_type==='owner'?new Date(Date.now()+12*36e5):new Date(Date.now()+12*36e5);
     await db.sql("INSERT INTO tool_sessions (token_hash,resource_id,auth_type,code_id,expires_at) VALUES ($1,$2,$3,$4,$5)",
@@ -682,6 +707,23 @@ async function hhHandleCourseAccess(req,env,url,path,method){
     await db.sql("UPDATE access_codes SET status='revoked' WHERE id=$1",[String(body.id||'')]);
     await db.sql("DELETE FROM access_sessions WHERE code_id=$1",[String(body.id||'')]);
     return hhJson(req,{ok:true});
+  }
+  if(path==='/owner/access/extend'&&method==='POST'){
+    const rows=await db.sql("SELECT * FROM access_codes WHERE id=$1 LIMIT 1",[String(body.id||'')]);
+    if(!rows.length)return hhErr(req,404,'Code not found');
+    const row=rows[0];
+    if(row.status!=='active')return hhErr(req,409,'This code was revoked — generate a new code instead.');
+    const addDays=Math.min(3650,Math.max(1,parseInt(body.addDays,10)||0));
+    if(!addDays)return hhErr(req,400,'Choose how many days to add');
+    const base=Math.max(Date.now(),new Date(row.expires_at).getTime());
+    const expires=new Date(base+addDays*864e5);
+    await db.sql("UPDATE access_codes SET expires_at=$1 WHERE id=$2",[expires.toISOString(),row.id]);
+    const expText=expires.toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric',timeZone:'America/New_York'});
+    const link=HH_SITE+'course-access.html?resource='+encodeURIComponent(row.resource_id);
+    const emailSent=await hhSendMail(env,row.person_email,'Your Healing Hands access was extended: '+(row.resource_title||row.resource_id),
+      'Hello '+(row.person_name||'')+',\n\nDerrick Collins / Healing Hands Healthcare extended your access to: '+(row.resource_title||row.resource_id)+'\n\nYour same access code now runs through '+expText+' ('+addDays+' more days). No new code needed.\n\nOpen: '+link+'\nEnter your email ('+row.person_email+') and your existing code.\n\nPlease do not forward the code — it is issued to you personally.\n\n© 2026 Derrick Collins / Healing Hands Healthcare. All rights reserved.\nQuestions: healinghandstogether@gmail.com');
+    try{await db.sql("INSERT INTO audit_log (id,status,payload) VALUES ($1,$2,$3::jsonb)",[k(),'access_code_extended',JSON.stringify({codeId:row.id,resourceId:row.resource_id,addDays:addDays,emailSent:emailSent})])}catch(e){}
+    return hhJson(req,{ok:true,id:row.id,resourceId:row.resource_id,resourceTitle:row.resource_title,email:row.person_email,addDays:addDays,expiresAt:expires.toISOString(),emailSent:emailSent});
   }
   if(path==='/owner/access/request/approve'&&method==='POST'){
     const rows=await db.sql("SELECT * FROM access_requests WHERE id=$1 LIMIT 1",[String(body.id||'')]);
