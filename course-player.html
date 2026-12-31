@@ -65,6 +65,10 @@ background:linear-gradient(90deg,rgba(0,137,123,.94),rgba(20,121,230,.94) 45%,rg
 .mod-body p{margin:10px 0}.mod-body ul,.mod-body ol{margin:8px 0 12px;padding-left:26px}.mod-body li{margin:5px 0}
 .mod-body blockquote{margin:12px 0;padding:12px 16px;border-left:6px solid #db2777;border-radius:12px;background:linear-gradient(90deg,#fce7f3,#ede9fe)}
 .mod-body code{background:linear-gradient(90deg,#fef3c7,#fde68a);padding:1px 7px;border-radius:7px;font-size:.92em}
+.hh-diagram{margin:18px 0;padding:14px;background:#fff;border:2px solid rgba(8,145,178,.35);border-radius:18px;box-shadow:0 8px 22px rgba(7,59,92,.14)}
+.hh-diagram svg{display:block;width:100%;height:auto;max-width:760px;margin:0 auto}
+.hh-diagram figcaption{margin-top:10px;font-size:15px;line-height:1.5;color:#073b5c}
+.hh-diagram figcaption b{color:#0b5cad}
 .tblwrap{overflow-x:auto;margin:14px 0;border-radius:14px;box-shadow:0 4px 14px rgba(7,59,92,.14)}
 table{width:100%;border-collapse:collapse;font-size:15.5px}
 th{background:linear-gradient(90deg,#00897b,#1479e6 60%,#7c3aed);color:#fff;padding:10px 12px;text-align:left}
@@ -598,7 +602,7 @@ function highlightGlossaryHtml(html,entries){
  if(!html||!Array.isArray(entries)||!entries.length)return html||'';
  const aliases=glossAliases(entries);
  if(!aliases.length)return html;
- const used=new Set(),skipTags=new Set(['h1','h2','h3','h4','h5','h6','code','a','table','button','script','style','summary']);
+ const used=new Set(),skipTags=new Set(['h1','h2','h3','h4','h5','h6','code','a','table','button','script','style','summary','figure','svg','figcaption']);
  const isWordChar=c=>!!c&&/[a-z0-9]/i.test(c);
  function highlightText(seg){
   const lower=seg.toLowerCase();
@@ -646,6 +650,42 @@ const GRADS=['linear-gradient(100deg,#00897b,#12b76a)','linear-gradient(100deg,#
 const TINTS=['linear-gradient(150deg,#ecfdf5,#ecfeff 60%,#eff6ff)','linear-gradient(150deg,#eff6ff,#ecfeff 60%,#f5f3ff)',
  'linear-gradient(150deg,#f5f3ff,#eff6ff 60%,#fdf2f8)','linear-gradient(150deg,#fdf2f8,#f5f3ff 60%,#fff7ed)',
  'linear-gradient(150deg,#fff7ed,#fdf2f8 60%,#ecfdf5)','linear-gradient(150deg,#ecfeff,#f0fdf4 60%,#eff6ff)'];
+
+/* ---------- original lesson diagrams (structured, sanitized SVG) ----------
+   Course JSON may carry diagrams:[{id,title,alt,caption,svg}] on a
+   module or section. SVG is parsed and rebuilt from a tag/attribute
+   whitelist: no scripts, links, event handlers, or external refs. */
+function sanitizeSvg(svg){
+ try{
+  const doc=new DOMParser().parseFromString(String(svg||''),'image/svg+xml');
+  const root=doc.documentElement;
+  if(!root||root.tagName.toLowerCase()!=='svg'||doc.querySelector('parsererror'))return'';
+  const tags=new Set(['svg','g','path','circle','ellipse','rect','line','polyline','polygon','text','tspan','title','desc','defs','marker','lineargradient','radialgradient','stop']);
+  const attrs=new Set(['viewbox','xmlns','role','aria-label','x','y','x1','y1','x2','y2','cx','cy','r','rx','ry','width','height','d','points','fill','stroke','stroke-width','stroke-linecap','stroke-linejoin','stroke-dasharray','opacity','fill-opacity','stroke-opacity','font-size','font-weight','font-family','text-anchor','transform','id','offset','stop-color','stop-opacity','gradientunits','marker-end','marker-start','refx','refy','markerwidth','markerheight','orient']);
+  const walk=el=>{
+   [...el.children].forEach(ch=>{
+    if(!tags.has(ch.tagName.toLowerCase())){ch.remove();return}
+    [...ch.attributes].forEach(a=>{
+     const n=a.name.toLowerCase();
+     if(!attrs.has(n)||/url\s*\(|javascript:|^on/i.test(a.value))ch.removeAttribute(a.name)});
+    walk(ch)})};
+  [...root.attributes].forEach(a=>{if(!attrs.has(a.name.toLowerCase()))root.removeAttribute(a.name)});
+  walk(root);
+  if(!root.getAttribute('viewBox'))root.setAttribute('viewBox','0 0 720 440');
+  root.setAttribute('role','img');
+  return new XMLSerializer().serializeToString(root);
+ }catch(e){return''}
+}
+function diagramsHtml(obj){
+ if(!obj||!Array.isArray(obj.diagrams))return'';
+ return obj.diagrams.map(d=>{
+  if(!d||typeof d!=='object')return'';
+  const svg=sanitizeSvg(d.svg);if(!svg)return'';
+  const title=String(d.title||'Diagram'),alt=String(d.alt||title),cap=String(d.caption||'');
+  return '<figure class="hh-diagram" role="img" aria-label="'+esc(alt)+'">'+svg+
+   '<figcaption><b>'+esc(title)+'</b>'+(cap?' — '+esc(cap):'')+'</figcaption></figure>';
+ }).join('');
+}
 function moduleInnerHtml(m){
  if(typeof m==='string')return md(m);
  if(!m||typeof m!=='object')return'';
@@ -654,12 +694,14 @@ function moduleInnerHtml(m){
  if(m.summary&&m.summary!==body)out+='<div class="sub lead"><h4>📌 In short</h4>'+md(m.summary)+'</div>';
  out+=fieldsHtml(m);
  out+=md(body||(!m.summary?'':m.summary));
+ out+=diagramsHtml(m);
  if(Array.isArray(m.sections))for(const s of m.sections){
   if(!s||typeof s!=='object')continue;
   const st=s.title||s.heading||s.name;
   if(st)out+='<h3>'+esc(st)+'</h3>';
   out+=fieldsHtml(s);
   out+=md(s.body||s.text||s.content||s.summary||'');
+  out+=diagramsHtml(s);
  }
  return out;
 }
@@ -690,6 +732,7 @@ function hasLessonContent(m){
  for(const k of['body','text','content','summary'])
   if(typeof m[k]==='string'&&m[k].trim())return true;
  for(const[key]of FIELD_DEFS)if(fieldHasContent(m[key]))return true;
+ if(Array.isArray(m.diagrams)&&m.diagrams.length)return true;
  if(Array.isArray(m.sections))for(const s of m.sections){
   if(typeof s==='string'&&s.trim())return true;
   if(s&&typeof s==='object'&&((s.title||s.heading||s.name)||hasLessonContent(s)))return true;
@@ -2042,7 +2085,8 @@ async function load(){
  }
  if(usedToken&&accessToks.includes(usedToken))saveToken(usedToken);
  showSession();
- const c=await r.json();
+ let c=await r.json();
+ if(c&&c.course&&!Array.isArray(c.modules)&&Array.isArray(c.course.modules))c=Object.assign({},c.course,{glossary:c.glossary||c.course.glossary});
  if(c.url){location.replace(c.url);return}
  courseName=c.name||c.title||'Full Course';$('title').textContent=courseName;
  document.title=courseName+' — Healing Hands';
