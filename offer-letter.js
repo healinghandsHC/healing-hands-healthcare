@@ -226,7 +226,9 @@ function signModal(offer,onSigned){
   +'<label class="check" style="margin-top:10px"><input type="checkbox" data-sign-agree> I have read this offer letter, I accept the position and the hourly rate listed for each of my license states, and I agree that typing my name is my electronic signature.</label>'
   +'<label>Date <span class="req">*</span><input type="date" data-sign-date value="'+new Date().toISOString().slice(0,10)+'"></label>'
   +'<p class="msg err" data-sign-msg style="display:none"></p>'
-  +'<div class="row"><button type="button" class="btn primary" data-sign-btn>Sign offer letter</button>'
+  +'<label style="margin-top:10px">Rejecting? Reason (optional)<input type="text" data-reject-reason placeholder="Optional — only if you are rejecting"></label>'
+  +'<div class="row"><button type="button" class="btn" data-sign-btn style="background:linear-gradient(90deg,#00897b,#12b76a);color:#fff">Accept &amp; sign</button>'
+  +'<button type="button" class="btn" data-reject-btn style="background:linear-gradient(90deg,#d97706,#ef4444);color:#fff">Reject offer</button>'
   +'<button type="button" class="btn ghost" data-sign-print>Print / PDF</button></div></div>';
   document.body.appendChild(m);
   m.querySelector('[data-sign-print]').onclick=function(){printLetter(offer,null)};
@@ -239,14 +241,25 @@ function signModal(offer,onSigned){
     if(name.length<2)return fail('Type your full legal name to sign.');
     if(!agree)return fail('Please tick the box to accept the offer.');
     if(!date)return fail('Enter the date.');
-    var btn=m.querySelector('[data-sign-btn]');btn.disabled=true;btn.textContent='Signing…';
+    var btn=m.querySelector('[data-sign-btn]');btn.disabled=true;btn.textContent='Accepting & signing…';
     var payload={signedName:name,agreed:true,signedDate:date};
-    if(pendingToken)payload.offerToken=pendingToken;else payload.inviteCode=pendingInviteCode;
-    api('/offer/sign',{method:'POST',noAuth:true,body:payload}).then(function(r){
+    if(pendingToken)payload.offerToken=pendingToken;else if(pendingInviteCode)payload.inviteCode=pendingInviteCode;
+    api('/offer/sign',{method:'POST',noAuth:!(pendingToken||pendingInviteCode)?false:true,body:payload}).then(function(r){
       m.remove();pendingOffer=null;
       alert('Thank you — your signed offer letter is on file. '+(pendingToken?'You can now log in as usual.':'Registration is unlocked: please create your account below.'));
       if(onSigned)onSigned(r);
-    }).catch(function(e){btn.disabled=false;btn.textContent='Sign offer letter';fail(e.message)});
+    }).catch(function(e){btn.disabled=false;btn.textContent='Accept & sign';fail(e.message)});
+  };
+  m.querySelector('[data-reject-btn]').onclick=function(){
+    if(!confirm('Reject this offer letter?'))return;
+    var btn=m.querySelector('[data-reject-btn]');btn.disabled=true;btn.textContent='Rejecting…';
+    var payload={reason:m.querySelector('[data-reject-reason]').value.trim()};
+    if(pendingToken)payload.offerToken=pendingToken;else if(pendingInviteCode)payload.inviteCode=pendingInviteCode;
+    api('/offer/reject',{method:'POST',noAuth:!(pendingToken||pendingInviteCode)?false:true,body:payload}).then(function(r){
+      m.remove();pendingOffer=null;gateRegistration();
+      alert('Your rejection was recorded and Healing Hands Healthcare was notified.'+(r.employeeEmailSent?' A confirmation was emailed to you.':''));
+      if(onSigned)onSigned(r);
+    }).catch(function(e){btn.disabled=false;btn.textContent='Reject offer';var msg=m.querySelector('[data-sign-msg]');msg.style.display='';msg.textContent=e.message});
   };
   return m;
 }
@@ -260,7 +273,7 @@ function checkInviteOffer(code,showModal){
   if(!code)return Promise.resolve(null);
   pendingInviteCode=code;
   return api('/offer/invite?code='+encodeURIComponent(code),{noAuth:true}).then(function(r){
-    if(r&&r.offer&&r.offer.status!=='signed'){
+    if(r&&r.offer&&r.offer.status!=='signed'&&r.offer.status!=='rejected'){
       pendingOffer=r.offer;gateRegistration();
       if(showModal)signModal(r.offer,function(){gateRegistration()});
     }else{pendingOffer=null;gateRegistration()}
@@ -272,7 +285,7 @@ function initCandidate(){
   var offerTok=q.get('offer');var invite=q.get('invite');
   if(offerTok){pendingToken=offerTok;
     api('/offer/token?token='+encodeURIComponent(offerTok),{noAuth:true}).then(function(r){
-      if(r&&r.offer&&r.offer.status!=='signed')signModal(r.offer,null);
+      if(r&&r.offer&&r.offer.status!=='signed'&&r.offer.status!=='rejected')signModal(r.offer.offer||r.offer,null);
       else if(r&&r.offer)alert('Your offer letter is already signed and on file. Thank you!');
     }).catch(function(e){alert('Offer letter link: '+e.message)});
   }
@@ -295,6 +308,8 @@ function offerSummaryHTML(rec){
   var rows=(o.states||[]).map(function(s){return '<div class="kv"><b>'+esc(SNAME[s.state]||s.state)+' ('+esc(s.state)+')</b>'+money(s.rate)+' / hour</div>'}).join('');
   var head=rec.status==='signed'
     ? '<p><span class="pill ok">Signed</span> <b>'+esc(rec.signedName||o.name||'')+'</b> signed on <b>'+esc(fmtDate(rec.signedDate||rec.signedAt))+'</b></p>'
+    : rec.status==='rejected'
+    ? '<p><span class="pill warn">Rejected</span> Rejected'+(rec.rejectedAt?' '+esc(fmtDate(rec.rejectedAt)):'')+(rec.rejectReason?' — reason: '+esc(rec.rejectReason):'')+'</p>'
     : '<p><span class="pill warn">Awaiting signature</span> Offer sent'+(rec.createdAt?' '+esc(fmtDate(rec.createdAt)):'')+' — not signed yet.</p>';
   return head+'<div class="kv"><b>Job title</b>'+esc(o.title||'')+'</div>'
     +'<div class="kv"><b>Hire date</b>'+esc(fmtDate(o.hireDate))+'</div>'
@@ -385,18 +400,22 @@ function enhanceProfile(){
   heads.forEach(function(h){if(/personal details/i.test(h.textContent))anchor=h});
   if(!anchor||!token())return;
   var card=document.createElement('div');card.className='item';card.setAttribute('data-offer-profile','1');
-  card.innerHTML='<h3>Offer letter</h3><p class="hint">Loading your offer letter…</p>';
+  card.innerHTML='<h3>Offer Letter on file</h3><p class="hint">Loading your offer letter…</p>';
   var host=anchor.closest('.card')||anchor.parentNode;
   host.parentNode.insertBefore(card,host.nextSibling);
   api('/offer/mine').then(function(r){
     if(r&&r.offer){
-      card.innerHTML='<h3>Offer letter</h3>'+offerSummaryHTML(r.offer)
-        +'<div class="row"><button type="button" class="btn small primary" data-my-view>View my signed offer letter</button>'
-        +'<button type="button" class="btn small ghost" data-my-print>Print / PDF</button></div>';
+      card.innerHTML='<h3>Offer Letter on file</h3>'+offerSummaryHTML(r.offer)
+        +'<div class="row"><button type="button" class="btn small primary" data-my-view>View offer letter</button>'
+        +'<button type="button" class="btn small ghost" data-my-print>Print / PDF</button>'
+        +(r.offer.status!=='signed'&&r.offer.status!=='rejected'?'<button type="button" class="btn small" data-my-decide style="background:linear-gradient(90deg,#00897b,#12b76a);color:#fff">Accept / Reject</button>':'')
+        +'</div>';
+      var dec=card.querySelector('[data-my-decide]');
+      if(dec)dec.onclick=function(){pendingToken='';pendingInviteCode='';signModal(r.offer.offer,function(){card.remove();enhanceProfile()})};
       card.querySelector('[data-my-view]').onclick=function(){viewLetter(r.offer.offer,r.offer)};
       card.querySelector('[data-my-print]').onclick=function(){printLetter(r.offer.offer,r.offer)};
-    }else card.innerHTML='<h3>Offer letter</h3><p>Not on file yet. If the owner sends you an offer letter to sign, the signed copy will appear here.</p>';
-  }).catch(function(){card.innerHTML='<h3>Offer letter</h3><p>Not on file yet.</p>'});
+    }else card.innerHTML='<h3>Offer Letter on file</h3><p>Not on file yet. If the owner sends you an offer letter to sign, the signed copy will appear here.</p>';
+  }).catch(function(){card.innerHTML='<h3>Offer Letter on file</h3><p>Not on file yet.</p>'});
 }
 function scan(){
   ['invitePop','inlineInviteEmployee'].forEach(function(id){
