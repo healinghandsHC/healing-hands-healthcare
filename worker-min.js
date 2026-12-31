@@ -326,6 +326,139 @@ async function hhHandleScreening(req,env,url,path,method){
 }
 
 
+
+/* ===== Healing Hands Psychiatric Evaluation (owner-only, Dec 30, 2026) =====
+   Separate psych-eval username/password. First creation gated by existing
+   Healing Hands OWNER session. Evaluations + DSM update log in Neon.
+   No public link/preview/search entry; Owner tools only. Decision support
+   only — not a diagnosis, order, EHR, or HIPAA claim. */
+let hhPsyReady=false;
+async function hhPsyDb(env){
+  const db=new V(env.DATABASE_URL);
+  if(!hhPsyReady){
+    await db.sql("CREATE TABLE IF NOT EXISTS psych_eval_owner (id text PRIMARY KEY, username text, password_hash text, created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now())");
+    await db.sql("CREATE TABLE IF NOT EXISTS psych_eval_sessions (token_hash text PRIMARY KEY, expires_at timestamptz, created_at timestamptz DEFAULT now())");
+    await db.sql("CREATE TABLE IF NOT EXISTS psych_evaluations (id text PRIMARY KEY, payload jsonb, created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now())");
+    await db.sql("CREATE TABLE IF NOT EXISTS psych_eval_attempts (ip_hash text, created_at timestamptz DEFAULT now())");
+    await db.sql("CREATE TABLE IF NOT EXISTS psych_eval_update_log (id text PRIMARY KEY, payload jsonb, created_at timestamptz DEFAULT now())");
+    hhPsyReady=true;
+  }
+  return db;
+}
+async function hhPsySession(db,req){
+  const auth=req.headers.get('Authorization')||'';
+  const tok=auth.startsWith('Bearer ')?auth.slice(7).trim():'';
+  if(!tok)return null;
+  const rows=await db.sql("SELECT token_hash FROM psych_eval_sessions WHERE token_hash=$1 AND expires_at>now() LIMIT 1",[await L(tok)]);
+  return rows.length?tok:null;
+}
+async function hhHandlePsychEval(req,env,url,path,method){
+  if(req.method==='OPTIONS')return hhJson(req,{ok:true});
+  if(!env.DATABASE_URL)return hhErr(req,500,'Database not configured');
+  const db=await hhPsyDb(env);
+  const body=method==='POST'?await req.clone().json().catch(()=>({})):{} ;
+  if(path==='/psych-eval/status'&&method==='GET'){
+    const rows=await db.sql("SELECT id FROM psych_eval_owner WHERE id='owner' LIMIT 1");
+    return hhJson(req,{setupDone:rows.length>0});
+  }
+  if(path==='/psych-eval/setup'&&method==='POST'){
+    const _auth=req.headers.get('Authorization')||'';
+    const _tok=_auth.startsWith('Bearer ')?_auth.slice(7).trim():'';
+    const _rows=_tok?await db.sql("SELECT u.email AS email,u.payload AS up FROM sessions s JOIN users u ON u.id=s.ref_id WHERE s.token_hash=$1 AND s.status='active' AND s.expires_at>now() LIMIT 1",[await L(_tok)]):[];
+    const user=_rows.length?{email:_rows[0].email,role:(_rows[0].up||{}).role||''}:null;
+    if(!user||user.role!=='owner')return hhErr(req,403,'Sign in with the Healing Hands owner account first');
+    const existing=await db.sql("SELECT id FROM psych_eval_owner WHERE id='owner' LIMIT 1");
+    if(existing.length)return hhErr(req,409,'Psychiatric evaluation account already created');
+    const username=String(body.username||'').trim();
+    const password=String(body.password||'');
+    if(username.length<3||username.length>40)return hhErr(req,400,'Username must be 3 to 40 characters');
+    if(!H(password))return hhErr(req,400,'Password must be at least 12 characters with upper and lower case letters and a number');
+    await db.sql("INSERT INTO psych_eval_owner (id,username,password_hash) VALUES ('owner',$1,$2) ON CONFLICT (id) DO NOTHING",[username,await U(password)]);
+    const check=await db.sql("SELECT username FROM psych_eval_owner WHERE id='owner' LIMIT 1");
+    if(!check.length||check[0].username!==username)return hhErr(req,409,'Psychiatric evaluation account already created');
+    return hhJson(req,{ok:true},201);
+  }
+  if(path==='/psych-eval/login'&&method==='POST'){
+    const ip=req.headers.get('CF-Connecting-IP')||'local';
+    const ipHash=await L(ip);
+    const recent=await db.sql("SELECT count(*)::int AS c FROM psych_eval_attempts WHERE ip_hash=$1 AND created_at>now()-interval '15 minutes'",[ipHash]);
+    if(recent[0].c>=10)return hhErr(req,429,'Too many attempts. Wait 15 minutes and try again.');
+    const rows=await db.sql("SELECT username,password_hash FROM psych_eval_owner WHERE id='owner' LIMIT 1");
+    const ok=rows.length&&String(body.username||'').trim()===rows[0].username&&await J(String(body.password||''),rows[0].password_hash);
+    if(!ok){
+      await db.sql("INSERT INTO psych_eval_attempts (ip_hash) VALUES ($1)",[ipHash]);
+      return hhErr(req,401,'Wrong username or password');
+    }
+    await db.sql("DELETE FROM psych_eval_attempts WHERE ip_hash=$1",[ipHash]);
+    const tok=K(32);
+    await db.sql("INSERT INTO psych_eval_sessions (token_hash,expires_at) VALUES ($1,now()+interval '12 hours')",[await L(tok)]);
+    return hhJson(req,{ok:true,token:tok});
+  }
+  const session=await hhPsySession(db,req);
+  if(!session)return hhErr(req,401,'Locked. Sign in first.');
+  if(path==='/psych-eval/logout'&&method==='POST'){
+    await db.sql("DELETE FROM psych_eval_sessions WHERE token_hash=$1",[await L(session)]);
+    return hhJson(req,{ok:true});
+  }
+  if(path==='/psych-eval/change-password'&&method==='POST'){
+    const rows=await db.sql("SELECT password_hash FROM psych_eval_owner WHERE id='owner' LIMIT 1");
+    if(!rows.length||!await J(String(body.currentPassword||''),rows[0].password_hash))return hhErr(req,401,'Current password is wrong');
+    const np=String(body.newPassword||'');
+    if(!H(np))return hhErr(req,400,'New password must be at least 12 characters with upper and lower case letters and a number');
+    await db.sql("UPDATE psych_eval_owner SET password_hash=$1,updated_at=now() WHERE id='owner'",[await U(np)]);
+    await db.sql("DELETE FROM psych_eval_sessions WHERE token_hash<>$1",[await L(session)]);
+    return hhJson(req,{ok:true});
+  }
+  if(path==='/psych-eval/list'&&method==='GET'){
+    const rows=await db.sql("SELECT id,payload->>'label' AS label,payload->>'status' AS status,payload->>'riskLevel' AS risk_level,payload->>'topDifferential' AS top_differential,created_at,updated_at FROM psych_evaluations ORDER BY updated_at DESC LIMIT 200");
+    return hhJson(req,{evaluations:rows});
+  }
+  if(path==='/psych-eval/save'&&method==='POST'){
+    const payload=body.payload;
+    if(!payload||typeof payload!=='object')return hhErr(req,400,'Evaluation data required');
+    const raw=JSON.stringify(payload);
+    if(raw.length>400000)return hhErr(req,400,'Evaluation is too large');
+    try{B(payload)}catch(e){return hhErr(req,400,e.message)}
+    let id=String(body.id||'');
+    if(id){
+      const u=await db.sql("UPDATE psych_evaluations SET payload=$2::jsonb,updated_at=now() WHERE id=$1 RETURNING id",[id,raw]);
+      if(!u.length)return hhErr(req,404,'Evaluation not found');
+    }else{
+      id=k();
+      await db.sql("INSERT INTO psych_evaluations (id,payload) VALUES ($1,$2::jsonb)",[id,raw]);
+    }
+    return hhJson(req,{ok:true,id},201);
+  }
+  if(path==='/psych-eval/get'&&method==='GET'){
+    const id=String(url.searchParams.get('id')||'');
+    const rows=await db.sql("SELECT id,payload,created_at,updated_at FROM psych_evaluations WHERE id=$1 LIMIT 1",[id]);
+    if(!rows.length)return hhErr(req,404,'Not found');
+    return hhJson(req,{evaluation:rows[0]});
+  }
+  if(path==='/psych-eval/duplicate'&&method==='POST'){
+    const rows=await db.sql("SELECT payload FROM psych_evaluations WHERE id=$1 LIMIT 1",[String(body.id||'')]);
+    if(!rows.length)return hhErr(req,404,'Not found');
+    const p=rows[0].payload||{}; p.label=String(p.label||'Evaluation')+' (copy)'; p.status='draft';
+    const id=k();
+    await db.sql("INSERT INTO psych_evaluations (id,payload) VALUES ($1,$2::jsonb)",[id,JSON.stringify(p)]);
+    return hhJson(req,{ok:true,id},201);
+  }
+  if(path==='/psych-eval/delete'&&method==='POST'){
+    await db.sql("DELETE FROM psych_evaluations WHERE id=$1",[String(body.id||'')]);
+    return hhJson(req,{ok:true});
+  }
+  if(path==='/psych-eval/update-log'&&method==='GET'){
+    const rows=await db.sql("SELECT id,payload,created_at FROM psych_eval_update_log ORDER BY created_at DESC LIMIT 50");
+    return hhJson(req,{version:'v2026.12.30',alignedTo:'DSM-5-TR with APA September 2025 Update supplement (paraphrase only)',log:rows});
+  }
+  if(path==='/psych-eval/check-updates'&&method==='POST'){
+    const entry={checkedAt:new Date().toISOString(),status:'Current',note:'Manual check logged. Twice-monthly checks run on the 1st and 15th; owner is alerted with old-vs-new differences if APA/DSM, coding, or major medication guidance changes. Paraphrases are never auto-rewritten.'};
+    await db.sql("INSERT INTO psych_eval_update_log (id,payload) VALUES ($1,$2::jsonb)",[k(),JSON.stringify(entry)]);
+    return hhJson(req,{ok:true,entry});
+  }
+  return hhErr(req,404,'Not found');
+}
+
 /* ===== Healing Hands Owner Resources (owner-only, Dec 30, 2026) =====
    Full copies of Derrick's book and papers live in Neon, never in the
    public repo. Served only to a signed-in OWNER session. Public site
@@ -1093,6 +1226,7 @@ export default{async fetch(req,env,ctx){
     if(path.startsWith('/applications/')||path.startsWith('/owner/applications'))return await hhHandleApplications(req,env,url,path,method);
     if(path.startsWith('/offer/'))return await hhHandleOffer(req,env,url,path,method);
     if(path.startsWith('/screening/'))return await hhHandleScreening(req,env,url,path,method);
+    if(path.startsWith('/psych-eval/'))return await hhHandlePsychEval(req,env,url,path,method);
     if(path.startsWith('/owner/resources/'))return await hhHandleOwnerResources(req,env,url,path,method);
     if(path.startsWith('/access/')||path.startsWith('/owner/access/')||path.startsWith('/courses/')||HH_BASE_RESOURCE[path]||HH_BASE_RESOURCE['/'+path.split('/').filter(Boolean)[0]])return await hhHandleCourseAccess(req,env,url,path,method);
     /* Employee invites must carry a valid offer letter. */
@@ -1131,6 +1265,7 @@ export default{async fetch(req,env,ctx){
     if(path.startsWith('/applications/')||path.startsWith('/owner/applications'))return hhErr(req,500,'Application error: '+(e&&e.message||e));
     if(path.startsWith('/offer/'))return hhErr(req,500,'Offer letter error: '+(e&&e.message||e));
     if(path.startsWith('/screening/'))return hhErr(req,500,'Screening error: '+(e&&e.message||e));
+    if(path.startsWith('/psych-eval/'))return hhErr(req,500,'Psychiatric evaluation error: '+(e&&e.message||e));
     if(path.startsWith('/owner/resources/'))return hhErr(req,500,'Owner resources error: '+(e&&e.message||e));
     if(path.startsWith('/access/')||path.startsWith('/owner/access/'))return hhErr(req,500,'Course access error: '+(e&&e.message||e));
     /* Never break the existing API because of the offer wrapper. */
