@@ -171,7 +171,7 @@ window.setEmployeeTab=function(tab){if(!EMP_TABS.includes(tab))tab="profile";emp
 try{sessionStorage.setItem("hhEmployeeTab",tab)}catch(e){}
 document.querySelectorAll("[data-emp-tab]").forEach(b=>b.setAttribute("aria-selected",b.dataset.empTab===tab?"true":"false"));
 document.querySelectorAll("[data-emp-panel]").forEach(el=>{el.hidden=el.dataset.empPanel!==tab});
-const bar=document.querySelector(".empTabs");if(bar)bar.scrollIntoView({behavior:"smooth",block:"start"})};
+const bar=document.querySelector(".empTabs");if(bar)bar.scrollIntoView({behavior:"smooth",block:"start"});if(tab==="access"&&window.hhMyAccessLoad)hhMyAccessLoad()};
 function load(){const blank={users:[],invites:[],shifts:[],session:null,sessionAt:0,lastSeen:0,audit:[]};
 try{if(!localStorage.getItem("hh_backend_only_v1")){const drop=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&(k.includes("hh_shift_pickup")||k==="hh_pay_stubs_outbox"||k==="hh_tax_docs_outbox"||k==="hh_pay_forms_outbox"))drop.push(k)}drop.forEach(k=>localStorage.removeItem(k));localStorage.setItem("hh_backend_only_v1","1");return blank}}catch(e){}
 let cur;try{cur=JSON.parse(localStorage.getItem(DB_KEY))}catch(e){}
@@ -2180,7 +2180,7 @@ window.hhMyAccessOpen=async function(id,btn){
  btn.disabled=true;var old=btn.textContent;btn.textContent='Opening…';
  try{
   var d=await call('/access/mine/open',{method:'POST',body:JSON.stringify({id:id})});
-  try{sessionStorage.setItem('hh_access_token',d.token)}catch(e){}
+  try{sessionStorage.setItem('hh_access_token',d.token);localStorage.setItem('hh_access_token',d.token)}catch(e){}
   var g=d.grant||{};
   if(g.kind==='material'&&g.files&&g.files.length){
     g.files.forEach(function(f){window.open(API+'/access/file?token='+encodeURIComponent(d.token)+'&id='+encodeURIComponent(f.id),'_blank','noopener')});
@@ -2201,7 +2201,7 @@ window.hhMyAccessLoad=async function(){
    var pill=it.status==='active'?'<span class="pill ok">Active — through '+esc(exp)+'</span>':it.status==='expired'?'<span class="pill warn">Expired '+esc(exp)+'</span>':'<span class="pill warn">Revoked</span>';
    return '<div class="item" style="margin:8px 0"><h3>'+esc(it.resourceTitle)+'</h3><p class="hint">'+(it.kind==='material'?'Book / paper copy':'Full course / tool')+'</p>'+pill+
    (it.status==='active'?' <button class="btn" type="button" style="background:linear-gradient(90deg,#00897b,#12b76a);color:#fff" onclick="hhMyAccessOpen(\''+esc(it.id)+'\',this)">Open full</button>':'')+
-   (it.previewUrl?' <a class="btn" style="background:linear-gradient(90deg,#f59e0b,#ef4444);color:#fff;text-decoration:none" href="'+esc(it.previewUrl)+'" target="_blank" rel="noopener">Open free preview</a>':'')+
+
    '</div>'}).join('');
  }catch(e){box.innerHTML='<p class="hint">Could not load My Access: '+esc(e.message)+'</p>'}
 };
