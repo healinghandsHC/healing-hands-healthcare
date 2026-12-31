@@ -1597,7 +1597,7 @@ async function hhHandleSales(req,env,url,path,method){
       pricing:[{days:30,priceCents:4900},{days:90,priceCents:9900},{days:180,priceCents:14900}],trial:{days:3,priceCents:199},
       bundle:{resourceId:'nursing-school-package',includes:'All Nursing School Package classes plus NCLEX',
         pricing:[{plan:'semester',days:180,priceCents:14900},{plan:'1 year',days:365,priceCents:19900},{plan:'2 years',days:730,priceCents:29900}],
-        trial:{days:3,priceCents:199},nclexNote:'2-year bundle: classes+NCLEX 730 days, then NCLEX-only 90 extra days included (820 days NCLEX total). Semester/1-year: NCLEX matches bundle term. NCLEX extension after that: $49/90 days.'}}}));
+        trial:{days:3,priceCents:199},nclexNote:'2-year bundle: classes+NCLEX 730 days, then NCLEX-only 90 extra days included (820 days NCLEX total). Semester/1-year: NCLEX matches bundle term. NCLEX extension after that: $49/90 days.'}});
   }
   if(path==='/checkout/create'&&method==='POST'){
     if(!hhAccessRate('checkout:'+ip,10,36e5))return hhErr(req,429,'Too many checkout attempts — try again later');
