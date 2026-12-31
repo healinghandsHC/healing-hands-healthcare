@@ -212,6 +212,48 @@ if(_purchase==='success'){showTab('code');var _m=document.getElementById('codeMs
 _m.className='msg ok';_m.textContent='Payment received ✓ Your personal access code was emailed to you — check your inbox (and spam folder), then enter it here.';}
 if(_purchase==='cancelled'){showTab('buy');var _m2=document.getElementById('buyMsg');
 _m2.className='msg err';_m2.textContent='Checkout was cancelled — you were not charged.';}
+/* Saved-access auto-continue: if this device already holds a token
+   for the requested course/tool, open it silently instead of asking
+   for email+code again. ?switch=1 (player Sign out / expired link)
+   and Buy/Trial/Review tabs bypass this. Books/papers keep the
+   download flow. An expired saved token is cleared. */
+(function(){
+  try{
+    var q=new URLSearchParams(location.search);
+    if(!wanted||q.get('switch')||q.get('purchase'))return;
+    if(_tab&&_tab!=='code')return;
+    if(['book','master-paper','rn-paper','cna-paper','combined-paper'].indexOf(wanted)>-1)return;
+    var map=JSON.parse(localStorage.getItem('hh_access_tokens')||'{}');
+    var rec=map[wanted];
+    var email=(rec&&rec.email)||localStorage.getItem('hh_access_email');
+    if(email)document.getElementById('codeEmail').value=email;
+    if(rec&&rec.token){
+      if(rec.expiresAt&&new Date(rec.expiresAt).getTime()<=Date.now()){
+        delete map[wanted];localStorage.setItem('hh_access_tokens',JSON.stringify(map));
+        if(localStorage.getItem('hh_access_token')===rec.token)localStorage.removeItem('hh_access_token');
+        if(sessionStorage.getItem('hh_access_token')===rec.token)sessionStorage.removeItem('hh_access_token');
+      }else{
+        location.replace('course-player.html?resource='+encodeURIComponent(wanted));return;
+      }
+    }
+    /* Legacy single-slot token (redeemed before per-resource saving):
+       validate it against this resource; only auto-open if the server
+       accepts it, and never clear it here if it belongs elsewhere. */
+    var legacy=localStorage.getItem('hh_access_token')||sessionStorage.getItem('hh_access_token');
+    if(legacy&&wanted.indexOf('tool-')!==0){
+      fetch(API+'/courses/file?resource='+encodeURIComponent(wanted),
+        {headers:{Authorization:'Bearer '+legacy}})
+        .then(function(r){if(r.ok)location.replace('course-player.html?resource='+encodeURIComponent(wanted));})
+        .catch(function(){});
+    }
+    var t=sessionStorage.getItem('hh_api_token')||localStorage.getItem('hh_api_token');
+    if(t)fetch(API+'/auth/me',{headers:{Authorization:'Bearer '+t}})
+      .then(function(r){return r.ok?r.json():null})
+      .then(function(d){if(d&&d.user&&d.user.role==='owner')
+        location.replace('course-player.html?resource='+encodeURIComponent(wanted));})
+      .catch(function(){});
+  }catch(e){}
+})();
 var hhStaff=false;
 (function(){var t=null;try{t=sessionStorage.getItem('hh_api_token')||localStorage.getItem('hh_api_token')}catch(e){}
 if(!t)return;
@@ -309,7 +351,16 @@ async function redeem(){
         code:document.getElementById('codeValue').value.trim()})});
     var d=await r.json().catch(function(){return{}});
     if(!r.ok)throw new Error(d.error||('Code check failed ('+r.status+')'));
-    sessionStorage.setItem('hh_access_token',d.token);try{localStorage.setItem('hh_access_token',d.token)}catch(e){}
+    sessionStorage.setItem('hh_access_token',d.token);
+    try{localStorage.setItem('hh_access_token',d.token);
+      /* Persist per resource (tokens are per-course on the server) so
+         returning to this course never asks for email+code again. */
+      var _res=document.getElementById('codeResource').value,_em=document.getElementById('codeEmail').value.trim();
+      var _map=JSON.parse(localStorage.getItem('hh_access_tokens')||'{}');
+      _map[_res]={token:d.token,expiresAt:(d.grant&&d.grant.expiresAt)||null,email:_em,savedAt:new Date().toISOString()};
+      localStorage.setItem('hh_access_tokens',JSON.stringify(_map));
+      if(_em)localStorage.setItem('hh_access_email',_em);
+    }catch(e){}
     msg.className='msg ok';msg.textContent='Code accepted ✓ Opening…';
     if(d.grant&&d.grant.kind==='course'&&d.grant.courseUrl){location.href=d.grant.courseUrl+'&v='+Date.now()+'#t='+encodeURIComponent(d.token);return;}
     renderGrant(d.token,d.grant);
