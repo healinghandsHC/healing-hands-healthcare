@@ -28,7 +28,9 @@ label{display:block;padding:8px;border:1px solid #cfe;border-radius:10px;margin:
 const p=new URLSearchParams(location.search), id=p.get('resource')||'';
 const API='https://healing-hands-api.healinghandstogether.workers.dev';
 let qs=[],i=0,score=0,picked=null;
-const toks=[...new Set([localStorage.getItem('hh_access_token'),sessionStorage.getItem('hh_access_token'),localStorage.getItem('hh_api_token'),sessionStorage.getItem('hh_api_token')].filter(Boolean))];
+const _frag=new URLSearchParams(location.hash.slice(1)).get('t');
+if(_frag){try{localStorage.setItem('hh_access_token',_frag);sessionStorage.setItem('hh_access_token',_frag)}catch(e){}try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
+const toks=[...new Set([_frag,localStorage.getItem('hh_access_token'),sessionStorage.getItem('hh_access_token'),localStorage.getItem('hh_api_token'),sessionStorage.getItem('hh_api_token')].filter(Boolean))];
 function norm(c){const out=[];const walk=o=>{if(!o||typeof o!=='object')return;
  if(Array.isArray(o)){o.forEach(walk);return}
  const q=o.question||o.stem||o.prompt, ch=o.choices||o.options;
