@@ -156,7 +156,7 @@ const safeId=v=>String(v??"").replace(/[^A-Za-z0-9_-]/g,"");
 const safeUrl=v=>{try{const u=new URL(String(v||""),location.href);return["https:","blob:"].includes(u.protocol)?u.href:""}catch(e){return""}};
 const DB_KEY="hh_shift_pickup_v2";
 let db=load(),role="employee";
-const EMP_TABS=["profile","education","shifts","pay"];
+const EMP_TABS=["profile","education","access","shifts","pay"];
 const EDU_TABS=["required","skills"];
 let employeeTab="profile",educationTab="required";
 try{const savedTab=sessionStorage.getItem("hhEmployeeTab");
@@ -1063,7 +1063,7 @@ $("#employeeApp").innerHTML=`
 <nav class="empTabs" role="tablist" aria-label="Employee sections">
 <button class="empTab" type="button" role="tab" data-emp-tab="profile" aria-selected="${employeeTab==="profile"}" aria-controls="empPanelProfile" onclick="setEmployeeTab('profile')">Profile</button>
 <button class="empTab" type="button" role="tab" data-emp-tab="education" aria-selected="${employeeTab==="education"}" aria-controls="empPanelEducation" onclick="setEmployeeTab('education')">Education</button>
-<button class="empTab" type="button" role="tab" data-emp-tab="shifts" aria-selected="${employeeTab==="shifts"}" aria-controls="empPanelShifts" onclick="setEmployeeTab('shifts')">Shifts</button>
+<button class="empTab" type="button" role="tab" data-emp-tab="access" aria-selected="${employeeTab==="access"}" aria-controls="empPanelAccess" onclick="setEmployeeTab('access')">My Access</button> <button class="empTab" type="button" role="tab" data-emp-tab="shifts" aria-selected="${employeeTab==="shifts"}" aria-controls="empPanelShifts" onclick="setEmployeeTab('shifts')">Shifts</button>
 <button class="empTab" type="button" role="tab" data-emp-tab="pay" aria-selected="${employeeTab==="pay"}" aria-controls="empPanelPay" onclick="setEmployeeTab('pay')">Pay</button>
 </nav>
 ${u.role==="manager"?`<section class="card"><h2>Manager — employee invites</h2><p class="hint">Send an employee invite in the background. The invite email is sent for you — no Gmail window opens.</p><p class="hint">Invite emails send automatically in the background from healinghandstogether@gmail.com. No setup needed here.</p><p class="msg" id="mgrmailerMsg" role="status"></p><div class="row"><button class="btn primary" type="button" onclick="invitePop('employee')">Invite employee</button></div></section>`:""}<div data-emp-panel="profile" id="empPanelProfile" role="tabpanel" aria-label="Profile" ${employeeTab==="profile"?"":"hidden"}>
@@ -1128,6 +1128,7 @@ return extras.length?`<div class="grid" style="margin-top:14px">${extras.map(({t
 ${idSectionHTML(u)}
 </div>
 <div data-emp-panel="education" id="empPanelEducation" role="tabpanel" aria-label="Education" ${employeeTab==="education"?"":"hidden"}>
+<section class="card" style="background:linear-gradient(90deg,#7b2ff7,#1b6ac9);color:#fff"><h2 style="color:#fff;margin:0 0 6px">My Access</h2><p style="margin:0 0 10px">Courses, tools, books and papers granted to you — with expiry dates.</p><button class="btn" type="button" style="background:linear-gradient(90deg,#f59e0b,#ef4444);color:#fff" onclick="setEmployeeTab('access')">Open My Access</button></section>
 <nav class="empTabs eduTabs" role="tablist" aria-label="Education sections">
 <button class="empTab" type="button" role="tab" data-edu-tab="required" aria-selected="${educationTab==="required"}" aria-controls="eduPanelRequired" onclick="setEducationTab('required')">Required e-learning</button>
 <button class="empTab" type="button" role="tab" data-edu-tab="skills" aria-selected="${educationTab==="skills"}" aria-controls="eduPanelSkills" onclick="setEducationTab('skills')">Skills Library</button>
@@ -1157,6 +1158,12 @@ ${skillsLibraryHTML(u)}
 <div class="row"><button class="btn primary" type="submit">Save skills</button></div><p class="msg" id="skillMsg"></p></form></section>
 </div>
 </div>
+<div data-emp-panel="access" id="empPanelAccess" role="tabpanel" aria-label="My Access" ${employeeTab==="access"?"":"hidden"}>
+<section class="card"><p class="eyebrow">My Access</p><h2>My courses, tools, books &amp; papers</h2>
+<p class="hint">Access granted to your account email shows here with its expiry. Open the full course, tool, or copy with no code to re-enter while it is active. Extensions update the expiry here automatically.</p>
+<div id="myAccessList"><p class="hint">Loading your access…</p></div>
+<div class="row"><button class="btn primary" type="button" onclick="hhMyAccessLoad()">Refresh My Access</button></div>
+</section></div>
 <div data-emp-panel="shifts" id="empPanelShifts" role="tabpanel" aria-label="Shifts" ${employeeTab==="shifts"?"":"hidden"}>
 <section class="card"><h2>Open shifts</h2>
 <p class="hint">You can see shifts in every state; pickup is only where you are credentialed and your profile is complete.</p>
@@ -2159,6 +2166,47 @@ window.ownerAccessLoad=async function(keepTop){
     reqBox.innerHTML='<p class="hint">Could not load requests/codes: '+esc(e.message)+'</p>';
   }
 };
+})();
+</script>
+
+<script>
+(function(){
+var API='https://healing-hands-api.healinghandstogether.workers.dev';
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function tok(){try{return sessionStorage.getItem('hh_api_token')||localStorage.getItem('hh_api_token')||''}catch(e){return''}}
+async function call(path,opts){opts=opts||{};opts.headers=Object.assign({'Content-Type':'application/json',Authorization:'Bearer '+tok()},opts.headers||{});
+ var r=await fetch(API+path,opts);var d=await r.json().catch(function(){return{}});if(!r.ok)throw new Error(d.error||('Failed ('+r.status+')'));return d}
+window.hhMyAccessOpen=async function(id,btn){
+ btn.disabled=true;var old=btn.textContent;btn.textContent='Opening…';
+ try{
+  var d=await call('/access/mine/open',{method:'POST',body:JSON.stringify({id:id})});
+  try{sessionStorage.setItem('hh_access_token',d.token)}catch(e){}
+  var g=d.grant||{};
+  if(g.kind==='material'&&g.files&&g.files.length){
+    g.files.forEach(function(f){window.open(API+'/access/file?token='+encodeURIComponent(d.token)+'&id='+encodeURIComponent(f.id),'_blank','noopener')});
+  }else{
+    window.open('course-player.html?resource='+encodeURIComponent(g.resourceId),'_blank','noopener');
+  }
+ }catch(e){alert(e.message)}
+ btn.disabled=false;btn.textContent=old;
+};
+window.hhMyAccessLoad=async function(){
+ var box=document.getElementById('myAccessList');if(!box||!tok())return;
+ try{
+  var d=await call('/access/mine');
+  var items=d.items||[];
+  if(!items.length){box.innerHTML='<p class="hint">Nothing granted yet. When Derrick approves a request or generates a code for your account email, it will show here.</p>';return}
+  box.innerHTML=items.map(function(it){
+   var exp=new Date(it.expiresAt).toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
+   var pill=it.status==='active'?'<span class="pill ok">Active — through '+esc(exp)+'</span>':it.status==='expired'?'<span class="pill warn">Expired '+esc(exp)+'</span>':'<span class="pill warn">Revoked</span>';
+   return '<div class="item" style="margin:8px 0"><h3>'+esc(it.resourceTitle)+'</h3><p class="hint">'+(it.kind==='material'?'Book / paper copy':'Full course / tool')+'</p>'+pill+
+   (it.status==='active'?' <button class="btn" type="button" style="background:linear-gradient(90deg,#00897b,#12b76a);color:#fff" onclick="hhMyAccessOpen(\''+esc(it.id)+'\',this)">Open full</button>':'')+
+   (it.previewUrl?' <a class="btn" style="background:linear-gradient(90deg,#f59e0b,#ef4444);color:#fff;text-decoration:none" href="'+esc(it.previewUrl)+'" target="_blank" rel="noopener">Open free preview</a>':'')+
+   '</div>'}).join('');
+ }catch(e){box.innerHTML='<p class="hint">Could not load My Access: '+esc(e.message)+'</p>'}
+};
+var obs=new MutationObserver(function(){if(document.getElementById('myAccessList')&&tok()&&!window.__hhMyAccessLoaded){window.__hhMyAccessLoaded=true;hhMyAccessLoad()}});
+obs.observe(document.documentElement,{childList:true,subtree:true});
 })();
 </script>
 </body></html>
