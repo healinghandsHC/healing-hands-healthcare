@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /healing-hands-healthcare/course-access.html
+Disallow: /healing-hands-healthcare/course-player.html
+Disallow: /healing-hands-healthcare/medical-screening.html
+Disallow: /healing-hands-healthcare/psychiatric-evaluation.html
+Sitemap: https://healinghandshc.github.io/healing-hands-healthcare/sitemap.xml

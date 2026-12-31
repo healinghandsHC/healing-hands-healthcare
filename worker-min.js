@@ -1802,11 +1802,55 @@ async function hhHandleSales(req,env,url,path,method){
   return hhErr(req,404,'Not found');
 }
 
+/* ===== Free-question lead capture (Dec 31, 2026) =====
+   Public POST /lead/subscribe stores the email in Neon (own system, $0)
+   and emails the free 25-question set. Owner GET /owner/leads lists them.
+   Honeypot + rate limits mirror the trial flow. No third-party list. */
+let hhLeadReady=false;
+async function hhLeadDb(env){
+  const db=await hhAccessDb(env);
+  if(!hhLeadReady){
+    await db.sql("CREATE TABLE IF NOT EXISTS lead_subscribers (id text PRIMARY KEY, person_name text, person_email text, email_norm text UNIQUE, source text, status text DEFAULT 'subscribed', created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now())");
+    hhLeadReady=true;
+  }
+  return db;
+}
+async function hhHandleLead(req,env,url,path,method){
+  if(method==='OPTIONS')return hhJson(req,{ok:true});
+  if(!env.DATABASE_URL)return hhErr(req,500,'Database not configured');
+  const db=await hhLeadDb(env);
+  if(path==='/lead/subscribe'&&method==='POST'){
+    const ip=req.headers.get('CF-Connecting-IP')||'local';
+    if(!hhAccessRate('lead:'+ip,10,36e5))return hhErr(req,429,'Too many requests — try again later');
+    const body=await req.clone().json().catch(()=>({}));
+    if(R(body.website,200)||R(body.company,200))return hhJson(req,{ok:true,message:'Check your email for your free questions.'},201);
+    const name=R(body.name,120),email=String(body.email||'').trim().toLowerCase();
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return hhErr(req,400,'A valid email is required — your free questions are emailed there');
+    if(!hhAccessRate('lead-email:'+hhNormEmail(email),3,36e5))return hhErr(req,429,'Too many requests for that email — try again later');
+    await db.sql("INSERT INTO lead_subscribers (id,person_name,person_email,email_norm,source,status) VALUES ($1,$2,$3,$4,$5,'subscribed') ON CONFLICT (email_norm) DO UPDATE SET person_name=EXCLUDED.person_name,source=EXCLUDED.source,status='subscribed',updated_at=now()",
+      [k(),name,email,hhNormEmail(email),R(body.source,200)]);
+    const link=HH_SITE+'free-25-nclex-questions.html';
+    const trial=HH_SITE+'course-access.html?resource=nclex&tab=trial';
+    await hhSendMail(env,email,'Your free 25 NCLEX questions — Healing Hands Healthcare',
+      'Hello '+(name||'future nurse')+',\n\nHere are your free 25 NCLEX practice questions with rationale, plus a lab-values sheet:\n'+link+'\n\nWant the full course? NCLEX Review has 1,189 original questions with rationale for every answer. Start with the free preview, or try 3 days for $1.99:\n'+trial+'\n\nStudy tips only, no spam. Reply to this email to unsubscribe.\n\n© 2026 Derrick Collins / Healing Hands Healthcare. All rights reserved.\nQuestions: healinghandstogether@gmail.com');
+    return hhJson(req,{ok:true,message:'Check your email for your free questions.'},201);
+  }
+  if(path==='/owner/leads'&&method==='GET'){
+    const user=await hhAuth(db,req);
+    if(!user)return hhErr(req,401,'Login required');
+    if(user.role!=='owner')return hhErr(req,403,'Owner only');
+    const rows=await db.sql("SELECT person_name,person_email,source,status,created_at FROM lead_subscribers ORDER BY created_at DESC LIMIT 1000");
+    return hhJson(req,{ok:true,count:rows.length,leads:rows});
+  }
+  return hhErr(req,404,'Not found');
+}
+
 export default{async fetch(req,env,ctx){
   const url=new URL(req.url);
   const path=url.pathname.replace(/\/+$/,'')||'/';
   const method=req.method.toUpperCase();
   try{
+    if(path.startsWith('/lead/')||path==='/owner/leads')return await hhHandleLead(req,env,url,path,method);
     if(path.startsWith('/checkout/')||path.startsWith('/stripe/')||path.startsWith('/reviews/')||path.startsWith('/trial/')||path.startsWith('/owner/sales'))return await hhHandleSales(req,env,url,path,method);
     if(path==='/jobs'||path.startsWith('/owner/jobs'))return await hhHandleJobs(req,env,url,path,method);
     if(path.startsWith('/applicant/'))return await hhHandleApplicant(req,env,url,path,method);

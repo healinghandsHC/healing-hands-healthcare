@@ -1,8 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://healinghandshc.github.io/healing-hands-healthcare/</loc>
-    <changefreq>monthly</changefreq>
-    <priority>1.0</priority>
-  </url>
+  <url><loc>https://healinghandshc.github.io/healing-hands-healthcare/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://healinghandshc.github.io/healing-hands-healthcare/nursing-school-package.html</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://healinghandshc.github.io/healing-hands-healthcare/nclex-prep.html</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://healinghandshc.github.io/healing-hands-healthcare/free-25-nclex-questions.html</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://healinghandshc.github.io/healing-hands-healthcare/digoxin-toxicity-nclex.html</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://healinghandshc.github.io/healing-hands-healthcare/lab-values-nclex.html</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://healinghandshc.github.io/healing-hands-healthcare/fetal-monitoring-categories-nclex.html</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://healinghandshc.github.io/healing-hands-healthcare/nclex-prioritization-questions.html</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://healinghandshc.github.io/healing-hands-healthcare/insulin-peak-times-nclex.html</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://healinghandshc.github.io/healing-hands-healthcare/heart-failure-nclex.html</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
 </urlset>
