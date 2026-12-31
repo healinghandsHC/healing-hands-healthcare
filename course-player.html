@@ -608,6 +608,49 @@ function moduleInnerHtml(m){
  }
  return out;
 }
+/* ---------- lesson-module filter ----------
+   Some course JSONs (e.g. ONC) list UI-tab entries — Practice /
+   Mock / Resources / Progress — as modules with no lesson body,
+   ahead of the real lessons. Those are tabs, not lessons: never
+   render them as empty modules. A module counts as a lesson when
+   it has real content (body/text/content/summary, sections,
+   objectives, keyPoints or other lesson fields), or when it has
+   a real title that is not a UI-tab name (its content is still
+   being added, so it keeps the "being added" note). */
+const UI_TAB_TITLES=new Set(['practice','practice questions','practice setup',
+ 'mock','mock exam','resources','resource','progress','progress report','glossary']);
+function normModuleTitle(m){
+ const t=(m&&typeof m==='object')?(m.title||m.name||''):'';
+ return String(t).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+}
+function fieldHasContent(v){
+ if(typeof v==='string')return v.trim().length>0;
+ if(Array.isArray(v))return v.some(fieldHasContent);
+ if(v&&typeof v==='object')return Object.values(v).some(fieldHasContent);
+ return v!=null&&v!==false;
+}
+function hasLessonContent(m){
+ if(typeof m==='string')return m.trim().length>0;
+ if(!m||typeof m!=='object')return false;
+ for(const k of['body','text','content','summary'])
+  if(typeof m[k]==='string'&&m[k].trim())return true;
+ for(const[key]of FIELD_DEFS)if(fieldHasContent(m[key]))return true;
+ if(Array.isArray(m.sections))for(const s of m.sections){
+  if(typeof s==='string'&&s.trim())return true;
+  if(s&&typeof s==='object'&&((s.title||s.heading||s.name)||hasLessonContent(s)))return true;
+ }
+ return false;
+}
+function isLessonModule(m){
+ if(typeof m==='string')return m.trim().length>0;
+ if(!m||typeof m!=='object')return false;
+ if(hasLessonContent(m))return true;
+ const t=normModuleTitle(m);
+ return !!t&&!UI_TAB_TITLES.has(t);
+}
+function filterLessonModules(list){
+ return Array.isArray(list)?list.filter(isLessonModule):[];
+}
 function moduleHtml(m,idx,done,open,gloss){
  const title=typeof m==='string'?('Module '+(idx+1)):((m&&(m.title||m.name))||('Module '+(idx+1)));
  const inner=highlightGlossaryHtml(moduleInnerHtml(m),gloss||[]);
@@ -1232,9 +1275,10 @@ async function load(){
  bank=norm(c);bank.forEach((q,x)=>q._idx=x);
  courseName=c.name||c.title||'Full Course';$('title').textContent=courseName;
  document.title=courseName+' — Healing Hands';
- modules=Array.isArray(c.modules)?c.modules:Array.isArray(c.lessons)?c.lessons:
+ const rawModules=Array.isArray(c.modules)?c.modules:Array.isArray(c.lessons)?c.lessons:
   Array.isArray(c.learnModules)?c.learnModules:[];
- glossary=collectGlossary(c,modules);
+ modules=filterLessonModules(rawModules);
+ glossary=collectGlossary(c,rawModules);
  $('statusCard').hidden=true;
  pendingSaved=loadLocalSaved();
  renderLessons();renderSetup();renderGlossary();renderSaved();renderResumeBanner();
