@@ -102,6 +102,10 @@ label.opt input{width:19px;height:19px;accent-color:#1479e6;vertical-align:-3px}
 .pill{display:inline-block;padding:5px 13px;border-radius:999px;color:#fff;font-weight:800;margin:3px}
 .pill.s{background:linear-gradient(90deg,#047857,#12b76a)}.pill.w{background:linear-gradient(90deg,#be123c,#f43f5e)}.pill.m{background:linear-gradient(90deg,#b45309,#f59e0b)}
 .hist td,.hist th{font-size:15px}
+.rev{border-radius:16px;padding:15px 18px;margin:12px 0;border-left:7px solid}
+.rev.ok{background:linear-gradient(135deg,#d1fae5,#ecfeff);border-color:#047857}
+.rev.no{background:linear-gradient(135deg,#ffe4e6,#fdf2f8);border-color:#be123c}
+.rev h4{margin:0 0 6px;color:#073b5c}.rev p{margin:5px 0}
 #printsheet{display:none}
 @media print{body>*{display:none!important}#printsheet{display:block!important;color:#123;font-family:system-ui,sans-serif;background:#fff}
 #printsheet img{height:64px}#printsheet h1{color:#00897b}#printsheet th{background:#0e7c86}}
@@ -167,7 +171,7 @@ label.opt input{width:19px;height:19px;accent-color:#1479e6;vertical-align:-3px}
 <button class="btn teal" id="check" type="button">Check answer</button>
 <button class="btn purple" id="next" type="button">Next ➡</button>
 </div>
-<p><small>Pick an answer, then Check — once checked it locks so your score stays honest. You can revisit any question with Previous/Next or the numbered dots, and skip ahead and come back.</small></p>
+<p><small id="quizHint">Pick an answer, then Check — once checked it locks so your score stays honest. You can revisit any question with Previous/Next or the numbered dots, and skip ahead and come back.</small></p>
 </div>
 </section>
 
@@ -177,6 +181,11 @@ label.opt input{width:19px;height:19px;accent-color:#1479e6;vertical-align:-3px}
 <div class="card teal report" id="done" hidden><h2 id="score"></h2><div id="report"></div>
 <button class="btn purple" id="printbtn" type="button">🖨 Print / Save progress report (PDF)</button>
 <button class="btn blue" id="againBtn" type="button">✏️ Practice again</button></div>
+<div class="card pink report" id="reviewCard" hidden><h2>🔍 Answer review</h2>
+<p id="reviewInfo"></p>
+<p><button class="btn blue" id="revAll" type="button">All questions</button>
+<button class="btn amber" id="revWrong" type="button">Wrong only</button></p>
+<div id="reviewList"></div></div>
 <div class="card blue report" id="savedCard"><h2>📊 Progress Report</h2><div id="savedReport"><p>No saved attempts yet for this course on this device. Finish a practice set or mock exam and your strong/weak topics will live here.</p></div>
 <button class="btn purple" id="printSavedBtn" type="button" hidden>🖨 Print / Save progress report (PDF)</button></div>
 </section>
@@ -380,7 +389,7 @@ function norm(c){const out=[];
   const q=o.question||o.stem||o.prompt, ch=o.choices||o.options;
   if(q&&Array.isArray(ch)){out.push({q,choices:ch.map(x=>typeof x==='string'?x:(x.text||x.label||JSON.stringify(x))),
    answer:(typeof o.answer==='number'?o.answer:(typeof o.correctIndex==='number'?o.correctIndex:ch.findIndex(x=>x&&x.correct))),
-   why:o.rationale||o.explanation||'',topic:topicOf(o)||ctx||'General / mixed topics'});return}
+   why:o.rationale||o.explanation||o.why||o.feedback||'',topic:topicOf(o)||ctx||'General / mixed topics'});return}
   let next=topicOf(o)||ctx;
   if(!next&&['modules','lessons','learnModules','sections','topics','categories','units'].includes(key))
    next=(typeof o.title==='string'&&o.title.trim())||(typeof o.name==='string'&&o.name.trim())||'';
@@ -461,7 +470,8 @@ function tickTimer(){
  const s=Math.floor((Date.now()-startedAt)/1000);
  $('timer').textContent='⏱ '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 }
-function answered(){return qs.filter(q=>q.checked)}
+function answered(){return qs.filter(q=>mode==='mock'?q.picked!==null:q.checked)}
+function gradeRun(){qs.forEach(q=>{if(q.picked!==null){q.checked=true;q.ok=q.picked===q.answer}})}
 function show(){
  const it=qs[i];if(!it)return;
  $('prog').textContent=(mode==='mock'?'📝 Mock exam':'✏️ Practice')+' · Question '+(i+1)+' of '+qs.length+
@@ -471,23 +481,34 @@ function show(){
  const o=$('opts');o.innerHTML='';
  it.choices.forEach((c,j)=>{
   const l=document.createElement('label');
+  const reveal=mode==='practice'&&it.checked;   // mock: no right/wrong shown until review
   l.className='opt'+(it.picked===j?' picked':'')+
-   (it.checked&&j===it.answer?' right':it.checked&&j===it.picked?' wrong':'');
+   (reveal&&j===it.answer?' right':reveal&&j===it.picked?' wrong':'');
   const r=document.createElement('input');r.type='radio';r.name='a';r.checked=it.picked===j;
-  r.disabled=it.checked;
+  r.disabled=mode==='practice'&&it.checked;
   l.appendChild(r);l.append(' '+c);
-  l.onclick=()=>{if(it.checked)return;it.picked=j;show()};
+  l.onclick=()=>{if(mode==='practice'&&it.checked)return;
+   it.picked=j;
+   if(mode==='practice'){it.checked=true;it.ok=j===it.answer}  // instant feedback on click
+   show()};
   o.appendChild(l)});
- $('why').textContent=it.checked?((it.ok?'✅ Correct. ':'❌ Not quite. ')+(it.why||'')):'';
- $('check').hidden=it.checked;
+ if(mode==='practice'&&it.checked){
+  const correctText=it.choices[it.answer]!=null?it.choices[it.answer]:'';
+  $('why').innerHTML=(it.ok?'✅ <b>Correct!</b> ':'❌ <b>Not quite.</b> The correct answer is <b>'+esc(correctText)+'</b>. ')+
+   (it.why?esc(it.why):'Rationale being added — remember, the correct answer is '+esc(correctText)+'.');
+ }else $('why').textContent='';
+ $('check').hidden=true;   // practice checks on click; mock checks at the end
+ $('quizHint').textContent=mode==='practice'?
+  'Tap an answer for instant feedback — right/wrong, the correct answer, and why. Once answered it locks so your score stays honest. Move freely with Previous/Next or the numbered dots.':
+  'Mock exam: pick answers and move freely with Previous/Next or the numbered dots — you can change any answer. No feedback until you finish, then you get a full answer review.';
  $('check').disabled=it.picked===null;
  $('prevQ').disabled=i===0;
  $('next').textContent=i===qs.length-1?'Finish ➡':'Next ➡';
  const dots=$('qdots');dots.innerHTML='';
  if(qs.length<=200)qs.forEach((q,x)=>{
   const d=document.createElement('button');d.type='button';
-  d.className='qdot'+(x===i?' cur':q.checked?(q.ok?' ok':' no'):q.picked!==null?' pick':'');
-  d.textContent=x+1;d.title='Question '+(x+1)+(q.checked?(q.ok?' — correct':' — wrong'):q.picked!==null?' — picked, not checked':'');
+  d.className='qdot'+(x===i?' cur':mode==='practice'&&q.checked?(q.ok?' ok':' no'):q.picked!==null?' pick':'');
+  d.textContent=x+1;d.title='Question '+(x+1)+(mode==='practice'&&q.checked?(q.ok?' — correct':' — wrong'):q.picked!==null?' — answered':'');
   d.onclick=()=>{i=x;show()};dots.appendChild(d)});
  tickTimer();
 }
@@ -543,6 +564,12 @@ function renderPartial(){
  if(!qs.length||runDone){card.hidden=true;return}
  const done=answered(),right=done.filter(q=>q.ok).length;
  card.hidden=false;
+ if(mode==='mock'&&!runDone){
+  $('partial').innerHTML='<p><b>📝 Mock exam in progress:</b> '+done.length+' of '+qs.length+
+   ' answered · you are on question '+(i+1)+'.</p><p>Exam rules: no scores or feedback until you finish — '+
+   'then your full answer review and strong/weak topics appear here.</p>';
+  return;
+ }
  $('partial').innerHTML='<p><b>'+(mode==='mock'?'📝 Mock exam':'✏️ Practice set')+' in progress:</b> '+
   done.length+' of '+qs.length+' answered · '+right+' correct so far'+
   (done.length?' ('+Math.round(100*right/done.length)+'% of answered)':'')+
@@ -553,6 +580,7 @@ function renderPartial(){
 }
 function finish(){
  if(!qs.length)return;
+ gradeRun();
  runDone=true;runActive=false;clearInterval(timerInt);$('timer').textContent='';
  const done=answered(),score=done.filter(q=>q.ok).length;
  const pct=qs.length?Math.round(100*score/qs.length):0,now=new Date();
@@ -582,10 +610,42 @@ function finish(){
  $('printsheet').innerHTML='<img src="logo-main.png" alt="Healing Hands Healthcare"><h1>Healing Hands Healthcare</h1>'+
   '<h2>Progress Report — '+esc(courseName)+'</h2><p>'+now.toLocaleString()+' · Score: '+score+'/'+qs.length+' ('+pct+'%)</p>'+
   reportHtml+'<p>© 2026 Derrick Collins / Healing Hands Healthcare</p>';
+ saveReview();renderReview('all');
  renderResume();showTab('report');
 }
 $('printbtn').onclick=()=>window.print();
 $('printSavedBtn').onclick=()=>window.print();
+
+/* ---------- answer review (end of run + saved in Progress Report) ---------- */
+let reviewFilter='all';
+function reviewKey(){return 'hh_review_'+(id||'course')}
+function saveReview(){
+ try{localStorage.setItem(reviewKey(),JSON.stringify({date:new Date().toISOString(),mode,courseName,
+  items:qs.map(q=>({q:q.q,choices:q.choices,picked:q.picked,answer:q.answer,why:q.why||'',topic:q.topic}))}))}catch(e){}}
+function loadReview(){try{return JSON.parse(localStorage.getItem(reviewKey())||'null')}catch(e){return null}}
+function renderReview(filter){
+ reviewFilter=filter||reviewFilter;
+ const rev=loadReview(),card=$('reviewCard');
+ if(!rev||!rev.items||!rev.items.length){card.hidden=true;return}
+ card.hidden=false;
+ const wrong=rev.items.filter(x=>x.picked!==x.answer).length;
+ $('reviewInfo').innerHTML='<b>'+esc(rev.courseName||courseName)+'</b> · '+(rev.mode==='mock'?'📝 Mock exam':'✏️ Practice set')+
+  ' · '+esc(new Date(rev.date).toLocaleString())+' · '+rev.items.length+' questions · '+wrong+' wrong. '+
+  'Every question with your answer, the correct answer, and the rationale:';
+ $('revAll').style.opacity=reviewFilter==='all'?'1':'.55';
+ $('revWrong').style.opacity=reviewFilter==='wrong'?'1':'.55';
+ const items=rev.items.map((x,n)=>({x,n})).filter(({x})=>reviewFilter==='all'||x.picked!==x.answer);
+ $('reviewList').innerHTML=items.length?items.map(({x,n})=>{
+  const ok=x.picked===x.answer,correctText=x.choices[x.answer]!=null?x.choices[x.answer]:'';
+  return '<div class="rev '+(ok?'ok':'no')+'"><h4>'+(ok?'✅':'❌')+' Question '+(n+1)+' · '+esc(x.topic||'')+'</h4>'+
+   '<p><b>'+esc(x.q)+'</b></p>'+
+   '<p>Your answer: <b>'+(x.picked===null?'— not answered —':esc(x.choices[x.picked]))+'</b></p>'+
+   (ok?'':'<p>Correct answer: <b>'+esc(correctText)+'</b></p>')+
+   '<p>'+(x.why?esc(x.why):'Rationale being added — remember, the correct answer is '+esc(correctText)+'.')+'</p></div>';
+ }).join(''):'<p>🎉 Nothing wrong — every answer was correct.</p>';
+}
+$('revAll').onclick=()=>renderReview('all');
+$('revWrong').onclick=()=>renderReview('wrong');
 
 /* ---------- load (gated fetch, tool redirect, stale-token handling) ---------- */
 function statusError(title,msg,showCodeLink){
@@ -596,7 +656,7 @@ function statusError(title,msg,showCodeLink){
   '<a class="btn purple big" href="course-access.html?resource='+encodeURIComponent(id)+'&tab=trial">🎁 Try 3 days — $1.99</a>':'';
 }
 async function load(){
- renderSaved();showSession();
+ renderSaved();renderReview('all');showSession();
  if(id.startsWith('tool-')){
   $('title').textContent='Opening full tool…';
   $('statusTitle').textContent='Opening full tool…';$('status').textContent='Loading…';
