@@ -26,15 +26,17 @@ padding:10px 14px;border-radius:999px;font-family:inherit;white-space:nowrap}
 .topnav .n-practice{background:linear-gradient(90deg,#0891b2,#1479e6)}
 .topnav .n-mock{background:linear-gradient(90deg,#d97706,#db2777)}
 .topnav .n-report{background:linear-gradient(90deg,#7c3aed,#db2777)}
+.topnav .n-glossary{background:linear-gradient(90deg,#0d9488,#7c3aed)}
 .topnav .n-access{background:linear-gradient(90deg,#1479e6,#00897b)}
 .topnav .n-back{background:linear-gradient(90deg,#475569,#073b5c)}
 .tabs{position:sticky;top:64px;z-index:50;display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px;padding:8px;border-radius:20px;
 background:linear-gradient(90deg,rgba(0,137,123,.94),rgba(20,121,230,.94) 45%,rgba(124,58,237,.94) 75%,rgba(219,39,119,.94));box-shadow:0 12px 28px rgba(7,59,92,.32)}
-.tab{flex:1;min-width:140px;border:0;cursor:pointer;border-radius:14px;padding:14px 8px;font-size:16px;font-weight:900;color:#fff;opacity:.62;transition:opacity .15s,transform .15s}
+.tab{flex:1;min-width:128px;border:0;cursor:pointer;border-radius:14px;padding:14px 8px;font-size:16px;font-weight:900;color:#fff;opacity:.62;transition:opacity .15s,transform .15s}
 .tab[data-tab="lessons"]{background:linear-gradient(90deg,#00897b,#12b76a)}
 .tab[data-tab="practice"]{background:linear-gradient(90deg,#0891b2,#1479e6)}
 .tab[data-tab="mock"]{background:linear-gradient(90deg,#d97706,#db2777)}
 .tab[data-tab="report"]{background:linear-gradient(90deg,#7c3aed,#db2777)}
+.tab[data-tab="glossary"]{background:linear-gradient(90deg,#0d9488,#7c3aed)}
 .tab[aria-selected="true"]{opacity:1;transform:scale(1.03);outline:3px solid rgba(255,255,255,.85);outline-offset:-3px}
 .card{border-radius:20px;padding:20px;margin:14px 0;box-shadow:0 10px 26px rgba(7,59,92,.16);border:2px solid rgba(255,255,255,.55)}
 .card.teal{background:linear-gradient(140deg,#ccfbf1,#a7f3d0 55%,#bae6fd)}
@@ -112,10 +114,51 @@ label.opt input{width:19px;height:19px;accent-color:#1479e6;vertical-align:-3px}
 .rev.ok{background:linear-gradient(135deg,#d1fae5,#ecfeff);border-color:#047857}
 .rev.no{background:linear-gradient(135deg,#ffe4e6,#fdf2f8);border-color:#be123c}
 .rev h4{margin:0 0 6px;color:#073b5c}.rev p{margin:5px 0}
+
+/* glossary: searchable plain-English terms + tap-to-define in lessons */
+.gloss-search-label{font-weight:900;color:#073b5c}
+.gloss-search-row{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+.gloss-search-row input{flex:1;min-width:220px;font-size:17px;padding:13px 16px;border-radius:999px;
+border:3px solid rgba(124,58,237,.45);background:linear-gradient(90deg,#ecfeff,#fdf2f8);color:#0b2b3a;font-family:inherit}
+.gloss-search-row input:focus{outline:3px solid #0d9488;outline-offset:1px}
+.gloss-count{display:inline-block;background:linear-gradient(90deg,#0d9488,#7c3aed);color:#fff;
+font-weight:900;padding:6px 15px;border-radius:999px}
+.gloss-letter{margin:22px 0 10px;color:#fff;padding:8px 16px;border-radius:14px;font-size:20px;
+display:flex;justify-content:space-between;align-items:center;box-shadow:0 6px 16px rgba(7,59,92,.22)}
+.gloss-letter span{font-size:13px;background:rgba(255,255,255,.28);padding:2px 11px;border-radius:999px}
+.gloss-letter.g0{background:linear-gradient(90deg,#00897b,#12b76a)}
+.gloss-letter.g1{background:linear-gradient(90deg,#0891b2,#1479e6)}
+.gloss-letter.g2{background:linear-gradient(90deg,#1479e6,#7c3aed)}
+.gloss-letter.g3{background:linear-gradient(90deg,#7c3aed,#db2777)}
+.gloss-letter.g4{background:linear-gradient(90deg,#db2777,#f59e0b)}
+.gloss-letter.g5{background:linear-gradient(90deg,#059669,#0891b2)}
+.gloss-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.gloss-card{border-radius:16px;padding:15px 17px;border:2px solid rgba(255,255,255,.6);
+box-shadow:0 8px 20px rgba(7,59,92,.14)}
+.gloss-card h3{margin:0 0 5px;color:#073b5c;font-size:18px}
+.gloss-card p{margin:0;font-size:16px}
+.gloss-card.g0{background:linear-gradient(140deg,#ccfbf1,#a7f3d0 55%,#bae6fd)}
+.gloss-card.g1{background:linear-gradient(140deg,#dbeafe,#bae6fd 55%,#ccfbf1)}
+.gloss-card.g2{background:linear-gradient(140deg,#ede9fe,#ddd6fe 50%,#fbcfe8)}
+.gloss-card.g3{background:linear-gradient(140deg,#fce7f3,#fbcfe8 55%,#ede9fe)}
+.gloss-card.g4{background:linear-gradient(140deg,#fef3c7,#fde68a 55%,#fecdd3)}
+.gloss-card.g5{background:linear-gradient(140deg,#ecfeff,#d1fae5 55%,#ede9fe)}
+.gloss-term{font:inherit;color:inherit;cursor:pointer;border:0;border-bottom:3px dotted #7c3aed;
+background:linear-gradient(90deg,rgba(13,148,136,.20),rgba(124,58,237,.20),rgba(219,39,119,.20));
+border-radius:7px;padding:0 4px;margin:0}
+.gloss-term:hover,.gloss-term:focus-visible{background:linear-gradient(90deg,rgba(13,148,136,.38),rgba(124,58,237,.38),rgba(219,39,119,.38));outline:2px solid #7c3aed;outline-offset:1px}
+.gloss-pop{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:90;width:min(720px,calc(100vw - 24px));
+color:#fff;border-radius:20px;padding:16px 20px 14px;border:3px solid rgba(255,255,255,.7);
+background:linear-gradient(110deg,#047857,#0891b2 35%,#7c3aed 72%,#db2777);box-shadow:0 18px 44px rgba(7,59,92,.45)}
+.gloss-pop h3{margin:0 34px 4px 0;color:#fff;font-size:21px}
+.gloss-pop p{margin:0 0 10px;font-size:17px;color:#f0fdfa}
+.gloss-pop .gloss-pop-close{position:absolute;top:10px;right:12px;border:0;cursor:pointer;width:34px;height:34px;
+border-radius:999px;background:rgba(255,255,255,.25);color:#fff;font-size:17px;font-weight:900}
+.gloss-pop .btn{background:linear-gradient(90deg,#f59e0b,#db2777)}
 #printsheet{display:none}
 @media print{body>*{display:none!important}#printsheet{display:block!important;color:#123;font-family:system-ui,sans-serif;background:#fff}
 #printsheet img{height:64px}#printsheet h1{color:#00897b}#printsheet th{background:#0e7c86}}
-@media(max-width:640px){.tab{min-width:44%;font-size:15px;padding:12px 4px}.mod-body{padding:4px 15px 16px;font-size:16px}}
+@media(max-width:640px){.tab{min-width:29%;font-size:14px;padding:12px 4px}.mod-body{padding:4px 15px 16px;font-size:16px}}
 </style></head><body>
 <header><a class="home" id="headerHome" href="https://healinghandshc.github.io/healing-hands-healthcare/">🏠 Home</a>
 <h1 id="title">Full Course</h1><p>Learn the material first — then practice, take a mock exam, and check your progress. © 2026 Derrick Collins / Healing Hands Healthcare</p>
@@ -129,6 +172,7 @@ label.opt input{width:19px;height:19px;accent-color:#1479e6;vertical-align:-3px}
 <button type="button" class="n-practice" id="navPractice">✏️ Practice setup</button>
 <button type="button" class="n-mock" id="navMock">📝 Mock exam</button>
 <button type="button" class="n-report" id="navReport">📊 Progress report</button>
+<button type="button" class="n-glossary" id="navGlossary">📖 Glossary</button>
 <a class="n-access" id="navAccess" href="shift-pickup.html">🔑 My Access</a>
 <button type="button" class="n-back" id="navBack">⬅ Back</button>
 </nav>
@@ -137,6 +181,7 @@ label.opt input{width:19px;height:19px;accent-color:#1479e6;vertical-align:-3px}
 <button class="tab" role="tab" data-tab="practice" aria-selected="false">✏️ Practice questions</button>
 <button class="tab" role="tab" data-tab="mock" aria-selected="false">📝 Mock exam</button>
 <button class="tab" role="tab" data-tab="report" aria-selected="false">📊 Progress report</button>
+<button class="tab" role="tab" data-tab="glossary" aria-selected="false">📖 Glossary</button>
 </nav>
 <div class="card amber" id="statusCard"><h2 id="statusTitle">Loading your course…</h2><p id="status">One moment.</p><p id="statusAction"></p></div>
 
@@ -196,8 +241,25 @@ label.opt input{width:19px;height:19px;accent-color:#1479e6;vertical-align:-3px}
 <div class="card blue report" id="savedCard"><h2>📊 Progress Report</h2><div id="savedReport"><p>No saved attempts yet for this course on this device. Finish a practice set or mock exam and your strong/weak topics will live here.</p></div>
 <button class="btn purple" id="printSavedBtn" type="button" hidden>🖨 Print / Save progress report (PDF)</button></div>
 </section>
+<section id="panel-glossary" role="tabpanel" hidden>
+<div class="card purple">
+<h2>📖 Glossary — words in plain English</h2>
+<p>Don't know a word? Look it up here. Every term is explained in simple, plain English. In the lessons, highlighted words work too — tap one and its meaning pops up right there.</p>
+<label class="gloss-search-label" for="glossSearch">Search terms or meanings</label>
+<div class="gloss-search-row"><input id="glossSearch" type="search" autocomplete="off"
+placeholder="🔎 Search — e.g. sepsis, blood pressure, breathing…">
+<button type="button" class="btn amber" id="glossClear" hidden>Clear search</button></div>
+<p><span class="gloss-count" id="glossCount">0 terms</span></p>
+<div id="glossList"><div class="empty-note">📖 Glossary terms will appear here when your course loads. You can search them by the word itself or by what it means.</div></div>
+</div>
+</section>
 <div id="printsheet"></div>
 </main>
+<div id="glossPop" class="gloss-pop" hidden role="dialog" aria-live="polite" aria-label="Word definition">
+<button type="button" class="gloss-pop-close" id="glossPopClose" aria-label="Close definition">✕</button>
+<h3 id="glossPopTerm"></h3><p id="glossPopDef"></p>
+<button type="button" class="btn" id="glossPopOpen">📖 See in Glossary</button>
+</div>
 <script>
 // Course JSON is fetched only from the gated Healing Hands Worker
 // (owner session or approved code). No question bank is in this page.
@@ -317,6 +379,212 @@ function fieldsHtml(obj){
   seen.add(cls);out+='<div class="sub '+cls+'"><h4>'+label+'</h4>'+inner+'</div>'}
  return out;
 }
+
+/* ---------- glossary: plain-English terms ----------
+   Data priority (first definition of a term wins, case-insensitive):
+   1) course.glossary — [{term,definition}] or {term:definition}
+   2) modules[].glossary — same shapes
+   3) fallback: auto-collect "**Term** — definition" patterns written
+      in the lesson text itself.
+   Everything is escaped at render; definitions are plain text. */
+function glossKey(term){return String(term==null?'':term).trim().toLowerCase().replace(/\s+/g,' ')}
+function glossClean(s){return String(s==null?'':s)
+ .replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/\*\*([^*]+)\*\*/g,'$1')
+ .replace(/`([^`]+)`/g,'$1').replace(/\s+/g,' ').trim()}
+function glossAdd(map,term,definition){
+ term=glossClean(term).replace(/:$/,'').trim();
+ definition=String(definition==null?'':definition).replace(/\s+/g,' ').trim();
+ if(term.length<2||term.length>80||definition.length<3)return;
+ const k=glossKey(term);if(!k||map.has(k))return;
+ map.set(k,{term:term,definition:definition});
+}
+function glossDefOf(v){
+ if(typeof v==='string')return v;
+ if(v&&typeof v==='object')return v.definition||v.def||v.meaning||v.plainEnglish||
+  v.plain_english||v.description||v.text||'';
+ return '';
+}
+function glossAddInput(map,input){
+ if(!input)return;
+ if(Array.isArray(input)){for(const item of input){
+   if(typeof item==='string'){
+    const m=item.match(/^(.{2,80}?)(?:\s*(?:—|–|:|-)\s*)(.+)$/);
+    if(m)glossAdd(map,m[1],m[2]);
+   }else if(item&&typeof item==='object'){
+    glossAdd(map,item.term||item.name||item.word||item.title||'',glossDefOf(item));
+   }}
+  return}
+ if(typeof input==='object')
+  for(const[term,val]of Object.entries(input))glossAdd(map,term,glossDefOf(val));
+}
+function glossFieldTexts(val,out){
+ if(typeof val==='string'){if(val.trim())out.push(val);return}
+ if(Array.isArray(val)){val.forEach(x=>glossFieldTexts(x,out));return}
+ if(val&&typeof val==='object')
+  for(const k of['text','body','content','summary'])
+   if(typeof val[k]==='string'&&val[k].trim())out.push(val[k]);
+}
+function glossLessonTexts(m,out){
+ out=out||[];
+ if(typeof m==='string'){if(m.trim())out.push(m);return out}
+ if(!m||typeof m!=='object')return out;
+ for(const k of['body','text','content','summary'])
+  if(typeof m[k]==='string'&&m[k].trim())out.push(m[k]);
+ for(const[key]of FIELD_DEFS)glossFieldTexts(m[key],out);
+ if(Array.isArray(m.sections))for(const sec of m.sections)glossLessonTexts(sec,out);
+ return out;
+}
+const GLOSS_STOP=new Set(['note','warning','example','remember','important','key point',
+ 'key points','tip','caution','answer','question','objective','objectives','summary',
+ 'overview','introduction','conclusion','yes','no','true','false']);
+function glossAutoCollect(map,texts){
+ const re=/\*\*([^*]{2,80}?)(?::\*\*\s+|\*\*\s*(?:—|–|-|:)\s*)([^\n]+)/g;
+ for(const text of texts){
+  let m;re.lastIndex=0;
+  while((m=re.exec(String(text)))!==null){
+   // Several definitions can share one line: resume scanning at the
+   // next "**Term** —" inside this match instead of swallowing it.
+   const nextAt=m[2].search(/\s\*\*[^*]+\*\*\s*(?:—|–|-|:)/);
+   if(nextAt>=0)re.lastIndex=m.index+(m[0].length-m[2].length)+nextAt+1;
+   const term=glossClean(m[1]).replace(/:$/,'').trim();
+   let def=glossClean(m[2].split(/\s+\*\*[^*]+\*\*\s*(?:—|–|-|:)/)[0].split('|')[0]);
+   def=def.replace(/^[—–:\-]\s*/,'').trim();
+   if(def.length>260){const cut=def.slice(0,260),dot=cut.lastIndexOf('. ');
+    def=(dot>80?cut.slice(0,dot+1):cut.trim()+'…')}
+   if(term.split(/\s+/).length>7||/[.!?;]/.test(term)||/^\d+$/.test(term))continue;
+   if(GLOSS_STOP.has(glossKey(term))||def.length<10||/^https?:/i.test(def))continue;
+   glossAdd(map,term,def);
+  }
+ }
+}
+function collectGlossary(course,mods){
+ const map=new Map();
+ if(course&&typeof course==='object')glossAddInput(map,course.glossary);
+ if(Array.isArray(mods))for(const m of mods)
+  if(m&&typeof m==='object')glossAddInput(map,m.glossary);
+ if(Array.isArray(mods)){
+  const texts=[];for(const m of mods)glossLessonTexts(m,texts);
+  glossAutoCollect(map,texts);
+ }
+ return [...map.values()].sort((a,b)=>a.term.localeCompare(b.term,undefined,{sensitivity:'base'}));
+}
+function filterGlossary(entries,query){
+ const list=Array.isArray(entries)?entries:[];
+ const q=glossKey(query||'');
+ if(!q)return list.slice();
+ return list.filter(e=>glossKey(e.term+' '+e.definition).includes(q));
+}
+function glossaryCountText(entries,query){
+ const total=Array.isArray(entries)?entries.length:0;
+ const shown=filterGlossary(entries,query).length;
+ if(glossKey(query||''))return 'Showing '+shown+' of '+total+' term'+(total===1?'':'s');
+ return total+' term'+(total===1?'':'s')+' — plain English';
+}
+function glossaryListHtml(entries,query){
+ const list=Array.isArray(entries)?entries:[];
+ if(!list.length)return '<div class="empty-note">📖 No glossary terms yet for this course — '+
+  'they are being added. Meanwhile, hard words in the lessons are explained right where they appear.</div>';
+ const shown=filterGlossary(list,query)
+  .sort((a,b)=>a.term.localeCompare(b.term,undefined,{sensitivity:'base'}));
+ if(!shown.length)return '<div class="empty-note">🔎 No terms match “'+esc(query||'')+
+  '”. Try a shorter word, or search by what it means. '+
+  '<button type="button" class="btn amber" data-gloss-clear="1">Clear search</button></div>';
+ let html='',letter=null,cardN=0;
+ const groups=new Map();
+ for(const e of shown){
+  const first=(e.term.trim()[0]||'#').toUpperCase();
+  const key=/[A-Z]/.test(first)?first:'#';
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(e);
+ }
+ let groupN=0;
+ for(const[key,items]of groups){
+  html+='<h3 class="gloss-letter g'+(groupN%6)+'">'+esc(key)+
+   '<span>'+items.length+' term'+(items.length===1?'':'s')+'</span></h3><div class="gloss-grid">';
+  for(const e of items)
+   html+='<article class="gloss-card g'+(cardN++%6)+'"><h3>'+esc(e.term)+'</h3><p>'+
+    esc(e.definition)+'</p></article>';
+  html+='</div>';groupN++;
+ }
+ return html;
+}
+/* First-use tap-to-define: highlight each glossary term once per
+   module in the rendered (already-escaped) lesson HTML. Headings,
+   code, links, and tables are skipped. Matching runs on text nodes
+   only, so generated tags/attributes are never touched, and the
+   matched text is the escaped slice itself — no unescaping, no XSS. */
+function glossAliases(entries){
+ const exact=new Map(),variants=new Map();
+ const addAlias=(map,alias,idx)=>{
+  alias=String(alias||'').trim();if(alias.length<2)return;
+  const k=esc(alias).toLowerCase();
+  if(!exact.has(k)&&!map.has(k))map.set(k,{alias:k,idx:idx});
+ };
+ (entries||[]).forEach((e,idx)=>{
+  const term=String(e.term||'').trim();if(!term)return;
+  addAlias(exact,term,idx);
+  const paren=term.match(/^(.*?)\s*\(([^)]+)\)\s*$/);
+  if(paren){addAlias(exact,paren[1],idx);addAlias(exact,paren[2],idx)}
+  term.split(/\s*\/\s*/).forEach(part=>{
+   addAlias(exact,part,idx);
+   const p2=part.match(/^(.*?)\s*\(([^)]+)\)\s*$/);
+   if(p2){addAlias(exact,p2[1],idx);addAlias(exact,p2[2],idx)}
+  });
+ });
+ for(const{alias,idx}of[...exact.values()]){
+  if(!/[a-z]$/.test(alias))continue;
+  if(!alias.endsWith('s'))addAlias(variants,alias+'s',idx);
+  else if(alias.length>3)addAlias(variants,alias.slice(0,-1),idx);
+ }
+ return [...exact.values(),...variants.values()]
+  .sort((a,b)=>b.alias.length-a.alias.length);
+}
+function highlightGlossaryHtml(html,entries){
+ if(!html||!Array.isArray(entries)||!entries.length)return html||'';
+ const aliases=glossAliases(entries);
+ if(!aliases.length)return html;
+ const used=new Set(),skipTags=new Set(['h1','h2','h3','h4','h5','h6','code','a','table','button','script','style','summary']);
+ const isWordChar=c=>!!c&&/[a-z0-9]/i.test(c);
+ function highlightText(seg){
+  const lower=seg.toLowerCase();
+  let pos=0,out='';
+  while(pos<seg.length){
+   let best=null;
+   for(const a of aliases){
+    if(used.has(a.idx))continue;
+    let from=pos,at=-1;
+    while((at=lower.indexOf(a.alias,from))!==-1){
+     if(!isWordChar(seg[at-1])&&!isWordChar(seg[at+a.alias.length]))break;
+     from=at+1;
+    }
+    if(at===-1)continue;
+    if(!best||at<best.at||(at===best.at&&a.alias.length>best.alias.length))
+     best={at:at,alias:a.alias,idx:a.idx};
+   }
+   if(!best)break;
+   const e=entries[best.idx],matched=seg.slice(best.at,best.at+best.alias.length);
+   out+=seg.slice(pos,best.at)+
+    '<button type="button" class="gloss-term" data-gloss="'+best.idx+
+    '" title="'+esc(e.term+': '+e.definition)+
+    '" aria-label="'+esc('Define '+e.term+': '+e.definition)+'">'+matched+'</button>';
+   used.add(best.idx);pos=best.at+best.alias.length;
+  }
+  return out+seg.slice(pos);
+ }
+ const parts=String(html).split(/(<[^>]+>)/g);
+ let skipDepth=0;
+ return parts.map(part=>{
+  if(part.startsWith('<')){
+   const m=part.match(/^<\s*(\/?)\s*([a-z0-9]+)/i);
+   if(m&&skipTags.has(m[2].toLowerCase())){
+    if(m[1])skipDepth=Math.max(0,skipDepth-1);
+    else if(!/\/>$/.test(part))skipDepth++;
+   }
+   return part;
+  }
+  return skipDepth>0?part:highlightText(part);
+ }).join('');
+}
 const GRADS=['linear-gradient(100deg,#00897b,#12b76a)','linear-gradient(100deg,#0891b2,#1479e6)',
  'linear-gradient(100deg,#1479e6,#7c3aed)','linear-gradient(100deg,#7c3aed,#db2777)',
  'linear-gradient(100deg,#db2777,#f59e0b)','linear-gradient(100deg,#059669,#0891b2)'];
@@ -340,9 +608,9 @@ function moduleInnerHtml(m){
  }
  return out;
 }
-function moduleHtml(m,idx,done,open){
+function moduleHtml(m,idx,done,open,gloss){
  const title=typeof m==='string'?('Module '+(idx+1)):((m&&(m.title||m.name))||('Module '+(idx+1)));
- const inner=moduleInnerHtml(m);
+ const inner=highlightGlossaryHtml(moduleInnerHtml(m),gloss||[]);
  const bodyHtml=inner.trim()?inner:
   '<div class="empty-note">📖 Lesson content is being added for this module — check back soon. '+
   'Meanwhile, the Practice questions and Mock exam tabs above are ready when you are.</div>';
@@ -412,6 +680,8 @@ function showTab(name,keepScroll){
  document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===name?'true':'false'));
  const quizNames=['practice','mock'];
  $('panel-lessons').hidden=name!=='lessons';
+ $('panel-glossary').hidden=name!=='glossary';
+ if(name==='glossary')renderGlossary();
  $('panel-report').hidden=name!=='report';
  $('panel-quiz').hidden=!(runActive&&!runPaused&&quizNames.includes(name));
  $('panel-practice').hidden=!(name==='practice'&&!(runActive&&!runPaused));
@@ -434,6 +704,7 @@ $('navLessons').onclick=()=>{showTab('lessons');
 $('navPractice').onclick=()=>goSetup('practice');
 $('navMock').onclick=()=>goSetup('mock');
 $('navReport').onclick=()=>showTab('report');
+$('navGlossary').onclick=()=>showTab('glossary');
 $('navBack').onclick=()=>{if(!confirmLeave())return;
  if(history.length>1)history.back();else location.href='https://healinghandshc.github.io/healing-hands-healthcare/'};
 ['navHome','navAccess','headerHome'].forEach(idn=>{const a=$(idn);
@@ -456,7 +727,7 @@ function norm(c){const out=[];
  walk(c,'','');return out}
 
 /* ---------- lessons ---------- */
-let modules=[];
+let modules=[],glossary=[],glossQuery='',glossPopTerm='';
 function lessonsKey(){return 'hh_lessons_'+(id||'course')}
 function loadDone(){try{return JSON.parse(localStorage.getItem(lessonsKey())||'{}')}catch(e){return{}}}
 function lessonProgress(){
@@ -471,7 +742,7 @@ function renderLessons(){
  if(!modules.length){box.innerHTML='<div class="card amber"><div class="empty-note">📖 Lesson content is being added for this course — check back soon. The Practice questions and Mock exam tabs above are ready when you are.</div></div>';
   lessonProgress();return}
  const uiExp=loadUi().expanded;
- box.innerHTML=modules.map((m,x)=>moduleHtml(m,x,!!done[x],Array.isArray(uiExp)?uiExp.includes(x):x===0)).join('');
+ box.innerHTML=modules.map((m,x)=>moduleHtml(m,x,!!done[x],Array.isArray(uiExp)?uiExp.includes(x):x===0,glossary)).join('');
  box.querySelectorAll('.mod-head').forEach(h=>h.onclick=e=>{
   if(e.target.closest('[data-done-label]'))return;
   const body=box.querySelector('[data-mod-body="'+h.dataset.mod+'"]');
@@ -484,6 +755,41 @@ function renderLessons(){
   lessonProgress()});
  lessonProgress();
 }
+
+
+/* ---------- glossary tab + tap-to-define popover ---------- */
+function renderGlossary(){
+ const list=$('glossList');if(!list)return;
+ list.innerHTML=glossaryListHtml(glossary,glossQuery);
+ $('glossCount').textContent=glossaryCountText(glossary,glossQuery);
+ $('glossClear').hidden=!glossQuery;
+ list.querySelectorAll('[data-gloss-clear]').forEach(b=>b.onclick=clearGlossSearch);
+}
+function clearGlossSearch(){
+ glossQuery='';$('glossSearch').value='';renderGlossary();$('glossSearch').focus();
+}
+$('glossSearch').addEventListener('input',e=>{glossQuery=e.target.value;renderGlossary()});
+$('glossClear').onclick=clearGlossSearch;
+function hideGlossPop(){$('glossPop').hidden=true}
+function showGlossPop(idx){
+ const e=glossary[idx];if(!e)return;
+ glossPopTerm=e.term;
+ $('glossPopTerm').textContent='📖 '+e.term;
+ $('glossPopDef').textContent=e.definition;
+ $('glossPop').hidden=false;
+}
+$('glossPopClose').onclick=hideGlossPop;
+$('glossPopOpen').onclick=()=>{
+ hideGlossPop();
+ glossQuery=glossPopTerm;$('glossSearch').value=glossPopTerm;
+ renderGlossary();showTab('glossary');
+};
+document.addEventListener('click',e=>{
+ const t=e.target.closest?e.target.closest('.gloss-term'):null;
+ if(t){showGlossPop(Number(t.dataset.gloss));return}
+ if(!$('glossPop').hidden&&!(e.target.closest&&e.target.closest('#glossPop')))hideGlossPop();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hideGlossPop()});
 
 /* ---------- setup: practice counts + mock ---------- */
 const COUNTS=[10,25,50,75,100,150];
@@ -876,7 +1182,7 @@ function statusError(title,msg,showCodeLink){
   '<a class="btn purple big" href="course-access.html?resource='+encodeURIComponent(id)+'&tab=trial">🎁 Try 3 days — $1.99</a>':'';
 }
 async function load(){
- renderSaved();renderReview('all');showSession();
+ renderSaved();renderReview('all');renderGlossary();showSession();
  const COURSE_TOOLS=['tool-resp','tool-nursing-review','tool-acls-code'];
  if(id.startsWith('tool-')&&!COURSE_TOOLS.includes(id)){
   $('title').textContent='Opening full tool…';
@@ -928,10 +1234,11 @@ async function load(){
  document.title=courseName+' — Healing Hands';
  modules=Array.isArray(c.modules)?c.modules:Array.isArray(c.lessons)?c.lessons:
   Array.isArray(c.learnModules)?c.learnModules:[];
+ glossary=collectGlossary(c,modules);
  $('statusCard').hidden=true;
  pendingSaved=loadLocalSaved();
- renderLessons();renderSetup();renderSaved();renderResumeBanner();
- const ui=loadUi(),startTab=['lessons','practice','mock','report'].includes(ui.tab)?ui.tab:'lessons';
+ renderLessons();renderSetup();renderGlossary();renderSaved();renderResumeBanner();
+ const ui=loadUi(),startTab=['lessons','practice','mock','report','glossary'].includes(ui.tab)?ui.tab:'lessons';
  restoringUi=true;showTab(startTab,true);restoringUi=false;
  if(startTab==='lessons'&&ui.scrollY>0)setTimeout(()=>window.scrollTo(0,ui.scrollY),60);
  fetchServerRun();
