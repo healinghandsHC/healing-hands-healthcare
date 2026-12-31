@@ -579,8 +579,8 @@ async function hhCreateAccessCode(db,env,opts){
     const what=res.kind==='course'
       ?'Your access runs for '+days+' days, through '+expText+'. This code opens this course only.'
       :'Use your code by '+expText+' to download your copy. This code opens this title only.';
-    emailSent=await hhSendMail(env,email,'Your Healing Hands access: '+res.title,
-      'Hello '+name+',\n\nDerrick Collins / Healing Hands Healthcare shared this with you: '+res.title+'\n\n1. Open this link: '+link+'\n2. Enter your email ('+email+') and this access code: '+code+'\n\n'+what+'\nPlease do not forward the code — it is issued to you personally.\n\n© 2026 Derrick Collins / Healing Hands Healthcare. All rights reserved.\nQuestions: healinghandstogether@gmail.com');
+    emailSent=await hhSendMail(env,email,(opts.purchased?'Thank you for your purchase — your Healing Hands access: ':'Your Healing Hands access: ')+res.title,
+      'Hello '+name+',\n\n'+(opts.purchased?'Thank you for your purchase. Your personal access code for ':'Derrick Collins / Healing Hands Healthcare shared this with you: ')+res.title+(opts.purchased?' is below.':'')+'\n\n1. Open this link: '+link+'\n2. Enter your email ('+email+') and this access code: '+code+'\n\n'+what+'\nPlease do not forward the code — it is issued to you personally.\n\n© 2026 Derrick Collins / Healing Hands Healthcare. All rights reserved.\nQuestions: healinghandstogether@gmail.com');
   }
   try{await db.sql("INSERT INTO audit_log (id,status,payload) VALUES ($1,$2,$3::jsonb)",[k(),'access_code_created',JSON.stringify({resourceId:opts.resourceId,email:email,emailSent:emailSent})])}catch(e){}
   return{id:id,code:code,link:link,email:email,name:name,resourceId:opts.resourceId,resourceTitle:res.title,kind:res.kind,days:days,expiresAt:expires.toISOString(),emailSent:emailSent};
@@ -1347,11 +1347,227 @@ async function hhHandleJobs(req,env,url,path,method){
   return hhErr(req,404,'Not found');
 }
 
+
+/* ===== Healing Hands paid course sales (Dec 31, 2026) =====
+   Approved pricing per course/tool: 30 days $49, 90 days $99, 180 days $149.
+   Stripe-hosted Checkout only: no card details ever touch this site/Worker.
+   Access is granted ONLY from a signature-verified Stripe webhook after
+   payment_status=paid and amount match — never from the success redirect.
+   Until Derrick connects Stripe and sets STRIPE_SECRET_KEY +
+   STRIPE_WEBHOOK_SECRET as Worker secrets, checkout returns
+   payments_not_connected and the free preview / request-access flow is
+   the path. Review-for-extension: a verified code holder whose access
+   expires within 7 days can leave one review (1-5 stars, one sentence)
+   for a one-time +7 day extension on that same code. */
+const HH_PRICES={30:4900,90:9900,180:14900};
+let hhSalesReady=false;
+async function hhSalesDb(env){
+  const db=await hhAccessDb(env);
+  if(!hhSalesReady){
+    await db.sql("CREATE TABLE IF NOT EXISTS course_orders (id text PRIMARY KEY, stripe_session_id text, stripe_payment_intent text, person_name text, person_email text, resource_id text, resource_title text, days int, amount_cents int, currency text DEFAULT 'usd', status text DEFAULT 'pending', access_code_id text, created_at timestamptz DEFAULT now(), paid_at timestamptz, updated_at timestamptz DEFAULT now())");
+    await db.sql("CREATE INDEX IF NOT EXISTS course_orders_session_idx ON course_orders (stripe_session_id)");
+    await db.sql("CREATE TABLE IF NOT EXISTS course_reviews (id text PRIMARY KEY, code_id text UNIQUE, person_email text, resource_id text, resource_title text, stars int, review_text text, extension_granted boolean DEFAULT false, created_at timestamptz DEFAULT now())");
+    await db.sql("ALTER TABLE access_codes ADD COLUMN IF NOT EXISTS review_extension_used boolean DEFAULT false");
+    await db.sql("ALTER TABLE access_codes ADD COLUMN IF NOT EXISTS expiry_offer_sent_at timestamptz");
+    hhSalesReady=true;
+  }
+  return db;
+}
+function hhHex(buf){return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('')}
+async function hhStripeSigOk(env,raw,header){
+  if(!env.STRIPE_WEBHOOK_SECRET||!header)return false;
+  let t='',sigs=[];
+  for(const part of String(header).split(',')){
+    const i=part.indexOf('=');if(i<0)continue;
+    const k=part.slice(0,i).trim(),v=part.slice(i+1).trim();
+    if(k==='t')t=v;if(k==='v1')sigs.push(v);
+  }
+  if(!t||!sigs.length)return false;
+  if(Math.abs(Date.now()/1000-Number(t))>300)return false;
+  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(env.STRIPE_WEBHOOK_SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+  const mac=hhHex(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(t+'.'+raw)));
+  return sigs.some(sig=>{
+    if(sig.length!==mac.length)return false;
+    let diff=0;for(let i=0;i<mac.length;i++)diff|=sig.charCodeAt(i)^mac.charCodeAt(i);
+    return diff===0;
+  });
+}
+async function hhSendExpiryOffers(env){
+  const db=await hhSalesDb(env);
+  const rows=await db.sql("SELECT * FROM access_codes WHERE status='active' AND kind='course' AND COALESCE(review_extension_used,false)=false AND expiry_offer_sent_at IS NULL AND expires_at>now() AND expires_at<=now()+interval '7 days' ORDER BY expires_at LIMIT 100");
+  let sent=0;
+  for(const row of rows){
+    const expText=new Date(row.expires_at).toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric',timeZone:'America/New_York'});
+    const link=HH_SITE+'course-access.html?resource='+encodeURIComponent(row.resource_id)+'&tab=review';
+    const ok=await hhSendMail(env,row.person_email,'Your Healing Hands access ends '+expText+' — review for 7 more days free',
+      'Hello '+(row.person_name||'')+',\n\nYour access to '+(row.resource_title||row.resource_id)+' runs through '+expText+'.\n\nHow did it help you? Leave a quick review (1-5 stars, one sentence) and we will add 7 more days to your same access code, free:\n'+link+'\n\nEnter the email this was sent to ('+row.person_email+') and your existing access code. One review extension per code.\n\nNeed more time than that? You can also buy 30 days for $49, 90 days for $99, or 180 days for $149 on the same page.\n\n© 2026 Derrick Collins / Healing Hands Healthcare. All rights reserved.\nQuestions: healinghandstogether@gmail.com');
+    if(ok){await db.sql("UPDATE access_codes SET expiry_offer_sent_at=now() WHERE id=$1",[row.id]);sent++;}
+  }
+  return{checked:rows.length,sent:sent};
+}
+async function hhHandleSales(req,env,url,path,method){
+  if(method==='OPTIONS')return hhJson(req,{ok:true});
+  if(!env.DATABASE_URL)return hhErr(req,500,'Database not configured');
+  const db=await hhSalesDb(env);
+  const ip=req.headers.get('CF-Connecting-IP')||'local';
+  if(path==='/checkout/pricing'&&method==='GET'){
+    return hhJson(req,{ok:true,paymentsConnected:!!env.STRIPE_SECRET_KEY,
+      pricing:[{days:30,priceCents:4900},{days:90,priceCents:9900},{days:180,priceCents:14900}]});
+  }
+  if(path==='/checkout/create'&&method==='POST'){
+    if(!hhAccessRate('checkout:'+ip,10,36e5))return hhErr(req,429,'Too many checkout attempts — try again later');
+    const body=await req.clone().json().catch(()=>({}));
+    const resourceId=String(body.resourceId||'');
+    const res=HH_RESOURCES[resourceId];
+    if(!res||res.kind!=='course')return hhErr(req,400,'Choose a course or tool to buy');
+    const days=parseInt(body.days,10);
+    if(!HH_PRICES[days])return hhErr(req,400,'Choose 30, 90, or 180 days');
+    const name=R(body.name,120),email=String(body.email||'').trim().toLowerCase();
+    if(!name||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return hhErr(req,400,'Name and a valid email are required — your access code is emailed there');
+    if(!env.STRIPE_SECRET_KEY)
+      return hhJson(req,{error:'payments_not_connected',message:'Online payment is being set up and is not open yet. Use Request access below and Derrick can approve you, or check back shortly.'},503);
+    const orderId=k();
+    await db.sql("INSERT INTO course_orders (id,person_name,person_email,resource_id,resource_title,days,amount_cents,status) VALUES ($1,$2,$3,$4,$5,$6,$7,'pending')",
+      [orderId,name,email,resourceId,res.title,days,HH_PRICES[days]]);
+    const form=new URLSearchParams();
+    form.set('mode','payment');
+    form.set('success_url',HH_SITE+'course-access.html?resource='+encodeURIComponent(resourceId)+'&tab=code&purchase=success');
+    form.set('cancel_url',HH_SITE+'course-access.html?resource='+encodeURIComponent(resourceId)+'&tab=buy&purchase=cancelled');
+    form.set('customer_email',email);
+    form.set('client_reference_id',orderId);
+    form.set('line_items[0][quantity]','1');
+    form.set('line_items[0][price_data][currency]','usd');
+    form.set('line_items[0][price_data][unit_amount]',String(HH_PRICES[days]));
+    form.set('line_items[0][price_data][product_data][name]',res.title+' — '+days+' days access');
+    form.set('line_items[0][price_data][product_data][description]','Personal access code emailed after payment. Opens this course/tool only, for '+days+' days.');
+    form.set('metadata[order_id]',orderId);
+    form.set('metadata[resource_id]',resourceId);
+    form.set('metadata[days]',String(days));
+    form.set('payment_intent_data[metadata][order_id]',orderId);
+    let stripeRes,stripeJson={};
+    try{
+      stripeRes=await fetch('https://api.stripe.com/v1/checkout/sessions',{method:'POST',
+        headers:{Authorization:'Bearer '+env.STRIPE_SECRET_KEY,'Content-Type':'application/x-www-form-urlencoded'},
+        body:form.toString()});
+      stripeJson=await stripeRes.json().catch(()=>({}));
+    }catch(e){stripeRes=null;}
+    if(!stripeRes||!stripeRes.ok||!stripeJson.url){
+      await db.sql("UPDATE course_orders SET status='failed',updated_at=now() WHERE id=$1",[orderId]);
+      return hhErr(req,502,'Payment could not be started. Please try again, or use Request access.');
+    }
+    await db.sql("UPDATE course_orders SET stripe_session_id=$1,updated_at=now() WHERE id=$2",[stripeJson.id,orderId]);
+    return hhJson(req,{ok:true,url:stripeJson.url,orderId:orderId});
+  }
+  if(path==='/stripe/webhook'&&method==='POST'){
+    const raw=await req.text();
+    if(!env.STRIPE_WEBHOOK_SECRET)return hhErr(req,503,'Webhook not configured');
+    if(!await hhStripeSigOk(env,raw,req.headers.get('stripe-signature')))
+      return hhErr(req,400,'Bad signature');
+    let event={};try{event=JSON.parse(raw)}catch(e){return hhErr(req,400,'Bad payload')}
+    const obj=(event.data&&event.data.object)||{};
+    if(event.type==='checkout.session.completed'||event.type==='checkout.session.async_payment_succeeded'){
+      if(obj.payment_status!=='paid')return hhJson(req,{ok:true,ignored:'not paid yet'});
+      const rows=await db.sql("SELECT * FROM course_orders WHERE stripe_session_id=$1 OR id=$2 LIMIT 1",
+        [String(obj.id||''),String(obj.client_reference_id||(obj.metadata&&obj.metadata.order_id)||'')]);
+      const order=rows[0];
+      if(!order)return hhJson(req,{ok:true,ignored:'unknown order'});
+      if(order.status==='paid'||order.status==='fulfilled')return hhJson(req,{ok:true,duplicate:true});
+      if(Number(obj.amount_total)!==Number(order.amount_cents)||String(obj.currency||'usd').toLowerCase()!=='usd'){
+        await db.sql("UPDATE course_orders SET status='amount_mismatch',updated_at=now() WHERE id=$1",[order.id]);
+        return hhJson(req,{ok:true,ignored:'amount mismatch — no access granted'});
+      }
+      await db.sql("UPDATE course_orders SET status='paid',stripe_payment_intent=$1,paid_at=now(),updated_at=now() WHERE id=$2",
+        [String(obj.payment_intent||''),order.id]);
+      const out=await hhCreateAccessCode(db,env,{name:order.person_name,email:order.person_email,
+        resourceId:order.resource_id,days:order.days,sendEmail:true,purchased:true,createdBy:'stripe-checkout'});
+      if(out.error){
+        await hhSendMail(env,'healinghandstogether@gmail.com','PAID but code failed: '+order.resource_title,
+          order.person_name+' ('+order.person_email+') paid $'+(order.amount_cents/100)+' for '+order.resource_title+' ('+order.days+' days) but the access code could not be created: '+out.error+'\nOrder: '+order.id+'\nPlease generate their code in Owner Resources.');
+        return hhJson(req,{ok:true,fulfillment:'failed — owner emailed'});
+      }
+      await db.sql("UPDATE course_orders SET status='fulfilled',access_code_id=$1,updated_at=now() WHERE id=$2",[out.id,order.id]);
+      await hhSendMail(env,'healinghandstogether@gmail.com','New course sale: '+order.resource_title+' — $'+(order.amount_cents/100),
+        order.person_name+' ('+order.person_email+') bought '+order.resource_title+' for '+order.days+' days ($'+(order.amount_cents/100)+'). Their personal access code was emailed automatically. Order: '+order.id);
+      try{await db.sql("INSERT INTO audit_log (id,status,payload) VALUES ($1,$2,$3::jsonb)",[k(),'course_sale_fulfilled',JSON.stringify({orderId:order.id,resourceId:order.resource_id,days:order.days,amountCents:order.amount_cents,email:order.person_email})])}catch(e){}
+      return hhJson(req,{ok:true,fulfilled:true});
+    }
+    if(event.type==='charge.refunded'){
+      const rows=await db.sql("SELECT * FROM course_orders WHERE stripe_payment_intent=$1 LIMIT 1",[String(obj.payment_intent||'')]);
+      const order=rows[0];
+      if(order&&order.status!=='refunded'){
+        await db.sql("UPDATE course_orders SET status='refunded',updated_at=now() WHERE id=$1",[order.id]);
+        if(order.access_code_id){
+          await db.sql("UPDATE access_codes SET status='revoked' WHERE id=$1",[order.access_code_id]);
+          await db.sql("DELETE FROM access_sessions WHERE code_id=$1",[order.access_code_id]);
+        }
+        await hhSendMail(env,'healinghandstogether@gmail.com','Course sale refunded: '+order.resource_title,
+          'The $'+(order.amount_cents/100)+' purchase by '+order.person_name+' ('+order.person_email+') for '+order.resource_title+' was refunded in Stripe. Their access code was revoked automatically. Order: '+order.id);
+      }
+      return hhJson(req,{ok:true});
+    }
+    return hhJson(req,{ok:true,ignored:event.type||'event'});
+  }
+  if(path==='/reviews/submit'&&method==='POST'){
+    if(!hhAccessRate('review:'+ip,5,36e5))return hhErr(req,429,'Too many review attempts — try again later');
+    const body=await req.clone().json().catch(()=>({}));
+    const email=String(body.email||'').trim().toLowerCase();
+    const resourceId=String(body.resourceId||'');
+    const stars=parseInt(body.stars,10);
+    const text=R(body.text,500);
+    if(!(stars>=1&&stars<=5))return hhErr(req,400,'Pick 1 to 5 stars');
+    if(!text)return hhErr(req,400,'Add one sentence about how it helped you');
+    const rows=await db.sql("SELECT * FROM access_codes WHERE code_hash=$1 LIMIT 1",[await L(hhNormCode(body.code))]);
+    const row=rows[0];
+    if(!row||row.person_email!==email)return hhErr(req,401,'That code does not match that email. Check both and try again.');
+    if(resourceId&&row.resource_id!==resourceId)return hhErr(req,403,'This code opens '+(row.resource_title||'a different resource')+' only.');
+    if(row.status!=='active')return hhErr(req,403,'This code was revoked, so it cannot earn a review extension.');
+    const existing=await db.sql("SELECT id FROM course_reviews WHERE code_id=$1 LIMIT 1",[row.id]);
+    if(existing.length)return hhErr(req,409,'A review was already left for this code — thank you. One review extension per code.');
+    const now=Date.now(),exp=new Date(row.expires_at).getTime();
+    const nearExpiry=exp>now&&exp<=now+7*864e5;
+    const eligible=nearExpiry&&!row.review_extension_used;
+    await db.sql("INSERT INTO course_reviews (id,code_id,person_email,resource_id,resource_title,stars,review_text,extension_granted) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)",
+      [k(),row.id,email,row.resource_id,row.resource_title,stars,text,eligible]);
+    let newExpiry=row.expires_at;
+    if(eligible){
+      newExpiry=new Date(exp+7*864e5).toISOString();
+      await db.sql("UPDATE access_codes SET expires_at=$1,review_extension_used=true WHERE id=$2",[newExpiry,row.id]);
+      const expText=new Date(newExpiry).toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric',timeZone:'America/New_York'});
+      await hhSendMail(env,email,'Thank you — 7 days added to your Healing Hands access',
+        'Hello '+(row.person_name||'')+',\n\nThank you for your review of '+(row.resource_title||row.resource_id)+'. We added 7 more days to your same access code. It now runs through '+expText+'. No new code needed.\n\nOpen: '+HH_SITE+'course-access.html?resource='+encodeURIComponent(row.resource_id)+'\n\n© 2026 Derrick Collins / Healing Hands Healthcare. All rights reserved.\nQuestions: healinghandstogether@gmail.com');
+    }
+    await hhSendMail(env,'healinghandstogether@gmail.com','New review ('+stars+' stars): '+(row.resource_title||row.resource_id),
+      (row.person_name||email)+' ('+email+') left '+stars+' stars for '+(row.resource_title||row.resource_id)+':\n\n"'+text+'"\n\n'+(eligible?'7-day review extension granted automatically.':'No extension granted ('+(row.review_extension_used?'already used':'access not within 7 days of expiry')+').'));
+    return hhJson(req,{ok:true,extended:eligible,expiresAt:newExpiry,
+      message:eligible?'Thank you! 7 more days were added to your same code.':'Thank you for the review! The free 7-day extension applies when your access is within 7 days of ending.'},201);
+  }
+  /* Owner only below */
+  const user=await hhAuth(db,req);
+  if(!user)return hhErr(req,401,'Login required');
+  if(user.role!=='owner')return hhErr(req,403,'Owner only');
+  if(path==='/owner/sales'&&method==='GET'){
+    const orders=await db.sql("SELECT id,person_name,person_email,resource_id,resource_title,days,amount_cents,status,created_at,paid_at FROM course_orders ORDER BY created_at DESC LIMIT 200");
+    const reviews=await db.sql("SELECT id,person_email,resource_id,resource_title,stars,review_text,extension_granted,created_at FROM course_reviews ORDER BY created_at DESC LIMIT 200");
+    const paid=orders.filter(o=>o.status==='paid'||o.status==='fulfilled');
+    return hhJson(req,{ok:true,paymentsConnected:!!env.STRIPE_SECRET_KEY,webhookConfigured:!!env.STRIPE_WEBHOOK_SECRET,
+      pricing:[{days:30,priceCents:4900},{days:90,priceCents:9900},{days:180,priceCents:14900}],
+      totals:{sales:paid.length,revenueCents:paid.reduce((a,o)=>a+Number(o.amount_cents||0),0),reviews:reviews.length,
+        averageStars:reviews.length?Math.round(reviews.reduce((a,r)=>a+Number(r.stars||0),0)/reviews.length*10)/10:null},
+      orders:orders,reviews:reviews});
+  }
+  if(path==='/owner/sales/expiry-offers'&&method==='POST'){
+    const out=await hhSendExpiryOffers(env);
+    return hhJson(req,{ok:true,checked:out.checked,sent:out.sent});
+  }
+  return hhErr(req,404,'Not found');
+}
+
 export default{async fetch(req,env,ctx){
   const url=new URL(req.url);
   const path=url.pathname.replace(/\/+$/,'')||'/';
   const method=req.method.toUpperCase();
   try{
+    if(path.startsWith('/checkout/')||path.startsWith('/stripe/')||path.startsWith('/reviews/')||path.startsWith('/owner/sales'))return await hhHandleSales(req,env,url,path,method);
     if(path==='/jobs'||path.startsWith('/owner/jobs'))return await hhHandleJobs(req,env,url,path,method);
     if(path.startsWith('/applicant/'))return await hhHandleApplicant(req,env,url,path,method);
     if(path.startsWith('/applications/')||path.startsWith('/owner/applications'))return await hhHandleApplications(req,env,url,path,method);
@@ -1392,6 +1608,7 @@ export default{async fetch(req,env,ctx){
       }
     }
   }catch(e){
+    if(path.startsWith('/checkout/')||path.startsWith('/stripe/')||path.startsWith('/reviews/')||path.startsWith('/owner/sales'))return hhErr(req,500,'Sales error: '+(e&&e.message||e));
     if(path==='/jobs'||path.startsWith('/owner/jobs'))return hhErr(req,500,'Jobs error: '+(e&&e.message||e));
     if(path.startsWith('/applicant/'))return hhErr(req,500,'Applicant account error: '+(e&&e.message||e));
     if(path.startsWith('/applications/')||path.startsWith('/owner/applications'))return hhErr(req,500,'Application error: '+(e&&e.message||e));
@@ -1403,4 +1620,8 @@ export default{async fetch(req,env,ctx){
     /* Never break the existing API because of the offer wrapper. */
   }
   return hhOrig.fetch(req,env,ctx);
+},async scheduled(event,env,ctx){
+  /* Daily: email course/tool holders expiring within 7 days the
+     review-for-7-more-days offer (once per code). */
+  ctx.waitUntil(hhSendExpiryOffers(env).catch(()=>{}));
 }};
