@@ -18,6 +18,17 @@ body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-ser
 .tab{flex:1;min-width:160px;border:0;border-radius:16px 16px 0 0;padding:16px;font-size:17px;font-weight:800;cursor:pointer;color:#fff;min-height:56px}
 .tab.code{background:linear-gradient(90deg,#00897b,#12b76a)}
 .tab.req{background:linear-gradient(90deg,#db2777,#7c3aed)}
+.tab.buy{background:linear-gradient(90deg,#d97706,#ef4444)}
+.tab.rev{background:linear-gradient(90deg,#0891b2,#1479e6)}
+.prices{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
+.price{border:3px solid #bae6fd;border-radius:18px;padding:18px;text-align:center;cursor:pointer;color:#fff}
+.price b{display:block;font-size:30px}.price span{font-weight:800}
+.price.p30{background:linear-gradient(135deg,#00897b,#12b76a)}
+.price.p90{background:linear-gradient(135deg,#0891b2,#1479e6)}
+.price.p180{background:linear-gradient(135deg,#db2777,#7c3aed)}
+.price[aria-checked="true"]{outline:4px solid #f59e0b;outline-offset:2px}
+.stars button{border:0;background:none;font-size:38px;cursor:pointer;color:#cbd5e1;padding:2px}
+.stars button.on{color:#f59e0b}
 .tab[aria-selected="false"]{opacity:.55}
 .panel{background:#fff;border-radius:0 0 22px 22px;padding:24px;box-shadow:0 14px 34px rgba(7,59,92,.14)}
 label{display:block;font-weight:700;margin:14px 0 6px}
@@ -47,12 +58,52 @@ footer{text-align:center;color:#52707e;font-size:13px;padding:18px}
 <div class="wrap">
 <div class="hero">
 <h1>Course &amp; Resource Access</h1>
-<p>Every Healing Hands course, tool, book, and paper starts as a free preview. The full course, tool, or copy is by personal code: courses and tools run 30 days by default (longer if Derrick approves) and each code opens that one course or tool only. Books and materials give you your own copy to download.</p>
+<p>Every Healing Hands course and tool starts as a free preview. Buy full access — <b>30 days $49 · 90 days $99 · 180 days $149</b> — and your personal code is emailed to you right after payment. Each code opens that one course or tool only. You can also request access, or enter a code you already have. Books and materials give you your own copy to download.</p>
 </div>
 <div class="tabs" role="tablist">
+<button class="tab buy" id="tabBuy" role="tab" aria-selected="false" onclick="showTab('buy')">💳 Buy access</button>
 <button class="tab code" id="tabCode" role="tab" aria-selected="true" onclick="showTab('code')">Enter my code</button>
 <button class="tab req" id="tabReq" role="tab" aria-selected="false" onclick="showTab('req')">Request access</button>
+<button class="tab rev" id="tabRev" role="tab" aria-selected="false" onclick="showTab('rev')">⭐ Review +7 days</button>
 </div>
+
+
+<section class="panel" id="panelBuy" hidden>
+<p class="hint">Pick your course or tool and how long you need it. Payment is handled securely by Stripe — your card details never touch this site. Right after payment, your personal access code is emailed to you. It opens that one course or tool only.</p>
+<label for="buyResource">Course / tool</label>
+<select id="buyResource"></select>
+<label>How long do you need?</label>
+<div class="prices" role="radiogroup" aria-label="Access length">
+<div class="price p30" role="radio" aria-checked="true" tabindex="0" data-days="30" onclick="pickDays(this)"><b>$49</b><span>30 days</span><br>Testing soon</div>
+<div class="price p90" role="radio" aria-checked="false" tabindex="0" data-days="90" onclick="pickDays(this)"><b>$99</b><span>90 days</span><br>Studying a season</div>
+<div class="price p180" role="radio" aria-checked="false" tabindex="0" data-days="180" onclick="pickDays(this)"><b>$149</b><span>180 days</span><br>All semester</div>
+</div>
+<label for="buyName">Your name</label>
+<input id="buyName" autocomplete="name">
+<label for="buyEmail">Your email (your code is sent here)</label>
+<input id="buyEmail" type="email" autocomplete="email" placeholder="you@example.com">
+<button class="btn orange" id="buyBtn" onclick="buyAccess()">💳 Buy — pay securely with Stripe</button>
+<p class="msg" id="buyMsg" role="status"></p>
+<p class="hint">Near the end of your access, leave a quick review and get 7 more days free on the same code. Questions about a purchase: <a href="mailto:healinghandstogether@gmail.com">healinghandstogether@gmail.com</a></p>
+</section>
+
+<section class="panel" id="panelRev" hidden>
+<p class="hint">How did this course or tool help you? If your access ends within 7 days, your review adds <b>7 more days free</b> to your same code. One review extension per code.</p>
+<label for="revResource">Course / tool</label>
+<select id="revResource"></select>
+<label for="revEmail">Your email</label>
+<input id="revEmail" type="email" autocomplete="email" placeholder="you@example.com">
+<label for="revCode">Access code</label>
+<input id="revCode" autocomplete="off" placeholder="HH-XXXX-XXXX-XXXX" style="text-transform:uppercase">
+<label>Your rating</label>
+<div class="stars" id="revStars">
+<button type="button" data-stars="1" aria-label="1 star">★</button><button type="button" data-stars="2" aria-label="2 stars">★</button><button type="button" data-stars="3" aria-label="3 stars">★</button><button type="button" data-stars="4" aria-label="4 stars">★</button><button type="button" data-stars="5" aria-label="5 stars">★</button>
+</div>
+<label for="revText">One sentence — how did it help you?</label>
+<input id="revText" maxlength="500" placeholder="It helped me pass my exam.">
+<button class="btn" id="revBtn" onclick="submitReview()">⭐ Send review</button>
+<p class="msg" id="revMsg" role="status"></p>
+</section>
 
 <section class="panel" id="panelCode">
 <p class="hint">Derrick emailed you a link and a code. Enter the email the code was sent to, and the code, to open your course, tool, or copy.</p>
@@ -121,17 +172,79 @@ function fillSelect(id){
   RESOURCES.forEach(function(r){var o=document.createElement('option');o.value=r[0];o.textContent=r[1];sel.appendChild(o);});
 }
 fillSelect('codeResource');fillSelect('reqResource');
+(function(){var sel=document.getElementById('buyResource'),rev=document.getElementById('revResource');
+RESOURCES.filter(function(r){return ['book','master-paper','rn-paper','cna-paper','combined-paper'].indexOf(r[0])<0}).forEach(function(r){
+var o=document.createElement('option');o.value=r[0];o.textContent=r[1].replace(' (course · 30 days default)','').replace(' (tool · 30 days default)','');sel.appendChild(o);
+var o2=o.cloneNode(true);rev.appendChild(o2);});})();
 var wanted=new URLSearchParams(location.search).get('resource');
 if(wanted&&RESOURCES.some(function(r){return r[0]===wanted})){
   document.getElementById('codeResource').value=wanted;
   document.getElementById('reqResource').value=wanted;
+  document.getElementById('buyResource').value=wanted;
+  document.getElementById('revResource').value=wanted;
 }
-if(new URLSearchParams(location.search).get('tab')==='request')showTab('req');
+var _tab=new URLSearchParams(location.search).get('tab');
+if(_tab==='request')showTab('req');else if(_tab==='buy')showTab('buy');
+else if(_tab==='review')showTab('rev');else if(_tab==='code')showTab('code');
+var _purchase=new URLSearchParams(location.search).get('purchase');
+if(_purchase==='success'){showTab('code');var _m=document.getElementById('codeMsg');
+_m.className='msg ok';_m.textContent='Payment received ✓ Your personal access code was emailed to you — check your inbox (and spam folder), then enter it here.';}
+if(_purchase==='cancelled'){showTab('buy');var _m2=document.getElementById('buyMsg');
+_m2.className='msg err';_m2.textContent='Checkout was cancelled — you were not charged.';}
 function showTab(which){
+  document.getElementById('panelBuy').hidden=which!=='buy';
   document.getElementById('panelCode').hidden=which!=='code';
   document.getElementById('panelReq').hidden=which!=='req';
+  document.getElementById('panelRev').hidden=which!=='rev';
+  document.getElementById('tabBuy').setAttribute('aria-selected',which==='buy');
   document.getElementById('tabCode').setAttribute('aria-selected',which==='code');
   document.getElementById('tabReq').setAttribute('aria-selected',which==='req');
+  document.getElementById('tabRev').setAttribute('aria-selected',which==='rev');
+}
+var buyDays=30;
+function pickDays(el){
+  buyDays=parseInt(el.getAttribute('data-days'),10);
+  document.querySelectorAll('.price').forEach(function(x){x.setAttribute('aria-checked',x===el?'true':'false')});
+}
+async function buyAccess(){
+  var btn=document.getElementById('buyBtn'),msg=document.getElementById('buyMsg');
+  btn.disabled=true;msg.className='msg';msg.textContent='Opening secure Stripe checkout…';
+  try{
+    var r=await fetch(API+'/checkout/create',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({resourceId:document.getElementById('buyResource').value,days:buyDays,
+        name:document.getElementById('buyName').value.trim(),
+        email:document.getElementById('buyEmail').value.trim()})});
+    var d=await r.json().catch(function(){return{}});
+    if(r.status===503&&d.error==='payments_not_connected'){
+      msg.className='msg err';msg.textContent=d.message+' ';
+      var a=document.createElement('a');a.href='#';a.textContent='Request access instead';
+      a.onclick=function(e){e.preventDefault();showTab('req')};msg.appendChild(a);
+      btn.disabled=false;return;
+    }
+    if(!r.ok||!d.url)throw new Error(d.error||('Checkout failed ('+r.status+')'));
+    location.href=d.url;
+  }catch(e){msg.className='msg err';msg.textContent=e.message;btn.disabled=false;}
+}
+var revStars=0;
+document.querySelectorAll('#revStars button').forEach(function(b){
+  b.onclick=function(){revStars=parseInt(b.getAttribute('data-stars'),10);
+    document.querySelectorAll('#revStars button').forEach(function(x){
+      x.className=parseInt(x.getAttribute('data-stars'),10)<=revStars?'on':'';});};
+});
+async function submitReview(){
+  var btn=document.getElementById('revBtn'),msg=document.getElementById('revMsg');
+  btn.disabled=true;msg.className='msg';msg.textContent='Sending your review…';
+  try{
+    var r=await fetch(API+'/reviews/submit',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({resourceId:document.getElementById('revResource').value,
+        email:document.getElementById('revEmail').value.trim(),
+        code:document.getElementById('revCode').value.trim(),
+        stars:revStars,text:document.getElementById('revText').value.trim()})});
+    var d=await r.json().catch(function(){return{}});
+    if(!r.ok)throw new Error(d.error||('Review failed ('+r.status+')'));
+    msg.className='msg ok';msg.textContent=d.message||'Thank you for the review!';
+  }catch(e){msg.className='msg err';msg.textContent=e.message;}
+  btn.disabled=false;
 }
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 async function redeem(){
@@ -184,5 +297,5 @@ async function requestAccess(){
   btn.disabled=false;
 }
 </script>
-<script src="hh-enhance.js?v=20261230c" defer></script></body>
+<script src="hh-enhance.js?v=20261231sales" defer></script></body>
 </html>
