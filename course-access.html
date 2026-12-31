@@ -65,7 +65,7 @@ footer{text-align:center;color:#52707e;font-size:13px;padding:18px}
 </div>
 <div class="tabs" role="tablist">
 <button class="tab buy" id="tabBuy" role="tab" aria-selected="false" onclick="showTab('buy')">💳 Buy access</button>
-<button class="tab trial" id="tabTrial" role="tab" aria-selected="false" onclick="showTab('trial')">🎁 Try free 3 days</button>
+<button class="tab trial" id="tabTrial" role="tab" aria-selected="false" onclick="showTab('trial')">🎁 Try 3 days — $1.99</button>
 <button class="tab code" id="tabCode" role="tab" aria-selected="true" onclick="showTab('code')">Enter my code</button>
 <button class="tab req" id="tabReq" hidden style="display:none" role="tab" aria-selected="false" onclick="showTab('req')">Request access</button>
 <button class="tab rev" id="tabRev" role="tab" aria-selected="false" onclick="showTab('rev')">⭐ Review +7 days</button>
@@ -92,15 +92,17 @@ footer{text-align:center;color:#52707e;font-size:13px;padding:18px}
 </section>
 
 <section class="panel" id="panelTrial" hidden>
-<p class="hint">Try the <b>full version free for 3 days</b> — no payment details, nothing to cancel. Your personal code is emailed to you and opens that one course or tool only. One free trial per person for each course/tool.</p>
+<p class="hint">Try the <b>full version for 3 days for $1.99</b> — one-time payment, nothing to cancel. After payment your personal code is emailed to you and opens that one course or tool only. <b>Once per person for each course/tool</b> — after your trial, keep going with 30 days $49 · 90 days $99 · 180 days $149.</p>
 <label for="trialResource">Course / tool</label>
 <select id="trialResource"></select>
 <label for="trialName">Your name</label>
 <input id="trialName" autocomplete="name">
 <label for="trialEmail">Your email (your trial code is sent here)</label>
 <input id="trialEmail" type="email" autocomplete="email" placeholder="you@example.com">
+<label for="trialPhone">Your phone number</label>
+<input id="trialPhone" type="tel" autocomplete="tel" placeholder="(555) 555-5555">
 <div class="hp" aria-hidden="true"><label>Website<input id="trialWebsite" tabindex="-1" autocomplete="off"></label></div>
-<button class="btn trialbtn" id="trialBtn" onclick="startTrial()">🎁 Start my free 3 days</button>
+<button class="btn trialbtn" id="trialBtn" onclick="startTrial()">🎁 Pay $1.99 — start my 3 days</button>
 <p class="msg" id="trialMsg" role="status"></p>
 <p class="hint">Near the end of your trial we will email you a link to keep going: 30 days $49 · 90 days $99 · 180 days $149.</p>
 </section>
@@ -241,15 +243,16 @@ function pickDays(el){
 }
 async function startTrial(){
   var btn=document.getElementById('trialBtn'),msg=document.getElementById('trialMsg');
-  btn.disabled=true;msg.className='msg';msg.textContent='Starting your free trial…';
+  btn.disabled=true;msg.className='msg';msg.textContent='Opening secure Stripe checkout…';
   try{
     var r=await fetch(API+'/trial/start',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({resourceId:document.getElementById('trialResource').value,
         name:document.getElementById('trialName').value.trim(),
         email:document.getElementById('trialEmail').value.trim(),
+        phone:document.getElementById('trialPhone').value.trim(),
         website:document.getElementById('trialWebsite').value})});
     var d=await r.json().catch(function(){return{}});
-    if(r.ok){msg.className='msg ok';msg.textContent='✓ '+(d.message||'Your trial code was emailed to you.')+' Open the Enter my code tab when it arrives.';}
+    if(r.ok&&d.url){msg.className='msg ok';msg.textContent='✓ Taking you to secure Stripe checkout for $1.99…';location.href=d.url;return;}
     else{msg.className='msg err';msg.textContent=d.message||d.error||'Trial could not be started — try again.';
       if(d.buyUrl){msg.appendChild(document.createTextNode(' '));var a=document.createElement('a');a.href=d.buyUrl;a.textContent='Buy access instead';msg.appendChild(a);}}
   }catch(e){msg.className='msg err';msg.textContent='Trial could not be started — check your connection and try again.';}
@@ -346,5 +349,5 @@ async function requestAccess(){
   btn.disabled=false;
 }
 </script>
-<script src="hh-enhance.js?v=20261231trial" defer></script></body>
+<script src="hh-enhance.js?v=20261231trial199" defer></script></body>
 </html>
