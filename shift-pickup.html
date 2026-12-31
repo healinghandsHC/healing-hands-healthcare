@@ -2220,7 +2220,7 @@ var RATES={"Registered Nurse (RN)":{CO:50,MD:65,NY:80,NJ:80,CA:80,OR:80,DC:80,PA
 "Respiratory Therapist":{CO:45,MD:60,NY:75,NJ:75,CA:75,OR:75,DC:75,PA:46,IN:50},
 "Licensed Practical Nurse (LPN)":{},"Physical Therapist":{}};
 var apps=[],current=null;
-function pill(s){var c={"Submitted":"#0284c7","Reviewing":"#7c3aed","Interviewing":"#d97706","Offer Sent":"#db2777","Hired":"#059669","Not Selected":"#6b7280","Offer Declined":"#b91c1c"}[s]||"#0284c7";
+function pill(s){var c={"Submitted":"#0284c7","Reviewing":"#7c3aed","Interviewing":"#d97706","Offer Sent":"#db2777","Hired":"#059669","Offer pending signature":"#d97706","Accepted — signed":"#059669","Rejected":"#b91c1c","Not Selected":"#6b7280","Offer Declined":"#b91c1c"}[s]||"#0284c7";
  return '<span style="background:'+c+';color:#fff;font-weight:800;padding:4px 12px;border-radius:999px;font-size:13px">'+E(s)+'</span>'}
 function btn(label,bg,fn){return '<button type="button" style="background:'+bg+';color:#fff;border:0;font-weight:800;padding:12px 18px;border-radius:12px;cursor:pointer;margin:4px 6px 4px 0" onclick="'+fn+'">'+label+'</button>'}
 window.hhAppsOpen=async function(){
@@ -2228,7 +2228,7 @@ window.hhAppsOpen=async function(){
  var p=document.createElement("div");p.id="hhAppsPanel";
  p.style.cssText="position:fixed;inset:0;z-index:9999;background:rgba(6,42,77,.55);overflow:auto;padding:18px";
  p.innerHTML='<div style="max-width:920px;margin:0 auto;background:linear-gradient(160deg,#ecfdf5,#dbeafe);border:3px solid #10b981;border-radius:22px;padding:22px;color:#062a4d">'+
- '<h2 style="margin:0 0 4px">Applications</h2><p>Submitted → Reviewing → Interviewing → Offer → Hired. Click an applicant to open them.</p>'+
+ '<h2 style="margin:0 0 4px">Applicants</h2><p>Submitted → Reviewing → Interviewing → Offer → Hired. Click an applicant to open them.</p>'+
  '<div>'+btn("Refresh","linear-gradient(90deg,#00897b,#12b76a)","hhAppsOpen()")+btn("Close","linear-gradient(90deg,#7c3aed,#db2777)","document.getElementById('hhAppsPanel').remove()")+'</div>'+
  '<div id="hhAppsList"><p>Loading…</p></div><div id="hhAppDetail"></div></div>';
  document.body.appendChild(p);
@@ -2240,7 +2240,7 @@ function renderList(){
  if(!apps.length){box.innerHTML="<p>No applications yet. Public applications from the Apply page land here as Submitted.</p>";return}
  box.innerHTML=apps.map(function(a,i){
   return '<div onclick="hhAppShow('+i+')" style="cursor:pointer;background:linear-gradient(135deg,#e6fff7,#e3f2ff);border:2px solid #12b76a;border-radius:16px;padding:14px;margin:10px 0">'+
-  '<b style="font-size:18px">'+E(a.name)+'</b> '+pill(a.status)+'<br>'+E(a.role)+' · '+E(a.email)+' · '+E(a.phone)+
+  '<b style="font-size:18px">'+E(a.name)+'</b> '+pill(a.status)+(a.offerStatus?' '+pill(a.offerStatus):'')+'<br>'+E(a.role)+' · '+E(a.email)+' · '+E(a.phone)+
   '<br>Licensed: '+E((a.licenses||[]).map(function(l){return l.state}).join(", "))+' · Applied '+E(String(a.createdAt||"").slice(0,10))+'</div>'}).join("");
 }
 window.hhAppShow=function(i){
@@ -2250,7 +2250,7 @@ window.hhAppShow=function(i){
   var def=(RATES[a.role]||{})[l.state]||"";
   return '<label style="font-weight:700">'+E(l.state)+' rate $/hr <input class="hhRate" data-state="'+E(l.state)+'" type="number" step="0.01" min="1" value="'+def+'" style="width:110px;padding:9px;border-radius:10px;border:2px solid #99e5d6"></label>'}).join(" ");
  box.innerHTML='<div style="background:#fff;border:2px solid #38bdf8;border-radius:18px;padding:18px;margin-top:16px">'+
- '<h3 style="margin:0">'+E(a.name)+' '+pill(a.status)+'</h3>'+
+ '<h3 style="margin:0">'+E(a.name)+' '+pill(a.status)+(a.offerStatus?' '+pill(a.offerStatus):'')+'</h3>'+(a.offerStatus?'<p><b>Offer:</b> '+E(a.offerStatus)+(a.offerSentAt?' · sent '+E(String(a.offerSentAt).slice(0,10)):'')+(a.offerSignedAt?' · signed '+E(String(a.offerSignedAt).slice(0,10)):'')+(a.offerRejectedAt?' · rejected '+E(String(a.offerRejectedAt).slice(0,10)):'')+'</p>':'')+
  '<p><b>'+E(a.role)+'</b><br>'+E(a.email)+' · '+E(a.phone)+'<br>'+E([a.address,a.city,a.state,a.zip].filter(Boolean).join(", "))+'</p>'+
  '<p><b>Licenses</b><br>'+lic+'</p>'+
  (a.certifications?'<p><b>Certifications:</b> '+E(a.certifications)+' '+E(a.certExpiry||"")+'</p>':"")+
@@ -2277,6 +2277,7 @@ window.hhAppShow=function(i){
  '<label style="font-weight:700">Worker type <select id="hhOfferType" style="padding:10px;border-radius:10px;border:2px solid #99e5d6"><option value="w2">W-2</option><option value="1099">1099</option><option value="both">Both</option></select></label>'+
  '<label style="font-weight:700">Hire date <input id="hhOfferDate" type="date" value="'+new Date().toISOString().slice(0,10)+'" style="padding:10px;border-radius:10px;border:2px solid #99e5d6"></label></div>'+
  '<div style="margin-top:12px">'+btn("Offer — generate &amp; email offer letter","linear-gradient(90deg,#db2777,#7c3aed)","hhAppOffer()")+'</div>'+
+ '<div style="margin-top:14px">'+btn("Delete application (owner)","linear-gradient(90deg,#ef4444,#b91c1c)","hhAppDelete()")+'</div>'+
  '<p id="hhAppMsg" role="status" style="font-weight:700"></p></div>';
  box.scrollIntoView({behavior:"smooth"});
 };
@@ -2303,6 +2304,10 @@ window.hhAppOffer=function(){
  act("/owner/applications/offer",{id:current.id,states:states,
   workerType:document.getElementById("hhOfferType").value,
   hireDate:document.getElementById("hhOfferDate").value},"Sending offer")};
+window.hhAppDelete=async function(){if(!confirm("Delete "+current.name+"'s application?"))return;
+ try{await call("/owner/applications/delete",{method:"POST",body:{id:current.id}});
+ apps=apps.filter(function(x){return x.id!==current.id});renderList();
+ document.getElementById("hhAppDetail").innerHTML="<p>Deleted.</p>"}catch(e){msg(e.message)}};
 window.hhAppResume=async function(){
  try{var d=await call("/owner/applications/resume?id="+encodeURIComponent(current.id));
   var bin=atob(d.data),arr=new Uint8Array(bin.length);
@@ -2318,7 +2323,7 @@ async function inject(){
    if(role!=="owner"&&role!=="manager")return;window.__hhAppsRole=role;
   }catch(e){checked=false;return}}
  if(!window.__hhAppsRole)return;
- var b=document.createElement("button");b.id="hhAppsBtn";b.type="button";b.textContent="Applications";
+ var b=document.createElement("button");b.id="hhAppsBtn";b.type="button";b.textContent="Applicants";
  b.style.cssText="background:linear-gradient(90deg,#db2777,#7c3aed);color:#fff;border:0;font-weight:800;padding:12px 20px;border-radius:12px;cursor:pointer;margin:4px 6px 4px 0";
  b.onclick=window.hhAppsOpen;
  var heads=document.querySelectorAll("h2"),placed=false;
