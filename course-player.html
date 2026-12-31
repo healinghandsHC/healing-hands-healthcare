@@ -753,10 +753,147 @@ $('navBack').onclick=()=>{if(!confirmLeave())return;
 ['navHome','navAccess','headerHome'].forEach(idn=>{const a=$(idn);
  if(a)a.addEventListener('click',e=>{if(!confirmLeave())e.preventDefault()})});
 
-/* ---------- question bank normalization (unchanged) ---------- */
+/* ---------- topic names: code -> full name ----------
+   Some banks tag questions with a single-letter / short domain code
+   (topic:"A") and the report used to show that bare letter. Build a
+   code->name map from wherever the course JSON carries it, in
+   priority order: explicit *Map/*Names objects, blueprint/domains/
+   categories/topics arrays (code+name entries, "A. Name" strings, or
+   positional names), question/module objects carrying both a code
+   and a name field, and finally lesson-module titles positionally
+   (A = first module, B = second, ...) for letter codes still
+   unmapped. Display always goes through topicLabel(), so saved
+   history recorded under a letter merges into the full name, and an
+   unmapped code shows as "Topic A", never a bare letter. */
+/*topic-names:start*/
+let topicMap={},unmappedTopics=new Set();
+const isTopicCode=s=>typeof s==='string'&&/^(?:[A-Za-z]|\d{1,3}|[A-Za-z]{1,3}\d{1,3}|[A-Z]{2,4})$/.test(s.trim());
+const cleanTopicName=s=>{if(typeof s!=='string')return '';
+ const t=s.trim().replace(/^(?:module|unit|section|domain|topic|category)\s+\d+\s*[:.\-–—)]\s*/i,'')
+  .replace(/^(?:VIII|VII|VI|IV|IX|III|II|I|V|X)\s*[.)]\s+/,'')
+  .replace(/^[A-Za-z]\s*[.):\-–—]\s+/,'').replace(/^\d+\s*[.):\-–—]\s+/,'').trim();
+ return t.length>3?t:s.trim()};
+const isTopicName=s=>typeof s==='string'&&cleanTopicName(s).length>3&&!isTopicCode(s);
+function addTopicMapping(code,name,overwrite){
+ if(!isTopicCode(code)||!isTopicName(name))return;
+ const k=code.trim().toUpperCase(),v=cleanTopicName(name);
+ if(overwrite||!topicMap[k])topicMap[k]=v;
+}
+function topicLabel(raw){
+ if(raw==null)return 'General / mixed topics';
+ let s=String(raw).trim();if(!s)return 'General / mixed topics';
+ const prefixed=s.match(/^(?:topic|domain|category|section|unit|module)\s+([A-Za-z]|\d{1,3}|[A-Za-z]{1,3}\d{1,3})$/i);
+ if(prefixed)s=prefixed[1];
+ if(isTopicCode(s)){
+  const name=topicMap[s.toUpperCase()];
+  if(name)return name;
+  if(!unmappedTopics.has(s.toUpperCase())){
+   unmappedTopics.add(s.toUpperCase());
+   if(typeof console!=='undefined')console.warn('[Healing Hands] Unmapped topic code:',s);
+   if(typeof window!=='undefined')window.__hhUnmappedTopics=[...unmappedTopics];
+  }
+  return 'Topic '+s.toUpperCase();
+ }
+ return cleanTopicName(s)||s;
+}
+const TOPIC_CODE_KEYS=['code','id','key','letter','domainCode','topicCode','categoryCode','sectionCode','unitCode','domain','topic','category','section','unit'];
+const TOPIC_NAME_KEYS=['topicName','domainName','categoryName','sectionName','unitName','topicTitle','domainTitle','name','title','label','heading'];
+const pickStr=(o,keys)=>{for(const k of keys)if(o&&typeof o[k]==='string'&&o[k].trim())return o[k].trim();return ''};
+// A domain/topic/category field sometimes holds the full name itself
+// (psych blueprint: {domain:"I. Assessment & Diagnosis",pct:22}).
+const pickTopicName=o=>{const n=pickStr(o,TOPIC_NAME_KEYS);if(isTopicName(n))return n;
+ const d=pickStr(o,['domain','topic','category','section','unit']);return isTopicName(d)?d:''};
+// Letter codes are often the name's initial (Assessment->A,
+// Planning->P, Implementation->I, Evaluation->E), not A/B/C/D order.
+const addInitialMapping=name=>{const c=cleanTopicName(name);
+ if(c)addTopicMapping(c.charAt(0).toUpperCase(),c)};
+function scanTopicMappings(course){
+ topicMap={};unmappedTopics=new Set();
+ const MAP_KEYS=/^(?:domain|topic|category|section|unit|blueprint|code)(?:Map|Names|Labels)$/i;
+ const LIST_KEYS=new Set(['blueprint','domains','categories','topics','sections','units']);
+ const seen=new Set();
+ const scan=(o,key)=>{
+  if(!o||typeof o!=='object'||seen.has(o))return;seen.add(o);
+  if(Array.isArray(o)){
+   o.forEach((x,idx)=>{
+    if(typeof x==='string'&&LIST_KEYS.has(key)){
+     const m=x.trim().match(/^([A-Za-z]|\d{1,3})\s*[.):\-–—]\s*(.+)$/);
+     if(m)addTopicMapping(m[1],m[2]);
+     else if(isTopicName(x)){addTopicMapping(String.fromCharCode(65+idx),x);addInitialMapping(x)}
+    }else{
+     if(x&&typeof x==='object'&&LIST_KEYS.has(key)){
+      const nm=pickTopicName(x);
+      if(nm){if(!isTopicCode(pickStr(x,TOPIC_CODE_KEYS)))addTopicMapping(String.fromCharCode(65+idx),nm);
+       addInitialMapping(nm)}
+     }
+     scan(x,key);
+    }});
+   return;
+  }
+  // explicit map object: {domainMap:{A:"...",B:{name:"..."}}}
+  for(const[k,v]of Object.entries(o)){
+   if(MAP_KEYS.test(k)&&v&&typeof v==='object'&&!Array.isArray(v))
+    for(const[code,val]of Object.entries(v))
+     addTopicMapping(code,typeof val==='string'?val:pickStr(val,TOPIC_NAME_KEYS),true);
+  }
+  // any object carrying both a short code and a real name
+  // (blueprint entry, module, or a question with topic+topicName)
+  const code=pickStr(o,TOPIC_CODE_KEYS),name=pickTopicName(o);
+  if(code&&name)addTopicMapping(code,name);
+  const fullDomain=pickStr(o,['domain','topic','category']);
+  if(isTopicName(fullDomain)&&(['modules','lessons','learnModules','blueprint','domains','categories','topics'].includes(key)||o.domainPct!=null||o.pct!=null))
+   addInitialMapping(fullDomain);
+  for(const k of['topic','category','domain','section','unit']){
+   const v=o[k];
+   if(v&&typeof v==='object')addTopicMapping(pickStr(v,TOPIC_CODE_KEYS),pickStr(v,TOPIC_NAME_KEYS));
+  }
+  for(const[k,v]of Object.entries(o))scan(v,k);
+ };
+ scan(course,'');
+ return topicMap;
+}
+function fillTopicMapFromModules(mods,bankTopics){
+ // Positional fallback only for letter/number codes the bank
+ // actually uses and nothing explicit mapped: A/1 = first lesson
+ // module title, B/2 = second, and so on.
+ const titles=(Array.isArray(mods)?mods:[])
+  .map(m=>cleanTopicName(typeof m==='string'?m:pickStr(m,['title','name','heading'])))
+  .filter(isTopicName);
+ if(!titles.length)return;
+ for(const raw of bankTopics||[]){
+  const s=String(raw||'').trim();
+  if(!isTopicCode(s)||topicMap[s.toUpperCase()])continue;
+  const idx=/^[A-Za-z]$/.test(s)?s.toUpperCase().charCodeAt(0)-65:/^\d+$/.test(s)?parseInt(s,10)-1:-1;
+  if(idx>=0&&titles[idx])addTopicMapping(s,titles[idx]);
+ }
+}
+const PSYCH_DOMAIN_NAMES={A:'Assessment & Diagnosis',P:'Planning',I:'Implementation',E:'Evaluation'};
+function fillPsychDomainMap(courseId,name,bankTopics){
+ const psych=/psych|pmh/i.test(String(courseId||'')+' '+String(name||''))||
+  ['Assessment & Diagnosis','Planning','Implementation','Evaluation']
+   .filter(n=>Object.values(topicMap).includes(n)).length>=3;
+ if(!psych)return;
+ for(const raw of bankTopics||[]){
+  const s=String(raw||'').trim().toUpperCase();
+  if(PSYCH_DOMAIN_NAMES[s]&&!topicMap[s])topicMap[s]=PSYCH_DOMAIN_NAMES[s];
+ }
+ // Saved history may hold A/P/I/E even if this run's bank differs.
+ for(const[k,v]of Object.entries(PSYCH_DOMAIN_NAMES))if(!topicMap[k])topicMap[k]=v;
+}
+/*topic-names:end*/
+
+/* ---------- question bank normalization ---------- */
 function norm(c){const out=[];
- const topicOf=o=>{for(const k of['topic','category','domain','section','module','subject','area','system','unit'])
-  if(o&&typeof o[k]==='string'&&o[k].trim())return o[k].trim();return ''};
+ const topicOf=o=>{
+  const named=pickStr(o,['topicName','domainName','categoryName','sectionName','unitName','topicTitle','domainTitle']);
+  if(isTopicName(named))return named;
+  for(const k of['topic','category','domain','section','module','subject','area','system','unit']){
+   const v=o&&o[k];
+   if(typeof v==='string'&&v.trim())return v.trim();
+   if(v&&typeof v==='object'){const n=pickStr(v,TOPIC_NAME_KEYS);if(isTopicName(n))return n;
+    const code=pickStr(v,TOPIC_CODE_KEYS);if(code)return code;}
+  }
+  return ''};
  const walk=(o,ctx,key)=>{if(!o||typeof o!=='object')return;
   if(Array.isArray(o)){o.forEach(x=>walk(x,ctx,key));return}
   const q=o.question||o.stem||o.prompt, ch=o.choices||o.options;
@@ -764,8 +901,10 @@ function norm(c){const out=[];
    answer:(typeof o.answer==='number'?o.answer:(typeof o.correctIndex==='number'?o.correctIndex:ch.findIndex(x=>x&&x.correct))),
    why:o.rationale||o.explanation||o.why||o.feedback||'',topic:topicOf(o)||ctx||'General / mixed topics'});return}
   let next=topicOf(o)||ctx;
-  if(!next&&['modules','lessons','learnModules','sections','topics','categories','units'].includes(key))
-   next=(typeof o.title==='string'&&o.title.trim())||(typeof o.name==='string'&&o.name.trim())||'';
+  const ownTitle=pickStr(o,['title','name','heading']);
+  if(isTopicCode(next)&&isTopicName(ownTitle)){addTopicMapping(next,ownTitle);next=ownTitle}
+  else if(!next&&['modules','lessons','learnModules','sections','topics','categories','units'].includes(key))
+   next=ownTitle;
   for(const[k,v]of Object.entries(o))walk(v,next,k)};
  walk(c,'','');return out}
 
@@ -1091,17 +1230,17 @@ $('resumeFromReport').onclick=()=>{if(qs.length&&!runDone){runPaused=false;resum
 $('againBtn').onclick=()=>showTab('practice');
 
 /* ---------- progress report: saved history anytime + partial + final ---------- */
-function topicStats(list){const m={};list.forEach(r=>{m[r.topic]=m[r.topic]||{t:0,c:0};m[r.topic].t++;if(r.ok)m[r.topic].c++});
+function topicStats(list){const m={};list.forEach(r=>{const t=topicLabel(r.topic);m[t]=m[t]||{t:0,c:0};m[t].t++;if(r.ok)m[t].c++});
  return Object.entries(m).map(([topic,v])=>({topic,total:v.t,correct:v.c,pct:Math.round(100*v.c/v.t)}))
   .sort((a,b)=>b.pct-a.pct||b.total-a.total)}
 function histKey(){return 'hh_progress_'+(id||'course')}
 function loadHist(){try{return JSON.parse(localStorage.getItem(histKey())||'[]')}catch(e){return[]}}
-const bar=x=>'<div><b>'+esc(x.topic)+'</b> — '+x.correct+'/'+x.total+' ('+x.pct+'%)</div>'+
+const bar=x=>'<div><b>'+esc(topicLabel(x.topic))+'</b> — '+x.correct+'/'+x.total+' ('+x.pct+'%)</div>'+
  '<div class="bar"><i style="width:'+x.pct+'%;background:'+(x.pct>=80?'linear-gradient(90deg,#047857,#12b76a)':x.pct<70?'linear-gradient(90deg,#be123c,#f43f5e)':'linear-gradient(90deg,#b45309,#f59e0b)')+'"></i></div>';
-const pills=(list,cls,none)=>list.length?list.map(x=>'<span class="pill '+cls+'">'+esc(x.topic)+' '+x.pct+'%</span>').join(' '):'<p>'+none+'</p>';
+const pills=(list,cls,none)=>list.length?list.map(x=>'<span class="pill '+cls+'">'+esc(topicLabel(x.topic))+' '+x.pct+'%</span>').join(' '):'<p>'+none+'</p>';
 function cumStats(hist){const cum={};
- hist.forEach(h=>(h.topics||[]).forEach(t=>{cum[t.topic]=cum[t.topic]||{t:0,c:0};
-  cum[t.topic].t+=t.total;cum[t.topic].c+=t.correct}));
+ hist.forEach(h=>(h.topics||[]).forEach(t=>{const k=topicLabel(t.topic);cum[k]=cum[k]||{t:0,c:0};
+  cum[k].t+=t.total;cum[k].c+=t.correct}));
  return Object.entries(cum).map(([topic,v])=>({topic,total:v.t,correct:v.c,pct:Math.round(100*v.c/v.t)}))
   .sort((a,b)=>a.pct-b.pct)}
 function histTable(hist){return '<h3>Attempt history</h3><div class="tblwrap"><table class="hist"><tr><th>Date</th><th>Score</th><th>%</th></tr>'+
@@ -1203,7 +1342,7 @@ function renderReview(filter){
  const items=rev.items.map((x,n)=>({x,n})).filter(({x})=>reviewFilter==='all'||x.picked!==x.answer);
  $('reviewList').innerHTML=items.length?items.map(({x,n})=>{
   const ok=x.picked===x.answer,correctText=x.choices[x.answer]!=null?x.choices[x.answer]:'';
-  return '<div class="rev '+(ok?'ok':'no')+'"><h4>'+(ok?'✅':'❌')+' Question '+(n+1)+' · '+esc(x.topic||'')+'</h4>'+
+  return '<div class="rev '+(ok?'ok':'no')+'"><h4>'+(ok?'✅':'❌')+' Question '+(n+1)+' · '+esc(topicLabel(x.topic||''))+'</h4>'+
    '<p><b>'+esc(x.q)+'</b></p>'+
    '<p>Your answer: <b>'+(x.picked===null?'— not answered —':esc(x.choices[x.picked]))+'</b></p>'+
    '<p>Correct answer: <b>'+esc(correctText)+'</b></p>'+
@@ -1272,16 +1411,19 @@ async function load(){
  showSession();
  const c=await r.json();
  if(c.url){location.replace(c.url);return}
- bank=norm(c);bank.forEach((q,x)=>q._idx=x);
  courseName=c.name||c.title||'Full Course';$('title').textContent=courseName;
  document.title=courseName+' — Healing Hands';
  const rawModules=Array.isArray(c.modules)?c.modules:Array.isArray(c.lessons)?c.lessons:
   Array.isArray(c.learnModules)?c.learnModules:[];
  modules=filterLessonModules(rawModules);
+ scanTopicMappings(c);
+ bank=norm(c);bank.forEach((q,x)=>q._idx=x);
+ fillTopicMapFromModules(modules,bank.map(q=>q.topic));
+ fillPsychDomainMap(id,courseName,bank.map(q=>q.topic));
  glossary=collectGlossary(c,rawModules);
  $('statusCard').hidden=true;
  pendingSaved=loadLocalSaved();
- renderLessons();renderSetup();renderGlossary();renderSaved();renderResumeBanner();
+ renderLessons();renderSetup();renderGlossary();renderSaved();renderReview('all');renderResumeBanner();
  const ui=loadUi(),startTab=['lessons','practice','mock','report','glossary'].includes(ui.tab)?ui.tab:'lessons';
  restoringUi=true;showTab(startTab,true);restoringUi=false;
  if(startTab==='lessons'&&ui.scrollY>0)setTimeout(()=>window.scrollTo(0,ui.scrollY),60);
