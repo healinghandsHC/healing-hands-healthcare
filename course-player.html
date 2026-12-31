@@ -28,6 +28,7 @@ label{display:block;padding:8px;border:1px solid #cfe;border-radius:10px;margin:
 const p=new URLSearchParams(location.search), id=p.get('resource')||'';
 const API='https://healing-hands-api.healinghandstogether.workers.dev';
 let qs=[],i=0,score=0,picked=null;
+const toks=[...new Set([localStorage.getItem('hh_access_token'),sessionStorage.getItem('hh_access_token'),localStorage.getItem('hh_api_token'),sessionStorage.getItem('hh_api_token')].filter(Boolean))];
 function norm(c){const out=[];const walk=o=>{if(!o||typeof o!=='object')return;
  if(Array.isArray(o)){o.forEach(walk);return}
  const q=o.question||o.stem||o.prompt, ch=o.choices||o.options;
@@ -35,22 +36,30 @@ function norm(c){const out=[];const walk=o=>{if(!o||typeof o!=='object')return;
   answer:(typeof o.answer==='number'?o.answer:(typeof o.correctIndex==='number'?o.correctIndex:ch.findIndex(x=>x&&x.correct))),
   why:o.rationale||o.explanation||''}); else Object.values(o).forEach(walk)};walk(c);return out}
 async function load(){
- const tok=sessionStorage.getItem('hh_access_token')||sessionStorage.getItem('hh_api_token')||localStorage.getItem('hh_api_token')||'';
+ const tok=toks[0]||'';
  if(id.startsWith('tool-')){
   document.getElementById('title').textContent='Opening full tool…';
   document.getElementById('setup').innerHTML='<h2>Opening full tool…</h2><p id="status">Loading…</p>';
   try{
-   const tr=await fetch(API+'/courses/ticket',{method:'POST',
-    headers:Object.assign({'Content-Type':'application/json'},tok?{Authorization:'Bearer '+tok}:{}),
-    body:JSON.stringify({resourceId:id})});
-   const td=await tr.json().catch(()=>({}));
+   let tr,td={};
+   for(const t of (toks.length?toks:[''])){
+    tr=await fetch(API+'/courses/ticket',{method:'POST',
+     headers:Object.assign({'Content-Type':'application/json'},t?{Authorization:'Bearer '+t}:{}),
+     body:JSON.stringify({resourceId:id})});
+    td=await tr.json().catch(()=>({}));
+    if(tr.ok&&td.openUrl)break;
+   }
    if(!tr.ok||!td.openUrl)throw new Error(td.error||'Could not open this tool.');
    location.replace(td.openUrl);return;
   }catch(e){document.getElementById('status').textContent=e.message+
    ' Please sign in as owner, or use your emailed code link.';return}
  }
- const r=await fetch(API+'/courses/file?resource='+encodeURIComponent(id),
-  {headers:tok?{Authorization:'Bearer '+tok}:{}});
+ let r;
+ for(const t of (toks.length?toks:[''])){
+  r=await fetch(API+'/courses/file?resource='+encodeURIComponent(id),
+   {headers:t?{Authorization:'Bearer '+t}:{}});
+  if(r.ok)break;
+ }
  if(!r.ok){document.getElementById('status').textContent=
   'This full course opens for the owner or an approved access code. Please sign in as owner, or use your emailed code link.';return}
  const c=await r.json();
@@ -92,7 +101,7 @@ document.getElementById('next').onclick=()=>{i++;
   const d=document.getElementById('done');d.hidden=false;
   document.getElementById('score').textContent='Score: '+score+' / '+qs.length+
    ' ('+Math.round(100*score/qs.length)+'%)'}else show()};
-if(!sessionStorage.getItem('hh_api_token')&&!localStorage.getItem('hh_api_token')){
+if(!toks.length){
  const w=document.createElement('div');w.style.cssText='position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:99';
  w.innerHTML='<span style="position:absolute;top:40%;left:10%;transform:rotate(-28deg);font-size:30px;font-weight:800;color:rgba(0,120,130,.07)">© 2026 Derrick Collins / Healing Hands Healthcare</span>';
  document.body.appendChild(w)}
