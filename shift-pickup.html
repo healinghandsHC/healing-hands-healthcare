@@ -2245,7 +2245,7 @@ function renderList(){
  box.innerHTML=apps.map(function(a,i){
   return '<div onclick="hhAppShow('+i+')" style="cursor:pointer;background:linear-gradient(135deg,#e6fff7,#e3f2ff);border:2px solid #12b76a;border-radius:16px;padding:14px;margin:10px 0">'+
   '<b style="font-size:18px">'+E(a.name)+'</b> '+pill(a.status)+(a.offerStatus?' '+pill(a.offerStatus):'')+'<br>'+E(a.role)+' · '+E(a.email)+' · '+E(a.phone)+
-  '<br>Licensed: '+E((a.licenses||[]).map(function(l){return l.state}).join(", "))+' · Applied '+E(String(a.createdAt||"").slice(0,10))+'</div>'}).join("");
+  '<br><b>Job:</b> '+E(a.jobTitle||'General application')+'<br>Licensed: '+E((a.licenses||[]).map(function(l){return l.state}).join(", "))+' · Applied '+E(String(a.createdAt||"").slice(0,10))+'</div>'}).join("");
 }
 window.hhAppShow=function(i){
  current=apps[i];var a=current,box=document.getElementById("hhAppDetail");if(!box)return;
@@ -2255,7 +2255,7 @@ window.hhAppShow=function(i){
   return '<label style="font-weight:700">'+E(l.state)+' rate $/hr <input class="hhRate" data-state="'+E(l.state)+'" type="number" step="0.01" min="1" value="'+def+'" style="width:110px;padding:9px;border-radius:10px;border:2px solid #99e5d6"></label>'}).join(" ");
  box.innerHTML='<div style="background:#fff;border:2px solid #38bdf8;border-radius:18px;padding:18px;margin-top:16px">'+
  '<h3 style="margin:0">'+E(a.name)+' '+pill(a.status)+(a.offerStatus?' '+pill(a.offerStatus):'')+'</h3>'+(a.offerStatus?'<p><b>Offer:</b> '+E(a.offerStatus)+(a.offerSentAt?' · sent '+E(String(a.offerSentAt).slice(0,10)):'')+(a.offerSignedAt?' · signed '+E(String(a.offerSignedAt).slice(0,10)):'')+(a.offerRejectedAt?' · rejected '+E(String(a.offerRejectedAt).slice(0,10)):'')+'</p>':'')+
- '<p><b>'+E(a.role)+'</b><br>'+E(a.email)+' · '+E(a.phone)+'<br>'+E([a.address,a.city,a.state,a.zip].filter(Boolean).join(", "))+'</p>'+
+ '<p><b>Job applied for:</b> '+E(a.jobTitle||'General application')+(a.job&&a.job.facility?' · '+E(a.job.facility):'')+(a.job&&a.job.city?' · '+E(a.job.city):'')+(a.job&&a.job.state?', '+E(a.job.state):'')+'</p><p><b>'+E(a.role)+'</b><br>'+E(a.email)+' · '+E(a.phone)+'<br>'+E([a.address,a.city,a.state,a.zip].filter(Boolean).join(", "))+'</p>'+
  '<p><b>Licenses</b><br>'+lic+'</p>'+
  (a.certifications?'<p><b>Certifications:</b> '+E(a.certifications)+' '+E(a.certExpiry||"")+'</p>':"")+
  (a.education?'<p><b>Education:</b> '+E(a.education)+'</p>':"")+
@@ -2319,21 +2319,94 @@ window.hhAppResume=async function(){
   var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([arr],{type:d.mime||"application/octet-stream"}));
   a.download=d.filename||"resume";a.click();
  }catch(e){msg(e.message)}};
+
+var jobs=[],jobEditId="";
+function jobField(label,id,val,ph){return '<label style="font-weight:700">'+label+' <input id="'+id+'" value="'+E(val||"")+'" placeholder="'+E(ph||"")+'" style="width:100%;padding:10px;border-radius:10px;border:2px solid #99e5d6"></label>'}
+window.hhJobsOpen=async function(){
+ var old=document.getElementById("hhJobsPanel");if(old)old.remove();
+ var p=document.createElement("div");p.id="hhJobsPanel";
+ p.style.cssText="position:fixed;inset:0;z-index:9999;background:rgba(6,42,77,.55);overflow:auto;padding:18px";
+ p.innerHTML='<div style="max-width:920px;margin:0 auto;background:linear-gradient(160deg,#ecfdf5,#dbeafe);border:3px solid #7c3aed;border-radius:22px;padding:22px;color:#062a4d">'+
+ '<h2 style="margin:0 0 4px">Job postings</h2><p>Post a job and it shows on the public Jobs page with an Apply online button. Applications for it land in Applicants showing the job.</p>'+
+ '<div>'+btn("Refresh","linear-gradient(90deg,#00897b,#12b76a)","hhJobsOpen()")+btn("Close","linear-gradient(90deg,#7c3aed,#db2777)","document.getElementById('hhJobsPanel').remove()")+
+ '<a href="jobs.html" target="_blank" style="display:inline-block;background:linear-gradient(90deg,#0891b2,#1479e6);color:#fff;font-weight:800;padding:12px 18px;border-radius:12px;text-decoration:none;margin:4px 6px 4px 0">View public Jobs page</a></div>'+
+ '<div id="hhJobsList"><p>Loading…</p></div>'+
+ '<h3 id="hhJobFormTitle">Post a new job</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">'+
+ jobField("Job title *","hhJobTitle","","Psych RN — nights")+
+ '<label style="font-weight:700">Role * <select id="hhJobRole" style="width:100%;padding:10px;border-radius:10px;border:2px solid #99e5d6">'+
+ ["Registered Nurse (RN)","Licensed Practical Nurse (LPN)","Certified Nursing Assistant (CNA)","Respiratory Therapist","Physical Therapist"].map(function(r){return '<option>'+r+'</option>'}).join("")+'</select></label>'+
+ jobField("Facility","hhJobFacility","","")+
+ jobField("City","hhJobCity","","")+
+ jobField("State","hhJobState","","MD")+
+ jobField("Shift","hhJobShift","","Nights, 3x12")+
+ jobField("Pay","hhJobPay","","$65/hr")+
+ jobField("Type","hhJobType","","Contract / Per-diem / Full-time")+
+ '</div>'+
+ '<label style="display:block;font-weight:700;margin-top:10px">Description <textarea id="hhJobDesc" rows="4" style="width:100%;padding:10px;border-radius:10px;border:2px solid #99e5d6"></textarea></label>'+
+ '<label style="display:block;font-weight:700;margin-top:10px">Requirements <textarea id="hhJobReq" rows="3" style="width:100%;padding:10px;border-radius:10px;border:2px solid #99e5d6"></textarea></label>'+
+ '<div style="margin-top:12px">'+btn("Post job","linear-gradient(90deg,#00a99d,#059669)","hhJobSave()")+
+ btn("Clear form","linear-gradient(90deg,#f59e0b,#db2777)","hhJobClear()")+'</div>'+
+ '<p id="hhJobMsg" role="status" style="font-weight:700"></p></div>';
+ document.body.appendChild(p);
+ try{var d=await call("/owner/jobs");jobs=d.jobs||[];renderJobs()}
+ catch(e){document.getElementById("hhJobsList").innerHTML="<p>"+E(e.message)+"</p>"}
+};
+function renderJobs(){
+ var box=document.getElementById("hhJobsList");if(!box)return;
+ if(!jobs.length){box.innerHTML="<p>No job postings yet. Post the first one below — the public Jobs page shows a general application until then.</p>";return}
+ box.innerHTML=jobs.map(function(j,i){
+  return '<div style="background:linear-gradient(135deg,#e6fff7,#e3f2ff);border:2px solid #7c3aed;border-radius:16px;padding:14px;margin:10px 0">'+
+  '<b style="font-size:18px">'+E(j.title)+'</b> '+pill(j.status==="Open"?"Hired":"Not Selected").replace(/Hired|Not Selected/,j.status)+
+  '<br>'+E(j.role)+[j.facility,j.city,j.state,j.shift,j.pay,j.type].filter(Boolean).map(function(x){return " · "+E(x)}).join("")+
+  '<div style="margin-top:8px">'+btn("Edit","linear-gradient(90deg,#7c3aed,#9333ea)","hhJobEdit("+i+")")+
+  (j.status==="Open"?btn("Close job","linear-gradient(90deg,#ef4444,#b91c1c)","hhJobClose("+i+")")
+                   :btn("Reopen job","linear-gradient(90deg,#059669,#12b76a)","hhJobReopen("+i+")"))+'</div></div>'}).join("");
+}
+function jmsg(t){var m=document.getElementById("hhJobMsg");if(m)m.textContent=t}
+window.hhJobClear=function(){jobEditId="";["hhJobTitle","hhJobFacility","hhJobCity","hhJobState","hhJobShift","hhJobPay","hhJobType","hhJobDesc","hhJobReq"].forEach(function(id){document.getElementById(id).value=""});
+ document.getElementById("hhJobFormTitle").textContent="Post a new job";jmsg("")};
+window.hhJobEdit=function(i){var j=jobs[i];jobEditId=j.id;
+ document.getElementById("hhJobTitle").value=j.title||"";document.getElementById("hhJobRole").value=j.role;
+ document.getElementById("hhJobFacility").value=j.facility||"";document.getElementById("hhJobCity").value=j.city||"";
+ document.getElementById("hhJobState").value=j.state||"";document.getElementById("hhJobShift").value=j.shift||"";
+ document.getElementById("hhJobPay").value=j.pay||"";document.getElementById("hhJobType").value=j.type||"";
+ document.getElementById("hhJobDesc").value=j.description||"";document.getElementById("hhJobReq").value=j.requirements||"";
+ document.getElementById("hhJobFormTitle").textContent="Edit job: "+j.title;
+ document.getElementById("hhJobFormTitle").scrollIntoView({behavior:"smooth"})};
+window.hhJobSave=async function(){
+ function g(id){return document.getElementById(id).value.trim()}
+ var body={title:g("hhJobTitle"),role:document.getElementById("hhJobRole").value,facility:g("hhJobFacility"),
+  city:g("hhJobCity"),state:g("hhJobState"),shift:g("hhJobShift"),pay:g("hhJobPay"),type:g("hhJobType"),
+  description:g("hhJobDesc"),requirements:g("hhJobReq")};
+ if(jobEditId)body.id=jobEditId;
+ try{jmsg(jobEditId?"Saving…":"Posting…");var d=await call("/owner/jobs",{method:"POST",body:body});
+  var i=jobs.findIndex(function(x){return x.id===d.job.id});
+  if(i>=0)jobs[i]=d.job;else jobs.unshift(d.job);
+  renderJobs();hhJobClear();jmsg("Saved ✓ "+d.job.title+" is "+d.job.status+" on the Jobs page.");
+ }catch(e){jmsg(e.message)}};
+window.hhJobClose=async function(i){if(!confirm("Close "+jobs[i].title+"? It comes off the public Jobs page."))return;
+ try{var d=await call("/owner/jobs/close",{method:"POST",body:{id:jobs[i].id}});jobs[i]=d.job;renderJobs()}catch(e){jmsg(e.message)}};
+window.hhJobReopen=async function(i){
+ try{var d=await call("/owner/jobs/reopen",{method:"POST",body:{id:jobs[i].id}});jobs[i]=d.job;renderJobs()}catch(e){jmsg(e.message)}};
+
 var checked=false;
 async function inject(){
- if(document.getElementById("hhAppsBtn")||!tok())return;
+ if(document.getElementById("hhAppsBtn")&&document.getElementById("hhJobsBtn"))return;if(!tok())return;
  if(!checked){checked=true;
   try{var me=await call("/auth/me");var role=me.user&&me.user.role;
    if(role!=="owner"&&role!=="manager")return;window.__hhAppsRole=role;
   }catch(e){checked=false;return}}
  if(!window.__hhAppsRole)return;
  var b=document.createElement("button");b.id="hhAppsBtn";b.type="button";b.textContent="Applicants";
+ var jb=document.createElement("button");jb.id="hhJobsBtn";jb.type="button";jb.textContent="Job postings";
+ jb.style.cssText="background:linear-gradient(90deg,#00a99d,#1479e6);color:#fff;border:0;font-weight:800;padding:12px 20px;border-radius:12px;cursor:pointer;margin:4px 6px 4px 0";
+ jb.onclick=window.hhJobsOpen;
  b.style.cssText="background:linear-gradient(90deg,#db2777,#7c3aed);color:#fff;border:0;font-weight:800;padding:12px 20px;border-radius:12px;cursor:pointer;margin:4px 6px 4px 0";
  b.onclick=window.hhAppsOpen;
  var heads=document.querySelectorAll("h2"),placed=false;
  for(var i=0;i<heads.length;i++){if(heads[i].textContent.trim()==="Owner tools"){
-  var row=heads[i].parentElement.querySelector(".row");if(row){row.appendChild(b);placed=true}break}}
- if(!placed){b.style.position="fixed";b.style.right="16px";b.style.bottom="16px";b.style.zIndex="9998";document.body.appendChild(b)}
+  var row=heads[i].parentElement.querySelector(".row");if(row){row.appendChild(b);row.appendChild(jb);placed=true}break}}
+ if(!placed){b.style.position="fixed";b.style.right="16px";b.style.bottom="16px";b.style.zIndex="9998";document.body.appendChild(b);jb.style.position="fixed";jb.style.right="16px";jb.style.bottom="76px";jb.style.zIndex="9998";document.body.appendChild(jb)}
 }
 new MutationObserver(function(){inject()}).observe(document.documentElement,{childList:true,subtree:true});
 inject();
