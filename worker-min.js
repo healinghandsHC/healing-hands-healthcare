@@ -13,7 +13,7 @@ Healing Hands Healthcare`})}),o=await d.json().catch(()=>({}));if(!d.ok||o.ok===
    Employee invites must carry an offer; registration is blocked until it is signed.
    Reuses the existing Neon helper (V), SHA-256 (L), ids (k), tokens (K), mailer env. No secrets in code. */
 const hhOrig=gt;
-const HH_STATES=new Set('AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' '));
+const HH_STATES=new Set('AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' '));
 let hhTableReady=false;
 function hhJson(req,obj,status){
   const origin=req.headers.get('Origin')||'';
