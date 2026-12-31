@@ -158,7 +158,7 @@ footer{text-align:center;color:#52707e;font-size:13px;padding:18px}
 var API='https://healing-hands-api.healinghandstogether.workers.dev';
 var RESOURCES=[
 ['tncc','TNCC Prep Program (course · 30 days default)'],['nclex','NCLEX Prep Program (course · 30 days default)'],
-['acls','ACLS Prep Course (course · 30 days default)'],['bls','BLS Prep Course (course · 30 days default)'],['pals','PALS Prep Course (course · 30 days default)'],
+['acls','ACLS Prep Course (course · 30 days default)'],['bls','BLS Prep Course (course · 30 days default)'],['ns-assessment','Health Assessment — Nursing School (course · 30 days default)'],['ns-dosage','Dosage Calculation — Nursing School (course · 30 days default)'],['ns-labs','Labs and Electrolytes — Nursing School (course · 30 days default)'],['ns-fundamentals','Fundamentals of Nursing — Nursing School (course · 30 days default)'],['ns-pharm','Pharmacology by System — Nursing School (course · 30 days default)'],['pals','PALS Prep Course (course · 30 days default)'],
 ['cen','CEN Prep Course (course · 30 days default)'],['psych','Psych Certification Prep — PMH-BC (course · 30 days default)'],
 ['ccrn','CCRN — Critical Care Prep (course · 30 days default)'],['pccn','PCCN — Progressive Care Prep (course · 30 days default)'],
 ['cmsrn','CMSRN — Med-Surg Prep (course · 30 days default)'],['onc','ONC — Orthopaedic Prep (course · 30 days default)'],
@@ -192,12 +192,13 @@ function fillSelect(id){
   RESOURCES.forEach(function(r){var o=document.createElement('option');o.value=r[0];o.textContent=r[1];sel.appendChild(o);});
 }
 fillSelect('codeResource');fillSelect('reqResource');
+(function(){['codeResource','reqResource'].forEach(function(id){var o=document.createElement('option');o.value='nursing-school-package';o.textContent='Nursing School Package — all classes (bundle code)';document.getElementById(id).appendChild(o);});})();
 (function(){var sel=document.getElementById('buyResource'),rev=document.getElementById('revResource');
 RESOURCES.filter(function(r){return ['book','master-paper','rn-paper','cna-paper','combined-paper'].indexOf(r[0])<0}).forEach(function(r){
 var o=document.createElement('option');o.value=r[0];o.textContent=r[1].replace(' (course · 30 days default)','').replace(' (tool · 30 days default)','');sel.appendChild(o);
 var o2=o.cloneNode(true);rev.appendChild(o2);var o3=o.cloneNode(true);document.getElementById('trialResource').appendChild(o3);});})();
 var wanted=new URLSearchParams(location.search).get('resource');
-if(wanted&&RESOURCES.some(function(r){return r[0]===wanted})){
+if(wanted&&(wanted==='nursing-school-package'||RESOURCES.some(function(r){return r[0]===wanted}))){
   document.getElementById('codeResource').value=wanted;
   document.getElementById('reqResource').value=wanted;
   document.getElementById('buyResource').value=wanted;
