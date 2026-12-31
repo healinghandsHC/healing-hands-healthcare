@@ -344,6 +344,56 @@ function moduleHtml(m,idx,done,open){
   '<span class="chev">'+(open?'▾':'▸')+'</span></button>'+
   '<div class="mod-body" data-mod-body="'+idx+'" style="background:'+TINTS[idx%TINTS.length]+'"'+(open?'':' hidden')+'>'+bodyHtml+'</div></article>';
 }
+// Full rationale, right or wrong: why the correct answer is right
+// AND why each other option is wrong. Accepts a plain string, or
+// structured {correct, distractors:[...]} / {correct, options:{...}}
+// (distractors as strings aligned to the wrong options in order, or
+// {option,reason} objects; options keyed by option text, letter, or
+// index). Never returns blank.
+function rationaleHtml(q){
+ const correctText=q.choices&&q.choices[q.answer]!=null?q.choices[q.answer]:'';
+ const why=q.why;
+ let correctWhy='',perOption={};
+ if(typeof why==='string')correctWhy=why;
+ else if(why&&typeof why==='object'){
+  correctWhy=why.correct||why.explanation||why.rationale||why.why||why.text||'';
+  const wrongIdx=(q.choices||[]).map((c,j)=>j).filter(j=>j!==q.answer);
+  const add=(idx,reason)=>{if(reason)perOption[idx]=String(reason)};
+  const dist=why.distractors||why.wrong||why.perOption||why.optionRationales;
+  if(Array.isArray(dist))dist.forEach((d,n)=>{
+   if(typeof d==='string')add(wrongIdx[n],d);
+   else if(d&&typeof d==='object'){
+    const reason=d.reason||d.why||d.explanation||d.text||'';
+    let idx=(q.choices||[]).indexOf(d.option||d.text&&d.option);
+    if(idx<0&&typeof d.index==='number')idx=d.index;
+    if(idx<0)idx=wrongIdx[n];
+    add(idx,reason)}});
+  else if(dist&&typeof dist==='object')Object.entries(dist).forEach(([k,v])=>{
+   let idx=(q.choices||[]).indexOf(k);
+   if(idx<0&&/^[A-Za-z]$/.test(k))idx=k.toUpperCase().charCodeAt(0)-65;
+   if(idx<0&&/^\d+$/.test(k))idx=parseInt(k,10);
+   add(idx,typeof v==='string'?v:(v&&(v.reason||v.why||v.explanation)))});
+  const opts=why.options;
+  if(opts&&typeof opts==='object'&&!Array.isArray(opts))Object.entries(opts).forEach(([k,v])=>{
+   let idx=(q.choices||[]).indexOf(k);
+   if(idx<0&&/^[A-Za-z]$/.test(k))idx=k.toUpperCase().charCodeAt(0)-65;
+   if(idx<0&&/^\d+$/.test(k))idx=parseInt(k,10);
+   if(idx===q.answer){if(!correctWhy)correctWhy=typeof v==='string'?v:(v&&(v.reason||v.why||v.explanation))||''}
+   else add(idx,typeof v==='string'?v:(v&&(v.reason||v.why||v.explanation)))});
+  if(Array.isArray(opts))opts.forEach((v,j)=>{
+   const reason=typeof v==='string'?v:(v&&(v.reason||v.why||v.explanation));
+   if(j===q.answer){if(!correctWhy)correctWhy=reason||''}else add(j,reason)});
+ }
+ let out='<span class="why-right">✅ <b>Why “'+esc(correctText)+'” is right:</b> '+
+  (correctWhy?esc(correctWhy):'Rationale being added — remember, the correct answer is '+esc(correctText)+'.')+'</span>';
+ const wrongs=(q.choices||[]).map((c,j)=>j).filter(j=>j!==q.answer);
+ if(wrongs.length){
+  out+='<span class="why-wrong"><br>❌ <b>Why the others are wrong:</b></span><ul style="margin:4px 0 2px;padding-left:22px">'+
+   wrongs.map(j=>'<li><b>“'+esc(q.choices[j])+'”</b> — '+
+    (perOption[j]?esc(perOption[j]):'per-option rationale being added; “'+esc(correctText)+'” is the answer that fits this question.')+'</li>').join('')+'</ul>';
+ }
+ return out;
+}
 /*RENDER-END*/
 
 /* ---------- tabs (always visible, including during a run) ---------- */
@@ -494,8 +544,8 @@ function show(){
   o.appendChild(l)});
  if(mode==='practice'&&it.checked){
   const correctText=it.choices[it.answer]!=null?it.choices[it.answer]:'';
-  $('why').innerHTML=(it.ok?'✅ <b>Correct!</b> ':'❌ <b>Not quite.</b> The correct answer is <b>'+esc(correctText)+'</b>. ')+
-   (it.why?esc(it.why):'Rationale being added — remember, the correct answer is '+esc(correctText)+'.');
+  $('why').innerHTML=(it.ok?'🎉 <b>Correct!</b><br>':'❌ <b>Not quite.</b> The correct answer is <b>'+esc(correctText)+'</b>.<br>')+
+   rationaleHtml(it);
  }else $('why').textContent='';
  $('check').hidden=true;   // practice checks on click; mock checks at the end
  $('quizHint').textContent=mode==='practice'?
@@ -640,8 +690,8 @@ function renderReview(filter){
   return '<div class="rev '+(ok?'ok':'no')+'"><h4>'+(ok?'✅':'❌')+' Question '+(n+1)+' · '+esc(x.topic||'')+'</h4>'+
    '<p><b>'+esc(x.q)+'</b></p>'+
    '<p>Your answer: <b>'+(x.picked===null?'— not answered —':esc(x.choices[x.picked]))+'</b></p>'+
-   (ok?'':'<p>Correct answer: <b>'+esc(correctText)+'</b></p>')+
-   '<p>'+(x.why?esc(x.why):'Rationale being added — remember, the correct answer is '+esc(correctText)+'.')+'</p></div>';
+   '<p>Correct answer: <b>'+esc(correctText)+'</b></p>'+
+   '<div>'+rationaleHtml(x)+'</div></div>';
  }).join(''):'<p>🎉 Nothing wrong — every answer was correct.</p>';
 }
 $('revAll').onclick=()=>renderReview('all');
