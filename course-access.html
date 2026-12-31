@@ -18,7 +18,7 @@ body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-ser
 .tab{flex:1;min-width:160px;border:0;border-radius:16px 16px 0 0;padding:16px;font-size:17px;font-weight:800;cursor:pointer;color:#fff;min-height:56px}
 .tab.code{background:linear-gradient(90deg,#00897b,#12b76a)}
 .tab.req{background:linear-gradient(90deg,#db2777,#7c3aed)}
-.tab.buy{background:linear-gradient(90deg,#d97706,#ef4444)}
+.tab.buy{background:linear-gradient(90deg,#0b5cad,#00a99d)}
 .tab.rev{background:linear-gradient(90deg,#0891b2,#1479e6)}
 .prices{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
 .price{border:3px solid #bae6fd;border-radius:18px;padding:18px;text-align:center;cursor:pointer;color:#fff}
@@ -26,7 +26,7 @@ body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-ser
 .price.p30{background:linear-gradient(135deg,#00897b,#12b76a)}
 .price.p90{background:linear-gradient(135deg,#0891b2,#1479e6)}
 .price.p180{background:linear-gradient(135deg,#db2777,#7c3aed)}
-.price[aria-checked="true"]{outline:4px solid #f59e0b;outline-offset:2px}
+.price[aria-checked="true"]{outline:4px solid #0284c7;outline-offset:2px}
 .stars button{border:0;background:none;font-size:38px;cursor:pointer;color:#cbd5e1;padding:2px}
 .stars button.on{color:#f59e0b}
 .tab[aria-selected="false"]{opacity:.55}
@@ -36,7 +36,7 @@ input,select,textarea{width:100%;padding:13px 14px;border:2px solid #bae6fd;bord
 .btn{display:inline-block;border:0;border-radius:999px;padding:14px 26px;font-weight:800;font-size:16px;cursor:pointer;color:#fff;text-decoration:none;margin-top:18px;min-height:52px;background:linear-gradient(90deg,#073b5c,#0b5cad)}
 .btn.green{background:linear-gradient(90deg,#00897b,#12b76a)}
 .btn.pink{background:linear-gradient(90deg,#db2777,#7c3aed)}
-.btn.orange{background:linear-gradient(90deg,#d97706,#ef4444)}
+.btn.buyblue{background:linear-gradient(90deg,#1479e6,#00897b)}
 .btn:disabled{opacity:.6;cursor:wait}
 .msg{margin-top:14px;font-weight:700}
 .msg.ok{color:#047857}.msg.err{color:#b91c1c}
@@ -82,7 +82,7 @@ footer{text-align:center;color:#52707e;font-size:13px;padding:18px}
 <input id="buyName" autocomplete="name">
 <label for="buyEmail">Your email (your code is sent here)</label>
 <input id="buyEmail" type="email" autocomplete="email" placeholder="you@example.com">
-<button class="btn orange" id="buyBtn" onclick="buyAccess()">💳 Buy — pay securely with Stripe</button>
+<button class="btn buyblue" id="buyBtn" onclick="buyAccess()">💳 Buy — pay securely with Stripe</button>
 <p class="msg" id="buyMsg" role="status"></p>
 <p class="hint">Near the end of your access, leave a quick review and get 7 more days free on the same code. Questions about a purchase: <a href="mailto:healinghandstogether@gmail.com">healinghandstogether@gmail.com</a></p>
 </section>
@@ -271,7 +271,7 @@ function renderGrant(token,g){
   if(g.kind==='course'){
     if(g.courseUrl)html+='<a class="btn green" href="'+esc(g.courseUrl)+'&v='+Date.now()+'#t='+encodeURIComponent(token)+'" target="_blank" rel="noopener">Open the full course / tool</a>';
     else html+='<p>This full course or tool is being moved to GitHub storage. Your access time is saved on your code — check back here, and use the free preview meanwhile.</p>';
-    if(g.previewUrl)html+=' <a class="btn orange" href="'+esc(g.previewUrl)+'">Open course preview page</a>';
+    if(g.previewUrl)html+=' <a class="btn buyblue" href="'+esc(g.previewUrl)+'">Open course preview page</a>';
   }else{
     html+='<p>Download your copy:</p>';
     (g.files||[]).forEach(function(f){
