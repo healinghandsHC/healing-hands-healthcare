@@ -1577,6 +1577,10 @@ async function hhHandleSales(req,env,url,path,method){
       [orderId,name,email,phone,resourceId,res.title,HH_TRIAL_CENTS]);
     const form=new URLSearchParams();
     form.set('mode','payment');
+    form.set('automatic_tax[enabled]','true');
+    form.set('billing_address_collection','required');
+    form.set('line_items[0][price_data][tax_behavior]','exclusive');
+    form.set('line_items[0][price_data][product_data][tax_code]','txcd_20060358');
     form.set('success_url',HH_SITE+'course-access.html?resource='+encodeURIComponent(resourceId)+'&tab=code&purchase=success');
     form.set('cancel_url',HH_SITE+'course-access.html?resource='+encodeURIComponent(resourceId)+'&tab=trial&purchase=cancelled');
     form.set('customer_email',email);
@@ -1632,6 +1636,10 @@ async function hhHandleSales(req,env,url,path,method){
       [orderId,name,email,resourceId,res.title,days,priceCents]);
     const form=new URLSearchParams();
     form.set('mode','payment');
+    form.set('automatic_tax[enabled]','true');
+    form.set('billing_address_collection','required');
+    form.set('line_items[0][price_data][tax_behavior]','exclusive');
+    form.set('line_items[0][price_data][product_data][tax_code]','txcd_20060358');
     form.set('success_url',HH_SITE+'course-access.html?resource='+encodeURIComponent(resourceId)+'&tab=code&purchase=success');
     form.set('cancel_url',HH_SITE+'course-access.html?resource='+encodeURIComponent(resourceId)+'&tab=buy&purchase=cancelled');
     form.set('customer_email',email);
@@ -1673,7 +1681,7 @@ async function hhHandleSales(req,env,url,path,method){
       const order=rows[0];
       if(!order)return hhJson(req,{ok:true,ignored:'unknown order'});
       if(order.status==='paid'||order.status==='fulfilled')return hhJson(req,{ok:true,duplicate:true});
-      if(Number(obj.amount_total)!==Number(order.amount_cents)||String(obj.currency||'usd').toLowerCase()!=='usd'){
+      if(Number(obj.amount_subtotal!=null?obj.amount_subtotal:obj.amount_total)!==Number(order.amount_cents)||Number(obj.amount_total)<Number(order.amount_cents)||String(obj.currency||'usd').toLowerCase()!=='usd'){
         await db.sql("UPDATE course_orders SET status='amount_mismatch',updated_at=now() WHERE id=$1",[order.id]);
         return hhJson(req,{ok:true,ignored:'amount mismatch — no access granted'});
       }
