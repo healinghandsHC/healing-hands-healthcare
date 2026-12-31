@@ -57,7 +57,7 @@ function hhView(row){
   if(!row)return null;
   const p=row.payload||{};
   return{id:row.id,status:row.status,email:row.email,offer:p.offer||null,
-    signedName:p.signedName||null,signedDate:p.signedDate||null,signedAt:p.signedAt||null,
+    signedName:p.signedName||null,signedDate:p.signedDate||null,signedAt:p.signedAt||null,rejectedAt:p.rejectedAt||null,rejectReason:p.rejectReason||null,
     inviteId:p.inviteId||null,createdBy:p.createdBy||null,
     createdAt:row.created_at,updatedAt:row.updated_at};
 }
@@ -131,12 +131,49 @@ async function hhHandleOffer(req,env,url,path,method){
     }else if(body.inviteCode){
       const inv=await db.sql('SELECT * FROM invites WHERE token_hash=$1 LIMIT 1',[await L(String(body.inviteCode))]);
       if(inv.length)row=await hhLatestForEmail(db,inv[0].email);
+    }else{
+      const me=await hhAuth(db,req).catch(()=>null);
+      if(me)row=await hhLatestForEmail(db,me.email);
     }
     if(!row)return hhErr(req,404,'Offer letter not found');
     if(row.status==='signed')return hhJson(req,{ok:true,alreadySigned:true,offer:hhView(row)});
+    if(row.status==='rejected')return hhErr(req,409,'This offer was rejected. Contact Healing Hands Healthcare if this was a mistake.');
     const payload=Object.assign({},row.payload,{signedName,signedDate,signedAt:new Date().toISOString(),signatureMethod:'typed-name-checkbox-date'});
     const rows=await db.sql("UPDATE offer_letters SET status='signed',payload=$2::jsonb,updated_at=now() WHERE id=$1 RETURNING *",[row.id,JSON.stringify(payload)]);
-    return hhJson(req,{ok:true,offer:hhView(rows[0])});
+    const offer=(row.payload||{}).offer||{};
+    const when=new Date().toLocaleString('en-US',{timeZone:'America/New_York'});
+    const ownerEmailSent=await hhSendMail(env,'healinghandstogether@gmail.com','Offer letter signed: '+(offer.name||row.email),
+      signedName+' accepted and electronically signed their Healing Hands Healthcare offer letter on '+when+' ET.\n\n'+hhOfferText(offer)+'\n\nThe signed copy is saved in their employee file (Shift Pickup -> Employees -> open full file -> Offer letter).');
+    const employeeEmailSent=await hhSendMail(env,row.email,'Your signed Healing Hands Healthcare offer letter — confirmation',
+      'Hello '+signedName+',\n\nThank you — you accepted and electronically signed your Healing Hands Healthcare offer letter on '+when+' ET.\n\n'+hhOfferText(offer)+'\n\nYour signed copy is saved in your employee file. Log in to Shift Pickup -> Profile -> Offer Letter on file to review or download it (Print / PDF) anytime.\n\nHealing Hands Healthcare\n(512) 693-7941\nhealinghandstogether@gmail.com');
+    return hhJson(req,{ok:true,offer:hhView(rows[0]),ownerEmailSent,employeeEmailSent});
+  }
+  /* Reject: optional reason, recorded + owner notified. */
+  if(path==='/offer/reject'&&method==='POST'){
+    let row=null;
+    if(body.offerToken){
+      const rows=await db.sql('SELECT * FROM offer_letters WHERE token_hash=$1 LIMIT 1',[await L(String(body.offerToken))]);
+      row=rows[0]||null;
+    }else if(body.inviteCode){
+      const inv=await db.sql('SELECT * FROM invites WHERE token_hash=$1 LIMIT 1',[await L(String(body.inviteCode))]);
+      if(inv.length)row=await hhLatestForEmail(db,inv[0].email);
+    }else{
+      const me=await hhAuth(db,req).catch(()=>null);
+      if(me)row=await hhLatestForEmail(db,me.email);
+    }
+    if(!row)return hhErr(req,404,'Offer letter not found');
+    if(row.status==='signed')return hhErr(req,409,'This offer was already signed.');
+    if(row.status==='rejected')return hhJson(req,{ok:true,alreadyRejected:true,offer:hhView(row)});
+    const reason=R(body.reason,1000)||'';
+    const payload=Object.assign({},row.payload,{rejectedAt:new Date().toISOString(),rejectReason:reason});
+    const rows=await db.sql("UPDATE offer_letters SET status='rejected',payload=$2::jsonb,updated_at=now() WHERE id=$1 RETURNING *",[row.id,JSON.stringify(payload)]);
+    const offer=(row.payload||{}).offer||{};
+    const when=new Date().toLocaleString('en-US',{timeZone:'America/New_York'});
+    const ownerEmailSent=await hhSendMail(env,'healinghandstogether@gmail.com','Offer letter rejected: '+(offer.name||row.email),
+      (offer.name||row.email)+' rejected their Healing Hands Healthcare offer letter on '+when+' ET.\n\nReason given: '+(reason||'(none)')+'\n\n'+hhOfferText(offer));
+    const employeeEmailSent=await hhSendMail(env,row.email,'Healing Hands Healthcare offer letter — rejection recorded',
+      'Hello '+(offer.name||'')+',\n\nYour rejection of the Healing Hands Healthcare offer letter was recorded on '+when+' ET.'+(reason?'\nReason you gave: '+reason:'')+'\n\nIf this was a mistake, contact healinghandstogether@gmail.com or (512) 693-7941.\n\nHealing Hands Healthcare');
+    return hhJson(req,{ok:true,offer:hhView(rows[0]),ownerEmailSent,employeeEmailSent});
   }
   /* Everything below requires a signed-in user. */
   const user=await hhAuth(db,req);
@@ -686,6 +723,37 @@ async function hhHandleCourseAccess(req,env,url,path,method){
     return new Response(hhToolHtml(parsed.html,sess.auth_type),{status:200,headers:{
       'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store',
       'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}});
+  }
+  /* My Access: signed-in employee sees codes issued to their account
+     email, opens full course/tool/copy with no code re-entry while active. */
+  if(path==='/access/mine'&&method==='GET'){
+    const me=await hhAuth(db,req).catch(()=>null);
+    if(!me)return hhErr(req,401,'Login required');
+    const codes=await db.sql("SELECT id,person_name,person_email,resource_id,resource_title,kind,status,expires_at,use_count,created_at FROM access_codes WHERE lower(person_email)=$1 ORDER BY created_at DESC LIMIT 200",[String(me.email||'').toLowerCase()]);
+    const items=[];
+    for(const c of codes){
+      const res=HH_RESOURCES[c.resource_id]||{title:c.resource_title,kind:c.kind};
+      items.push({id:c.id,resourceId:c.resource_id,resourceTitle:res.title||c.resource_title,kind:res.kind||c.kind,
+        status:c.status!=='active'?'revoked':(new Date(c.expires_at).getTime()<=Date.now()?'expired':'active'),
+        expiresAt:c.expires_at,useCount:c.use_count||0,previewUrl:res.preview?HH_SITE+res.preview:null});
+    }
+    return hhJson(req,{ok:true,items:items});
+  }
+  if(path==='/access/mine/open'&&method==='POST'){
+    const me=await hhAuth(db,req).catch(()=>null);
+    if(!me)return hhErr(req,401,'Login required');
+    const rows=await db.sql("SELECT * FROM access_codes WHERE id=$1 LIMIT 1",[String(body.id||'')]);
+    const row=rows[0];
+    if(!row||String(row.person_email||'').toLowerCase()!==String(me.email||'').toLowerCase())
+      return hhErr(req,403,'This access was not issued to your account email.');
+    if(row.status!=='active')return hhErr(req,403,'This access was revoked.');
+    if(new Date(row.expires_at).getTime()<=Date.now())return hhErr(req,403,'This access expired — request access again.');
+    await db.sql("UPDATE access_codes SET use_count=use_count+1,last_used_at=now() WHERE id=$1",[row.id]);
+    const token=K(32);
+    const sessExp=new Date(Math.min(new Date(row.expires_at).getTime(),Date.now()+12*36e5));
+    await db.sql("INSERT INTO access_sessions (token_hash,code_id,resource_id,person_email,expires_at) VALUES ($1,$2,$3,$4,$5)",
+      [await L(token),row.id,row.resource_id,row.person_email,sessExp.toISOString()]);
+    return hhJson(req,{ok:true,token:token,grant:await hhGrantFor(db,row)});
   }
   /* Owner only below */
   const user=await hhAuth(db,req);
