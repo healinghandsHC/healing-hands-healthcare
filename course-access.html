@@ -47,7 +47,7 @@ footer{text-align:center;color:#52707e;font-size:13px;padding:18px}
 <div class="wrap">
 <div class="hero">
 <h1>Course &amp; Resource Access</h1>
-<p>Every Healing Hands course, book, and paper starts as a free preview. The full course or copy is by personal code: courses run 30 days and each code opens that one course only. Books and materials give you your own copy to download.</p>
+<p>Every Healing Hands course, tool, book, and paper starts as a free preview. The full course, tool, or copy is by personal code: courses and tools run 30 days by default (longer if Derrick approves) and each code opens that one course or tool only. Books and materials give you your own copy to download.</p>
 </div>
 <div class="tabs" role="tablist">
 <button class="tab code" id="tabCode" role="tab" aria-selected="true" onclick="showTab('code')">Enter my code</button>
@@ -55,7 +55,7 @@ footer{text-align:center;color:#52707e;font-size:13px;padding:18px}
 </div>
 
 <section class="panel" id="panelCode">
-<p class="hint">Derrick emailed you a link and a code. Enter the email the code was sent to, and the code, to open your course or copy.</p>
+<p class="hint">Derrick emailed you a link and a code. Enter the email the code was sent to, and the code, to open your course, tool, or copy.</p>
 <label for="codeResource">Course / resource</label>
 <select id="codeResource"></select>
 <label for="codeEmail">Your email</label>
@@ -68,7 +68,7 @@ footer{text-align:center;color:#52707e;font-size:13px;padding:18px}
 </section>
 
 <section class="panel" id="panelReq" hidden>
-<p class="hint">Tell Derrick what you want. If he approves, your personal code is emailed to you — courses for 30 days (that course only), books and materials as your own copy.</p>
+<p class="hint">Tell Derrick what you want. If he approves, your personal code is emailed to you — courses and tools for 30 days by default, longer if Derrick approves (that course or tool only), books and materials as your own copy.</p>
 <label for="reqResource">Course / resource</label>
 <select id="reqResource"></select>
 <label for="reqName">Your name</label>
@@ -86,18 +86,18 @@ footer{text-align:center;color:#52707e;font-size:13px;padding:18px}
 <script>
 var API='https://healing-hands-api.healinghandstogether.workers.dev';
 var RESOURCES=[
-['tncc','TNCC Prep Program (course · 30 days)'],['nclex','NCLEX Prep Program (course · 30 days)'],
-['acls','ACLS Prep Course (course · 30 days)'],['pals','PALS Prep Course (course · 30 days)'],
-['cen','CEN Prep Course (course · 30 days)'],['psych','Psych Certification Prep — PMH-BC (course · 30 days)'],
-['ccrn','CCRN — Critical Care Prep (course · 30 days)'],['pccn','PCCN — Progressive Care Prep (course · 30 days)'],
-['cmsrn','CMSRN — Med-Surg Prep (course · 30 days)'],['onc','ONC — Orthopaedic Prep (course · 30 days)'],
-['rnc-ob','RNC-OB — Inpatient Obstetric Prep (course · 30 days)'],['rnc-nic','RNC-NIC — Neonatal Intensive Care Prep (course · 30 days)'],
-['cpn','CPN — Pediatric Prep (course · 30 days)'],['capa','CAPA — Ambulatory Perianesthesia Prep (course · 30 days)'],
-['cpan','CPAN — Post Anesthesia Prep (course · 30 days)'],['cnor','CNOR — Perioperative Prep (course · 30 days)'],
-['crn','CRN — Radiology Prep (course · 30 days)'],['tcrn','TCRN — Trauma Prep (course · 30 days)'],
-['cfrn','CFRN — Flight Prep (course · 30 days)'],['ocn','OCN — Oncology Prep (course · 30 days)'],
-['chpn','CHPN — Hospice & Palliative Prep (course · 30 days)'],['cnn','CNN — Nephrology Prep (course · 30 days)'],
-['cgrn','CGRN — Gastroenterology Prep (course · 30 days)'],
+['tncc','TNCC Prep Program (course · 30 days default)'],['nclex','NCLEX Prep Program (course · 30 days default)'],
+['acls','ACLS Prep Course (course · 30 days default)'],['pals','PALS Prep Course (course · 30 days default)'],
+['cen','CEN Prep Course (course · 30 days default)'],['psych','Psych Certification Prep — PMH-BC (course · 30 days default)'],
+['ccrn','CCRN — Critical Care Prep (course · 30 days default)'],['pccn','PCCN — Progressive Care Prep (course · 30 days default)'],
+['cmsrn','CMSRN — Med-Surg Prep (course · 30 days default)'],['onc','ONC — Orthopaedic Prep (course · 30 days default)'],
+['rnc-ob','RNC-OB — Inpatient Obstetric Prep (course · 30 days default)'],['rnc-nic','RNC-NIC — Neonatal Intensive Care Prep (course · 30 days default)'],
+['cpn','CPN — Pediatric Prep (course · 30 days default)'],['capa','CAPA — Ambulatory Perianesthesia Prep (course · 30 days default)'],
+['cpan','CPAN — Post Anesthesia Prep (course · 30 days default)'],['cnor','CNOR — Perioperative Prep (course · 30 days default)'],
+['crn','CRN — Radiology Prep (course · 30 days default)'],['tcrn','TCRN — Trauma Prep (course · 30 days default)'],
+['cfrn','CFRN — Flight Prep (course · 30 days default)'],['ocn','OCN — Oncology Prep (course · 30 days default)'],
+['chpn','CHPN — Hospice & Palliative Prep (course · 30 days default)'],['cnn','CNN — Nephrology Prep (course · 30 days default)'],
+['cgrn','CGRN — Gastroenterology Prep (course · 30 days default)'],
 ['book','Safe Staffing Saves Lives — full book (your copy)'],
 ['master-paper','Master research paper — full (your copy)'],
 ['rn-paper','RN ratio paper — full (your copy)'],
@@ -142,8 +142,8 @@ function renderGrant(token,g){
   var html='<div class="grant"><h2>'+esc(g.resourceTitle)+'</h2>'+
     '<p>Shared with '+esc(g.personName)+' · access through <b>'+exp+'</b> · this resource only.</p>';
   if(g.kind==='course'){
-    if(g.courseUrl)html+='<a class="btn green" href="'+esc(g.courseUrl)+'" target="_blank" rel="noopener">Open the full course</a>';
-    else html+='<p>This full course is being moved to GitHub storage. Your 30 days are saved on your code — check back here, and use the free preview meanwhile.</p>';
+    if(g.courseUrl)html+='<a class="btn green" href="'+esc(g.courseUrl)+'" target="_blank" rel="noopener">Open the full course / tool</a>';
+    else html+='<p>This full course or tool is being moved to GitHub storage. Your access time is saved on your code — check back here, and use the free preview meanwhile.</p>';
     if(g.previewUrl)html+=' <a class="btn orange" href="'+esc(g.previewUrl)+'">Open course preview page</a>';
   }else{
     html+='<p>Download your copy:</p>';
