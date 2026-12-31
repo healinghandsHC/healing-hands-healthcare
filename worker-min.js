@@ -500,10 +500,10 @@ const HH_RESOURCES={
  'combined-paper':{title:'RN + CNA combined paper — full',kind:'material',files:['rn-cna-combined-paper-pdf','rn-cna-combined-paper-docx']}
 };
 const HH_SITE='https://healinghandshc.github.io/healing-hands-healthcare/';
-/* Nursing School Package: bundle code unlocks every package class;
-   single-class code unlocks that class only. Bundle price TBD by Derrick:
-   bundle is NOT sold via checkout/trial until priced. */
-const HH_PACKAGE_CLASSES=['ns-assessment','ns-dosage','ns-labs','ns-fundamentals','ns-pharm','ns-mental-health','ns-mother-baby','ns-peds','ns-medsurg'];
+/* Nursing School Package: bundle code unlocks every package class + NCLEX;
+   single-class code unlocks that class only. Bundle pricing (Derrick):
+   $149/semester (180 days), $199/1 year (365 days), $299/2 years (730 days). */
+const HH_PACKAGE_CLASSES=['ns-assessment','ns-dosage','ns-labs','ns-fundamentals','ns-pharm','ns-mental-health','ns-mother-baby','ns-peds','ns-medsurg','nclex'];
 function hhResourceAllowed(codeResourceId,requestedId){
   if(!requestedId)return true;
   if(codeResourceId===requestedId)return true;
@@ -1432,6 +1432,7 @@ async function hhHandleJobs(req,env,url,path,method){
    expires within 7 days can leave one review (1-5 stars, one sentence)
    for a one-time +7 day extension on that same code. */
 const HH_PRICES={30:4900,90:9900,180:14900};
+const HH_BUNDLE_PRICES={180:14900,365:19900,730:29900}; /* semester=180d, 1yr=365d, 2yr=730d; all classes + NCLEX */
 const HH_TRIAL_CENTS=199;
 function hhNormEmail(e){e=String(e||'').trim().toLowerCase();const at=e.lastIndexOf('@');if(at<1)return e;let local=e.slice(0,at),domain=e.slice(at+1);local=local.split('+')[0];if(domain==='gmail.com'||domain==='googlemail.com'){local=local.replace(/\./g,'');domain='gmail.com';}return local+'@'+domain;}
 function hhNormName(n){return String(n||'').trim().toLowerCase().replace(/\s+/g,' ');}
@@ -1523,7 +1524,6 @@ async function hhHandleSales(req,env,url,path,method){
     if(R(body.website,200)||R(body.company,200))return hhJson(req,{ok:true,message:'Check your email for your trial code.'},201);
     const resourceId=String(body.resourceId||'');
     const res=HH_RESOURCES[resourceId];
-    if(resourceId==='nursing-school-package')return hhErr(req,400,'Nursing School Package bundle pricing is coming soon — each class is available individually, or enter a bundle code if you have one.');
     if(!res||res.kind!=='course')return hhErr(req,400,'Choose a course or tool for your 3-day trial');
     const name=R(body.name,120),email=String(body.email||'').trim().toLowerCase();
     const phone=hhNormPhone(body.phone);
@@ -1550,7 +1550,7 @@ async function hhHandleSales(req,env,url,path,method){
     form.set('line_items[0][price_data][currency]','usd');
     form.set('line_items[0][price_data][unit_amount]',String(HH_TRIAL_CENTS));
     form.set('line_items[0][price_data][product_data][name]',res.title+' — 3-day trial');
-    form.set('line_items[0][price_data][product_data][description]','$1.99 one-time. Personal access code emailed after payment. Opens this course/tool only, for 3 days. Once per person for each course/tool.');
+    form.set('line_items[0][price_data][product_data][description]',resourceId==='nursing-school-package'?'$1.99 one-time. Personal access code emailed after payment. Opens every Nursing School Package class plus NCLEX, for 3 days. Once per person for the bundle.':'$1.99 one-time. Personal access code emailed after payment. Opens this course/tool only, for 3 days. Once per person for each course/tool.');
     form.set('metadata[order_id]',orderId);
     form.set('metadata[kind]','trial');
     form.set('metadata[resource_id]',resourceId);
@@ -1573,24 +1573,28 @@ async function hhHandleSales(req,env,url,path,method){
   }
   if(path==='/checkout/pricing'&&method==='GET'){
     return hhJson(req,{ok:true,paymentsConnected:!!env.STRIPE_SECRET_KEY,
-      pricing:[{days:30,priceCents:4900},{days:90,priceCents:9900},{days:180,priceCents:14900}],trial:{days:3,priceCents:199}});
+      pricing:[{days:30,priceCents:4900},{days:90,priceCents:9900},{days:180,priceCents:14900}],trial:{days:3,priceCents:199},
+      bundle:{resourceId:'nursing-school-package',includes:'All Nursing School Package classes plus NCLEX',
+        pricing:[{plan:'semester',days:180,priceCents:14900},{plan:'1 year',days:365,priceCents:19900},{plan:'2 years',days:730,priceCents:29900}],
+        trial:{days:3,priceCents:199}}});
   }
   if(path==='/checkout/create'&&method==='POST'){
     if(!hhAccessRate('checkout:'+ip,10,36e5))return hhErr(req,429,'Too many checkout attempts — try again later');
     const body=await req.clone().json().catch(()=>({}));
     const resourceId=String(body.resourceId||'');
     const res=HH_RESOURCES[resourceId];
-    if(resourceId==='nursing-school-package')return hhErr(req,400,'Nursing School Package bundle pricing is coming soon — each class is available individually, or enter a bundle code if you have one.');
     if(!res||res.kind!=='course')return hhErr(req,400,'Choose a course or tool to buy');
     const days=parseInt(body.days,10);
-    if(!HH_PRICES[days])return hhErr(req,400,'Choose 30, 90, or 180 days');
+    const isBundle=resourceId==='nursing-school-package';
+    const priceCents=isBundle?HH_BUNDLE_PRICES[days]:HH_PRICES[days];
+    if(!priceCents)return hhErr(req,400,isBundle?'Choose a bundle plan: semester (180 days) $149, 1 year (365 days) $199, or 2 years (730 days) $299':'Choose 30, 90, or 180 days');
     const name=R(body.name,120),email=String(body.email||'').trim().toLowerCase();
     if(!name||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return hhErr(req,400,'Name and a valid email are required — your access code is emailed there');
     if(!env.STRIPE_SECRET_KEY)
       return hhJson(req,{error:'payments_not_connected',message:'Online payment is being set up and is not open yet. Use Request access below and Derrick can approve you, or check back shortly.'},503);
     const orderId=k();
     await db.sql("INSERT INTO course_orders (id,person_name,person_email,resource_id,resource_title,days,amount_cents,status) VALUES ($1,$2,$3,$4,$5,$6,$7,'pending')",
-      [orderId,name,email,resourceId,res.title,days,HH_PRICES[days]]);
+      [orderId,name,email,resourceId,res.title,days,priceCents]);
     const form=new URLSearchParams();
     form.set('mode','payment');
     form.set('success_url',HH_SITE+'course-access.html?resource='+encodeURIComponent(resourceId)+'&tab=code&purchase=success');
@@ -1599,9 +1603,9 @@ async function hhHandleSales(req,env,url,path,method){
     form.set('client_reference_id',orderId);
     form.set('line_items[0][quantity]','1');
     form.set('line_items[0][price_data][currency]','usd');
-    form.set('line_items[0][price_data][unit_amount]',String(HH_PRICES[days]));
-    form.set('line_items[0][price_data][product_data][name]',res.title+' — '+days+' days access');
-    form.set('line_items[0][price_data][product_data][description]','Personal access code emailed after payment. Opens this course/tool only, for '+days+' days.');
+    form.set('line_items[0][price_data][unit_amount]',String(priceCents));
+    form.set('line_items[0][price_data][product_data][name]',isBundle?res.title+' — '+(days===180?'semester (180 days)':days===365?'1 year (365 days)':'2 years (730 days)')+' access':res.title+' — '+days+' days access');
+    form.set('line_items[0][price_data][product_data][description]',isBundle?'Personal access code emailed after payment. Opens every Nursing School Package class plus NCLEX for '+days+' days.':'Personal access code emailed after payment. Opens this course/tool only, for '+days+' days.');
     form.set('metadata[order_id]',orderId);
     form.set('metadata[resource_id]',resourceId);
     form.set('metadata[days]',String(days));
