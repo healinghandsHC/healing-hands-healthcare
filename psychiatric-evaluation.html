@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://healing-hands-api.healinghandstogether.workers.dev; object-src 'none'; base-uri 'none'">
+<link rel="icon" type="image/png" href="favicon.png">
+<title>Psychiatric Evaluation — Healing Hands Healthcare (Owner Only)</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:linear-gradient(160deg,#e6f7f5,#e8f2fb);color:#073b5c}
+header{background:linear-gradient(90deg,#00a99d,#0077b6 60%,#7c3aed);color:#fff;padding:16px 20px;display:flex;gap:14px;align-items:center}
+header img{width:54px;height:54px;border-radius:50%;background:#fff;object-fit:cover}
+header h1{margin:0;font-size:22px}header p{margin:4px 0 0;opacity:.94;font-size:14px}
+main{max-width:980px;margin:0 auto;padding:18px}
+.card{background:#fff;border:1px solid #cfe8e4;border-radius:16px;padding:20px;margin:0 0 16px;box-shadow:0 2px 10px rgba(0,60,80,.06)}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input,select,textarea{width:100%;padding:11px;border:1px solid #b9d8d2;border-radius:10px;font-size:16px;background:#fff}
+textarea{min-height:84px}
+.btn{display:inline-block;color:#fff;border:0;border-radius:10px;padding:12px 18px;font-size:16px;font-weight:700;cursor:pointer;margin:8px 8px 0 0;background:linear-gradient(90deg,#00897b,#12b76a)}
+.btn.blue{background:linear-gradient(90deg,#0891b2,#1479e6)}.btn.purple{background:linear-gradient(90deg,#db2777,#7c3aed)}
+.btn.orange{background:linear-gradient(90deg,#d97706,#ef4444)}.btn.ghost{background:#fff;color:#0077b6;border:2px solid #0077b6}
+.btn.danger{background:#c0392b}.btn.small{padding:8px 12px;font-size:14px}
+.msg{color:#c0392b;font-weight:600;min-height:20px}.hint{color:#456;font-size:14px}
+.check{display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-weight:400}
+.check input{width:auto;margin-top:3px;transform:scale(1.25)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 24px}
+.alert{border-left:6px solid #e67e22;background:#fdf3e7;padding:12px 14px;border-radius:8px;margin:10px 0}
+.alert.urgent{border-color:#c0392b;background:#fdecea}.alert.info{border-color:#0077b6;background:#e8f2fb}
+h2{margin-top:0}h3{margin:18px 0 6px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.tab{border:0;cursor:pointer;color:#fff;font-weight:800;font-size:15px;padding:12px 16px;border-radius:999px;opacity:.75}
+.tab.on{opacity:1;outline:3px solid #073b5c}
+.t1{background:linear-gradient(90deg,#00897b,#12b76a)}.t2{background:linear-gradient(90deg,#0891b2,#1479e6)}
+.t3{background:linear-gradient(90deg,#db2777,#7c3aed)}.t4{background:linear-gradient(90deg,#d97706,#ef4444)}
+.t5{background:linear-gradient(90deg,#0f766e,#2563eb)}.t6{background:linear-gradient(90deg,#9333ea,#db2777)}
+.item{display:flex;justify-content:space-between;gap:10px;align-items:center;border:1px solid #d9ece9;border-radius:12px;padding:12px;margin:8px 0;flex-wrap:wrap}
+a.dx,a.med{color:#0077b6;font-weight:800;cursor:pointer;text-decoration:underline}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;color:#fff;font-weight:800;font-size:13px;background:#0077b6}
+.pill.red{background:#c0392b}.pill.amber{background:#d97706}.pill.green{background:#0a7d4f}
+.sheet{border:2px solid #00a99d;border-radius:16px;padding:20px;background:#f7fcfb}
+.sheet h3{color:#0077b6}
+[hidden]{display:none!important}
+@media print{header,.noprint,.tabs{display:none!important}body{background:#fff}.card{box-shadow:none;border:0}main{max-width:none}}
+</style></head><body>
+<header><img src="logo-main.png" alt="Healing Hands Healthcare logo"><div>
+<h1>Psychiatric Evaluation Application</h1>
+<p>Healing Hands Healthcare — owner only. Decision support for clinician review; not a diagnosis, order, or EHR. Emergency: 911. Crisis: call or text 988.</p></div></header>
+<main>
+<section class="card" id="lockCard">
+<h2 id="lockTitle">Locked</h2>
+<div id="setupBox" hidden>
+<p class="hint">First time only: sign in with your Healing Hands <b>owner</b> account, then create your psychiatric evaluation username and password. Nobody else can claim this account. There is no public link, preview, or search entry for this program — Owner tools only.</p>
+<label>Owner email</label><input id="ownerEmail" type="email" autocomplete="username">
+<label>Owner password</label><input id="ownerPass" type="password" autocomplete="current-password">
+<label>Create evaluation username</label><input id="newUser" autocomplete="off">
+<label>Create evaluation password (12+ characters, upper + lower case + number)</label><input id="newPass" type="password" autocomplete="new-password">
+<label>Confirm evaluation password</label><input id="newPass2" type="password" autocomplete="new-password">
+<button class="btn" id="setupBtn">Create account &amp; unlock</button>
+</div>
+<div id="loginBox" hidden>
+<label>Evaluation username</label><input id="loginUser" autocomplete="username">
+<label>Evaluation password</label><input id="loginPass" type="password" autocomplete="current-password">
+<button class="btn" id="loginBtn">Unlock</button>
+</div>
+<p class="msg" id="lockMsg" role="status"></p>
+</section>
+
+<section id="app" hidden>
+<nav class="tabs noprint" id="tabs">
+<button class="tab t1 on" data-tab="evals">Evaluations</button>
+<button class="tab t2" data-tab="new">New Evaluation</button>
+<button class="tab t3" data-tab="dsm">DSM Library</button>
+<button class="tab t4" data-tab="meds">Medications</button>
+<button class="tab t5" data-tab="resources">Resources</button>
+<button class="tab t6" data-tab="updates">Update Log</button>
+</nav>
+
+<div class="card" id="tab-evals">
+<h2>Saved evaluations</h2>
+<button class="btn" id="newBtn">Start new evaluation</button>
+<button class="btn ghost" id="lockBtn">Lock program</button>
+<button class="btn ghost" id="pwBtn">Change password</button>
+<div id="pwBox" hidden>
+<label>Current password</label><input id="curPass" type="password">
+<label>New password (12+ characters, upper + lower case + number)</label><input id="chgPass" type="password">
+<button class="btn blue" id="pwSave">Save new password</button><p class="msg" id="pwMsg"></p>
+</div>
+<div id="list"></div>
+</div>
+
+<div class="card" id="tab-new" hidden>
+<h2>Comprehensive psychiatric evaluation</h2>
+<p class="hint">Use initials or a label only. Do not enter full SSN, bank, or card numbers. Autosaves as a draft when you save; decision support only — confirm every diagnosis and medication clinically.</p>
+<div class="grid">
+<div><label>Label / initials</label><input id="f_label" placeholder="e.g. J.D. — intake"></div>
+<div><label>Age</label><input id="f_age" inputmode="numeric"></div>
+<div><label>Pronouns</label><input id="f_pronouns"></div>
+<div><label>Gender identity</label><input id="f_gender"></div>
+<div><label>Sex assigned at birth (screening cutoffs only)</label><input id="f_sab"></div>
+<div><label>Referral source / reason</label><input id="f_referral"></div>
+</div>
+<label>Chief complaint (patient's own words)</label><textarea id="f_cc"></textarea>
+<label>History of present illness — onset, course, triggers, impairment</label><textarea id="f_hpi"></textarea>
+<label>Past psychiatric history — diagnoses, hospitalizations, therapy, medication trials/response</label><textarea id="f_pastpsych"></textarea>
+<label>Medical history, allergies, current medications</label><textarea id="f_medical"></textarea>
+<label>Substance use — alcohol, nicotine, cannabis, other drugs, caffeine; amount/frequency/last use</label><textarea id="f_substances"></textarea>
+<label>Trauma, abuse, safety at home, trafficking risk (ask privately; patient may skip)</label><textarea id="f_trauma"></textarea>
+<label>Social / developmental — housing, work/school, supports, legal, access barriers</label><textarea id="f_social"></textarea>
+<h3>Culture, faith, ethnicity &amp; gender formulation</h3>
+<p class="hint">Ask, never assume. Language/interpreter, faith practices, family involvement, traditional remedies, modesty/chaperone, clinician-gender preference, food/medicine preferences (halal, kosher, vegetarian, fasting, pork/gelatin, alcohol ingredients), stigma/privacy concerns.</p>
+<textarea id="f_culture"></textarea>
+<h3>Symptom checklists (DSM-5-TR paraphrase)</h3>
+<p class="hint">Check what is present. The live differential below ranks diagnoses by checklist match — confirm duration, impairment, exclusions, and medical/substance causes clinically.</p>
+<div id="checklists"></div>
+<h3>Mental status examination</h3>
+<div class="grid">
+<div><label>Appearance / behavior</label><input id="f_mse_app"></div>
+<div><label>Speech</label><input id="f_mse_speech"></div>
+<div><label>Mood / affect</label><input id="f_mse_mood"></div>
+<div><label>Thought process / content</label><input id="f_mse_thought"></div>
+<div><label>Perception</label><input id="f_mse_perc"></div>
+<div><label>Cognition / insight / judgment</label><input id="f_mse_cog"></div>
+</div>
+<h3>Structured risk assessment</h3>
+<div class="grid">
+<div><label>Suicidal ideation / plan / intent / means / prior attempts</label><textarea id="f_risk_si"></textarea></div>
+<div><label>Homicidal ideation / aggression</label><textarea id="f_risk_hi"></textarea></div>
+<div><label>Self-harm, impulsivity, access to firearms/means</label><textarea id="f_risk_self"></textarea></div>
+<div><label>Protective factors &amp; reasons for living</label><textarea id="f_risk_prot"></textarea></div>
+</div>
+<label>Overall risk level</label>
+<select id="f_riskLevel"><option value="">Select</option><option>Low</option><option>Moderate</option><option>High</option><option>Imminent</option></select>
+<h3>Scales</h3>
+<div class="grid">
+<div><label>PHQ-9 total (0–27)</label><input id="f_phq9" type="number" min="0" max="27"></div>
+<div><label>GAD-7 total (0–21)</label><input id="f_gad7" type="number" min="0" max="21"></div>
+<div><label>AUDIT-C total (0–12)</label><input id="f_auditc" type="number" min="0" max="12"></div>
+<div><label>Other scales / scores</label><input id="f_scales"></div>
+</div>
+<h3>Live differential (click a diagnosis for printable education)</h3>
+<div id="differential"><p class="hint">Check symptoms above to rank the differential.</p></div>
+<button class="btn purple" id="genBtn">Generate recommendations</button>
+<button class="btn blue" id="saveBtn">Save draft</button>
+<button class="btn" id="finalBtn">Save as final</button>
+<p class="msg" id="saveMsg"></p>
+<div id="recBox" hidden>
+<h3>Recommendations — edit, select, and sign</h3>
+<div id="recHtml"></div>
+<label>Clinician notes / edits</label><textarea id="f_notes"></textarea>
+<label>Clinician signature (typed name + credentials)</label><input id="f_signature">
+<button class="btn orange" onclick="window.print()">Print evaluation</button>
+</div>
+</div>
+
+<div class="card" id="tab-dsm" hidden>
+<h2>DSM-5-TR paraphrase library</h2>
+<p class="hint">Original paraphrase only — no DSM text reproduced. Database <b>v2026.12.30</b>, aligned to DSM-5-TR with the APA September 2025 Update supplement. Click any diagnosis for printable educational material.</p>
+<input id="dsmSearch" placeholder="Search diagnoses">
+<div id="dsmList"></div>
+</div>
+
+<div class="card" id="tab-meds" hidden>
+<h2>Medication library</h2>
+<p class="hint">Click any medication for printable information: uses, adult dosing ranges for clinician review, titration, side effects, boxed warnings, contraindications, interactions, combinations that work together, labs/monitoring, pregnancy, renal/hepatic, discontinuation, patient education.</p>
+<input id="medSearch" placeholder="Search medications">
+<div id="medList"></div>
+</div>
+
+<div class="card" id="tab-resources" hidden>
+<h2>Resources</h2>
+<div id="resourceList"></div>
+<div class="alert urgent"><b>Crisis:</b> call or text <b>988</b> (Suicide and Crisis Lifeline, US). Emergency: <b>911</b>. Poison Control: 1-800-222-1222. SAMHSA National Helpline: 1-800-662-4357.</div>
+</div>
+
+<div class="card" id="tab-updates" hidden>
+<h2>DSM update log</h2>
+<p class="hint">Checked twice a month on the <b>1st and 15th</b>. If APA/DSM, coding, or major medication guidance changes, the owner is alerted with a newsletter-style old-vs-new explanation. Paraphrases are never auto-rewritten.</p>
+<button class="btn purple" id="checkBtn">Check for DSM updates now</button>
+<div id="updateLog"></div>
+</div>
+
+<div class="card" id="sheetCard" hidden><div id="sheet"></div>
+<button class="btn orange noprint" onclick="window.print()">Print sheet</button>
+<button class="btn ghost noprint" id="sheetClose">Close</button></div>
+</section>
+<p class="hint" style="text-align:center">© 2026 Derrick Collins / Healing Hands Healthcare. Owner-only program. Not a HIPAA-compliance claim.</p>
+</main>
+<script>
+const API="https://healing-hands-api.healinghandstogether.workers.dev";
+let token=sessionStorage.getItem("hh_psy_token")||"";
+let currentId="";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>\"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function api(path,opts={}){
+  const r=await fetch(API+path,{...opts,headers:{"Content-Type":"application/json",...(opts.token?{Authorization:"Bearer "+opts.token}:{})}});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error||("Error "+r.status));
+  return d;
+}
+/* DSM-5-TR paraphrase database v2026.12.30 — original wording only.
+   [name, code, symptoms[], criteria, duration, differential, course, treatment, medNames[]] */
+const DX=[
+["Major Depressive Disorder","F32/F33",["Depressed mood","Loss of interest/pleasure","Weight/appetite change","Insomnia or hypersomnia","Psychomotor change","Fatigue","Worthlessness/guilt","Poor concentration","Thoughts of death/suicide"],"Five or more symptoms in the same 2 weeks, including depressed mood or loss of interest, causing impairment; not better explained by substances, medical illness, or another disorder.","At least 2 weeks","Bipolar depression, persistent depressive disorder, adjustment disorder, hypothyroidism, grief, substance effects","Episodic; recurrence risk rises with each episode; monitor suicide risk, especially early treatment.","Psychotherapy (CBT, IPT, behavioral activation), antidepressant when moderate–severe, sleep/activity, safety plan, treat medical contributors.",["Sertraline","Escitalopram","Fluoxetine","Venlafaxine","Bupropion","Mirtazapine"]],
+["Persistent Depressive Disorder","F34.1",["Depressed mood most days","Poor appetite/overeating","Insomnia/hypersomnia","Low energy","Low self-esteem","Poor concentration","Hopelessness"],"Depressed mood most of the day, more days than not, plus two or more accompanying symptoms; never symptom-free over 2 months in that span.","At least 2 years (1 year youth)","Major depression, cyclothymia, hypothyroidism, chronic medical illness","Chronic, fluctuating; often co-occurs with major depressive episodes.","Psychotherapy, antidepressant, lifestyle and social rhythm work.",["Sertraline","Escitalopram","Venlafaxine","Duloxetine"]],
+["Bipolar I Disorder","F31",["Elevated/expansive mood","Irritability","Inflated self-esteem/grandiosity","Decreased need for sleep","Pressured speech","Racing thoughts","Distractibility","Risky goal-directed activity"],"A manic episode: abnormally elevated, expansive, or irritable mood with increased energy/activity and several accompanying symptoms, marked impairment, hospitalization, or psychosis.","At least 7 days (any duration if hospitalized)","Schizophrenia, substance-induced mania, hyperthyroidism, borderline personality disorder","Episodic mania/depression; early treatment improves outcomes; suicide risk elevated.","Mood stabilizer or atypical antipsychotic, sleep protection, psychoeducation, family-focused therapy; avoid antidepressant alone.",["Lithium","Valproate","Lamotrigine","Quetiapine","Olanzapine","Aripiprazole"]],
+["Bipolar II Disorder","F31.81",["Hypomanic energy/mood lift","Decreased need for sleep","Pressured speech","Racing thoughts","Depressive episodes","Impulsivity"],"Hypomanic episodes (noticeable change, no marked impairment/psychosis) plus major depressive episodes; never full mania.","Hypomania at least 4 days","Major depression, cyclothymia, ADHD, personality disorders","Depression predominates; suicide risk significant.","Lamotrigine, quetiapine, lithium; psychotherapy; caution with antidepressants.",["Lamotrigine","Quetiapine","Lithium","Lurasidone"]],
+["Generalized Anxiety Disorder","F41.1",["Excessive worry","Hard to control worry","Restlessness","Fatigue","Poor concentration","Irritability","Muscle tension","Sleep disturbance"],"Excessive anxiety/worry about several domains, more days than not, hard to control, with three or more physical/cognitive symptoms and impairment.","At least 6 months","Panic disorder, hyperthyroidism, caffeine/substance effects, depression","Chronic waxing/waning; often co-occurs with depression.","CBT, SSRI/SNRI, buspirone, sleep/exercise, limit caffeine/alcohol.",["Escitalopram","Sertraline","Venlafaxine","Duloxetine","Buspirone","Hydroxyzine"]],
+["Panic Disorder","F41.0",["Recurrent panic attacks","Palpitations/sweating/trembling","Shortness of breath","Chest discomfort","Fear of dying/losing control","Worry about more attacks","Avoidance of places/situations"],"Recurrent unexpected panic attacks followed by persistent worry about attacks or maladaptive avoidance/behavior change.","At least 1 month of worry/change","Cardiac/pulmonary disease, hyperthyroidism, substance withdrawal, other anxiety disorders","Episodic; agoraphobia may develop.","CBT with interoceptive exposure, SSRI/SNRI; benzodiazepines only short-term/cautious.",["Sertraline","Escitalopram","Venlafaxine","Paroxetine"]],
+["Social Anxiety Disorder","F40.10",["Fear of scrutiny","Fear of embarrassment","Avoidance of social situations","Anxiety out of proportion","Blushing/trembling/sweating"],"Marked fear of social/performance situations where scrutiny is possible, fear of negative evaluation, avoidance or endurance with intense anxiety, impairment.","At least 6 months","Panic disorder, avoidant personality, autism spectrum, depression","Often begins adolescence; chronic without treatment.","CBT/exposure, SSRI/SNRI; propranolol for performance-only symptoms.",["Sertraline","Escitalopram","Venlafaxine","Paroxetine"]],
+["Posttraumatic Stress Disorder","F43.10",["Trauma exposure","Intrusive memories/nightmares","Avoidance of reminders","Negative mood/cognitions","Hypervigilance/startle","Sleep disturbance","Irritability/anger"],"After trauma exposure: intrusion, avoidance, negative alterations in cognition/mood, and arousal/reactivity symptoms causing impairment.","More than 1 month","Acute stress disorder, depression, anxiety, TBI, substance use","Variable; early trauma-focused therapy helps; screen suicide and substance use.","Trauma-focused CBT/EMDR, SSRI/SNRI, prazosin for nightmares (clinician review), safety and sleep work.",["Sertraline","Paroxetine","Venlafaxine","Prazosin"]],
+["Obsessive-Compulsive Disorder","F42",["Intrusive obsessions","Compulsive rituals","Time-consuming symptoms","Distress if prevented","Poor insight possible"],"Obsessions and/or compulsions that are time-consuming or cause marked distress/impairment; not explained by substances/medical illness.","Ongoing; often >1 hour/day","Generalized anxiety, tics, psychosis, body dysmorphic disorder","Chronic waxing/waning; early ERP improves course.","Exposure/response prevention, SSRI at often higher dose/longer trial, clomipramine alternative.",["Fluoxetine","Sertraline","Fluvoxamine","Clomipramine"]],
+["Schizophrenia","F20",["Delusions","Hallucinations","Disorganized speech","Disorganized/catatonic behavior","Negative symptoms (flat affect, avolition)","Functional decline"],"Two or more characteristic symptoms (at least one: delusions, hallucinations, disorganized speech) with functional decline and continuous signs.","At least 6 months, 1 month active symptoms","Bipolar with psychosis, substance-induced psychosis, medical causes, schizoaffective","Chronic relapsing; early intervention and adherence support matter.","Antipsychotic, psychosocial rehabilitation, supported employment, metabolic monitoring; clozapine for treatment resistance.",["Risperidone","Olanzapine","Aripiprazole","Quetiapine","Clozapine","Haloperidol"]],
+["Schizoaffective Disorder","F25",["Psychosis","Major mood episodes","Psychosis without mood symptoms","Functional impairment"],"Uninterrupted illness with major mood episode concurrent with schizophrenia symptoms, plus delusions/hallucinations for 2+ weeks without major mood symptoms.","Mood episodes majority of illness","Schizophrenia, bipolar with psychosis, depression with psychosis","Episodic/chronic; mood and psychosis both need treatment.","Antipsychotic plus mood treatment as indicated, psychosocial care.",["Risperidone","Olanzapine","Quetiapine","Lithium","Valproate"]],
+["ADHD, Adult Presentation","F90",["Inattention","Careless mistakes","Loses things","Forgetfulness","Restlessness","Impulsivity/interrupting","Childhood onset"],"Persistent inattention and/or hyperactivity-impulsivity interfering with function, several symptoms before age 12, present in two or more settings.","At least 6 months","Anxiety, depression, sleep apnea, thyroid disease, substance use","Often persists into adulthood with executive-function impact.","Skills/organization therapy, stimulant or nonstimulant medication, treat comorbidity, sleep.",["Methylphenidate","Amphetamine Salts","Atomoxetine","Guanfacine ER","Bupropion"]],
+["Autism Spectrum Disorder","F84.0",["Social communication differences","Restricted/repetitive behaviors","Sensory sensitivity","Insistence on sameness","Early developmental onset"],"Persistent social-communication differences plus restricted/repetitive patterns, present early in development, causing impairment.","Early developmental period","ADHD, intellectual disability, social anxiety, language disorder","Lifelong neurodevelopmental; support needs vary.","Behavioral/communication supports, school/work accommodations, treat co-occurring anxiety/ADHD/irritability.",["Risperidone","Aripiprazole","Guanfacine ER"]],
+["Alcohol Use Disorder","F10.20",["Larger/longer use than intended","Failed cut-down","Craving","Tolerance","Withdrawal","Use despite harm","Time spent obtaining/recovering"],"Problematic alcohol use with at least two features (control, craving, tolerance/withdrawal, role/social harm) in 12 months; severity by count.","12-month pattern","Other substance disorders, depression/anxiety, liver disease","Relapsing; withdrawal can be dangerous — assess medically.","Motivational interviewing/CBT/12-step options, naltrexone/acamprosate/disulfiram as appropriate, thiamine, withdrawal management.",["Naltrexone","Acamprosate","Disulfiram","Gabapentin"]],
+["Opioid Use Disorder","F11.20",["Craving","Tolerance","Withdrawal","Use despite harm","Failed cut-down","Time spent obtaining"],"Problematic opioid use with at least two features in 12 months; tolerance/withdrawal alone do not count when opioids are taken as prescribed.","12-month pattern","Other substance disorders, chronic pain, depression/PTSD","Relapsing; overdose risk high, especially after abstinence.","Buprenorphine or methadone, naltrexone option, naloxone kit, counseling, harm reduction.",["Buprenorphine","Methadone","Naltrexone","Naloxone"]],
+["Cannabis Use Disorder","F12.20",["Craving","Tolerance","Withdrawal irritability/sleep problems","Use despite harm","Failed cut-down"],"Problematic cannabis use with at least two features in 12 months causing impairment/distress.","12-month pattern","Anxiety/depression, psychosis risk, other substances","Variable; heavy early use linked to worse psychosis/cognition outcomes.","Motivational/CBT/contingency management; no FDA-approved medication; treat comorbidity.",["Gabapentin"]],
+["Insomnia Disorder","G47.00",["Difficulty falling asleep","Difficulty staying asleep","Early waking","Daytime fatigue/impairment","Sleep worry"],"Dissatisfaction with sleep quantity/quality with daytime impairment despite adequate opportunity, not better explained by another disorder/substance.","At least 3 nights/week, 3 months","Sleep apnea, restless legs, depression/anxiety, substances/medications","Often chronic; CBT-I first-line and durable.","CBT-I, sleep hygiene, treat contributors; short-term medication only with caution.",["Trazodone","Hydroxyzine","Mirtazapine"]],
+["Adjustment Disorder","F43.20",["Stressor within 3 months","Distress out of proportion","Impaired function","Depressed/anxious mood"],"Emotional/behavioral symptoms in response to an identifiable stressor, marked distress or impairment, not meeting another disorder and not normal grief alone.","Onset within 3 months; resolves within 6 months after stressor ends","Major depression, PTSD, grief, anxiety disorders","Usually time-limited with support.","Supportive therapy, problem-solving, brief CBT; medication only for target symptoms/comorbidity.",["Hydroxyzine","Trazodone"]],
+["Borderline Personality Disorder","F60.3",["Fear of abandonment","Unstable relationships","Identity disturbance","Impulsivity","Recurrent suicidal/self-harm behavior","Affective instability","Chronic emptiness","Intense anger"],"Enduring pattern of instability in relationships, self-image, and affect with marked impulsivity; five or more features from early adulthood.","Enduring pattern","Bipolar disorder, PTSD, depression, other personality disorders","Improves over time, especially with structured therapy; suicide risk needs ongoing assessment.","Dialectical behavior therapy, mentalization/transference-focused options; medication for comorbidity, not core disorder.",["Lamotrigine","Quetiapine"]],
+["Antisocial Personality Disorder","F60.2",["Disregard for others' rights","Deceitfulness","Impulsivity","Irritability/aggression","Reckless disregard for safety","Lack of remorse","Conduct problems before 15"],"Enduring disregard/violation of others' rights since age 15, age at least 18, with conduct disorder evidence before 15.","Enduring pattern","Substance use, bipolar mania, other personality disorders","Chronic; risk management and structure central.","Psychotherapy with clear boundaries, treat substance use/comorbidity, safety planning.",["Valproate"]],
+["Eating Disorder — Anorexia Nervosa","F50.0",["Restriction of intake","Significantly low weight","Fear of weight gain","Body-image disturbance"],"Restriction leading to significantly low weight, intense fear of weight gain or behavior interfering with gain, and disturbed body-weight/shape experience.","Ongoing","Medical causes, depression, OCD, ARFID","High medical mortality; early refeeding/monitoring essential.","Medical/nutrition rehabilitation, family-based or CBT-E, monitor electrolytes/vitals; medication adjunct only.",["Olanzapine","Fluoxetine"]],
+["Bulimia Nervosa","F50.2",["Recurrent binge eating","Compensatory purging/exercise","Self-evaluation tied to shape/weight"],"Recurrent binge eating plus inappropriate compensatory behaviors, self-evaluation unduly influenced by shape/weight, not only during anorexia.","At least weekly, 3 months","Binge eating disorder, anorexia binge-purge type, medical causes","Episodic/chronic; electrolyte risk.","CBT-E, fluoxetine, dental/medical monitoring, regular eating pattern.",["Fluoxetine"]],
+["Somatic Symptom Disorder","F45.1",["Distressing somatic symptoms","Excessive health thoughts/anxiety","Excessive time/energy on symptoms"],"One or more distressing somatic symptoms plus excessive thoughts, feelings, or behaviors related to them, with persistent symptomatic state.","Typically more than 6 months","Medical illness, anxiety/depression, illness anxiety disorder","Chronic fluctuating; regular scheduled care helps.","Validate, regular visits, CBT, treat anxiety/depression, avoid unnecessary testing.",["Duloxetine","Sertraline"]],
+["Neurocognitive Disorder / Dementia","F03",["Memory decline","Executive/language decline","Functional impairment","Gradual onset"],"Significant cognitive decline from prior level in one or more domains interfering with independence, not delirium or another mental disorder.","Gradual, persistent","Delirium, depression (pseudodementia), medication effects, thyroid/B12","Progressive by cause; safety, driving, finances, caregiver support central.","Treat reversible causes, cholinesterase inhibitor/memantine where indicated, structure, caregiver education.",["Donepezil","Memantine","Quetiapine"]],
+["Delirium","F05",["Acute confusion","Fluctuating attention/awareness","Disorientation","Perceptual disturbance"],"Disturbance in attention/awareness developing over hours–days, fluctuating, with additional cognitive disturbance and a medical/substance cause.","Hours to days, fluctuating","Dementia, psychosis, intoxication/withdrawal","Medical emergency; treat underlying cause.","Find/treat cause, hydration, orientation, sleep, avoid restraints/anticholinergics; antipsychotic only severe agitation/danger.",["Haloperidol","Quetiapine"]],
+["Gender Dysphoria","F64",["Incongruence with assigned sex","Desire to be another gender","Distress/impairment","Desire for gender-affirming care"],"Marked incongruence between experienced/expressed gender and assigned sex with clinically significant distress or impairment.","At least 6 months","Body dysmorphic disorder, psychosis, other identity exploration without distress","Supportive, non-stigmatizing care improves outcomes; assess safety and support.","Affirming psychotherapy/support, referral pathways for gender-affirming care per patient goals, treat comorbidity.",["Sertraline","Escitalopram"]]
+];
+/* [name, class, uses, dose, titration, sideEffects, boxed, contraindications, interactions, combos, monitoring, pregnancy, renalHepatic, discontinuation, education] */
+const MEDS=[
+["Sertraline","SSRI","Depression, anxiety, panic, PTSD, OCD, social anxiety","50–200 mg/day","Start 25–50 mg, increase weekly as tolerated","Nausea, diarrhea, headache, insomnia, sexual dysfunction, sweating","Increased suicidal thoughts in youth (class warning)","MAOI use, pimozide","Serotonergic drugs, NSAIDs/anticoagulants (bleeding), tramadol, triptans","Works with buspirone, hydroxyzine, therapy; augment cautiously with bupropion/aripiprazole","Mood/suicide early, sodium in older adults, bleeding risk","Generally among preferred SSRIs; discuss risks/benefits, MotherToBaby/LactMed","Hepatic impairment: lower dose; renal usually no change","Taper to avoid discontinuation symptoms","Take same time daily; benefit 4–6 weeks; do not stop suddenly."],
+["Escitalopram","SSRI","Depression, generalized anxiety","10–20 mg/day","Start 5–10 mg, increase after 1 week","Nausea, headache, insomnia, sexual dysfunction","Youth suicidality class warning","MAOI, pimozide, QT-prolonging combinations","QT drugs, serotonergic drugs, NSAIDs","Buspirone, hydroxyzine, therapy","QT at high dose/risk, mood early","Discuss; often continued when effective","Hepatic/older: max 10 mg often","Taper","Morning or evening consistently; full effect weeks."],
+["Fluoxetine","SSRI","Depression, OCD, bulimia, panic","20–80 mg/day","Start 10–20 mg; long half-life, slow changes","Activation, insomnia, nausea, sexual dysfunction, weight change","Youth suicidality class warning","MAOI (5-week washout), pimozide, thioridazine","Strong CYP2D6 inhibitor; serotonergic drugs, tamoxifen","Therapy; combinations need interaction check","Activation/suicide early, sodium","Long half-life; discuss newborn adaptation","Hepatic: lower/less frequent","Self-tapering but still monitor","Activating for some; interactions persist weeks after stopping."],
+["Paroxetine","SSRI","Depression, anxiety, panic, PTSD, OCD","20–60 mg/day","Start 10–20 mg, increase weekly","Sedation, weight gain, sexual dysfunction, dry mouth, constipation","Youth suicidality class warning","MAOI, pimozide, thioridazine","CYP2D6 inhibitor; serotonergic/bleeding risk","Therapy, buspirone cautiously","Weight, discontinuation symptoms","Avoid in pregnancy when possible (cardiac signal)","Renal/hepatic severe: lower start/max","Highest discontinuation risk — taper slowly","Do not miss doses/stop suddenly; take with food if nauseated."],
+["Fluvoxamine","SSRI","OCD; anxiety/depression off-label","100–300 mg/day divided","Start 50 mg at night, increase gradually","Nausea, sedation, headache","Youth suicidality class warning","MAOI, pimozide, thioridazine, alosetron/tizanidine","Strong CYP1A2/2C19 inhibitor — many interactions","Therapy/ERP","Interaction review every visit","Discuss specialist input","Hepatic: slow titration","Taper","Bring full medication list; interactions common."],
+["Venlafaxine","SNRI","Depression, generalized/social anxiety, panic","75–375 mg/day XR","Start 37.5–75 mg XR, increase weekly","Nausea, sweating, insomnia, sexual dysfunction, dose-related blood pressure rise","Youth suicidality class warning","MAOI","Serotonergic drugs, NSAIDs, linezolid/methylene blue","Buspirone cautiously, therapy, mirtazapine (specialist)","Blood pressure, mood early","Discuss; newborn adaptation possible","Renal/hepatic: reduce dose","Taper slowly — discontinuation common","Take with food; check blood pressure; do not stop suddenly."],
+["Duloxetine","SNRI","Depression, anxiety, diabetic neuropathy, fibromyalgia, chronic musculoskeletal pain","30–120 mg/day","Start 30 mg, increase after 1 week","Nausea, dry mouth, constipation, sweating, fatigue","Youth suicidality class warning","MAOI, uncontrolled narrow-angle glaucoma, substantial alcohol/liver disease","CYP1A2/2D6 interactions, serotonergic/bleeding risk","Therapy, pain rehabilitation","Blood pressure, liver symptoms, mood","Discuss; limited data","Avoid severe renal impairment; avoid hepatic failure","Taper","Avoid alcohol excess; report jaundice/dark urine."],
+["Bupropion","NDRI","Depression, smoking cessation, ADHD adjunct","150–450 mg/day XL","Start 150 mg XL mornings, increase after 3+ days","Insomnia, dry mouth, headache, anxiety, appetite/weight loss","Youth suicidality; seizure risk dose-related","Seizure disorder, eating disorder, MAOI, abrupt alcohol/benzodiazepine withdrawal","CYP2D6 inhibitor; lowers seizure threshold with tramadol etc.","SSRI/SNRI augmentation, therapy; less sexual dysfunction","Blood pressure, mood, seizure risk factors","Discuss; smoking-cessation benefit context","Hepatic/renal: reduce dose/frequency","Usually easier; still taper/monitor","Take morning; never crush XL; report seizure."],
+["Mirtazapine","NaSSA","Depression, insomnia/appetite loss adjunct","15–45 mg at night","Start 7.5–15 mg, increase every 1–2 weeks","Sedation, increased appetite/weight, dry mouth, constipation","Youth suicidality class warning","MAOI","Alcohol/sedatives, serotonergic drugs","SSRI/SNRI combination (specialist), therapy","Weight, lipids/glucose, rare agranulocytosis symptoms","Discuss","Renal/hepatic impairment: lower dose","Taper","Take at bedtime; expect appetite increase; avoid alcohol."],
+["Trazodone","SARI","Depression; low-dose insomnia adjunct","Depression 150–400 mg/day; sleep 25–100 mg night","Start low at night, increase slowly","Sedation, dizziness, dry mouth, priapism (rare)","Youth suicidality class warning","MAOI","Sedatives/alcohol, QT/serotonergic drugs","SSRI adjunct for sleep with caution","Orthostasis, mood","Discuss","Hepatic caution","Taper","Rise slowly; seek urgent care for prolonged erection."],
+["Buspirone","Anxiolytic","Generalized anxiety","15–60 mg/day divided","Start 5 mg twice daily, increase every few days","Dizziness, nausea, headache","None boxed","MAOI","CYP3A4 inhibitors/inducers, grapefruit","SSRI/SNRI, therapy; not for acute panic","Anxiety response over 2–4 weeks","Discuss","Severe hepatic/renal: avoid/reduce","No dependence; taper not usually needed","Take consistently, not as-needed; avoid grapefruit excess."],
+["Hydroxyzine","Antihistamine anxiolytic","Anxiety, itching, insomnia adjunct","25–100 mg/day divided","Start 10–25 mg as needed/scheduled","Sedation, dry mouth, dizziness","None boxed","Prolonged QT, early pregnancy per label","Alcohol/sedatives, QT/anticholinergic drugs","SSRI/SNRI, therapy; non-addictive bridge","Sedation, QT risk, falls in older adults","Avoid first trimester per label; discuss","Hepatic/renal/older: lower dose","Stop when no longer needed","Do not drive if sedated; avoid alcohol."],
+["Lithium","Mood stabilizer","Bipolar mania/maintenance, suicide-risk reduction","900–1800 mg/day divided; level-guided","Start 300 mg 1–2x/day, check level in 5 days","Tremor, thirst/urination, nausea, weight gain, acne","Toxicity risk — narrow therapeutic index","Severe renal/cardiac disease, dehydration, sodium depletion","NSAIDs, ACE inhibitors, diuretics raise levels; dehydration","Valproate/lamotrigine/antipsychotic combinations specialist-guided","Levels, kidney, thyroid, calcium, ECG as indicated","Teratogenic (cardiac) — specialist planning","Renal impairment: major caution/reduce","Taper slowly; abrupt stop relapse risk","Keep fluids/salt steady; report coarse tremor, confusion, vomiting/diarrhea."],
+["Valproate","Mood stabilizer/antiepileptic","Bipolar mania, epilepsy, migraine prevention","750–3000 mg/day; level-guided","Start 250 mg 2–3x/day or loading specialist","Nausea, tremor, weight gain, hair loss, sedation","Hepatotoxicity, pancreatitis, teratogenicity","Liver disease, urea cycle disorder, pregnancy for migraine/bipolar when alternatives exist","Lamotrigine (raises level), carbapenems lower level, alcohol","Lithium/antipsychotic specialist combinations","Levels, LFTs, CBC/platelets, pregnancy prevention","High birth-defect/neurodevelopment risk — avoid when possible","Hepatic: avoid; renal monitor free level","Taper","Effective contraception discussion; report abdominal pain/jaundice/bruising."],
+["Lamotrigine","Mood stabilizer/antiepileptic","Bipolar maintenance (depression prevention), epilepsy","100–400 mg/day","Slow titration: 25 mg, increase every 2 weeks (slower with valproate)","Headache, nausea, dizziness, rash","Serious rash including Stevens-Johnson","Prior lamotrigine serious rash","Valproate doubles level; estrogen/carbamazepine lower level","Lithium/quetiapine combinations","Rash first 8 weeks, mood","Folate discussion; registry data reassuring relative","Hepatic: reduce; renal caution","Taper; restart titration after interruption","Stop and seek urgent care for rash with fever/blisters/mouth sores."],
+["Quetiapine","Atypical antipsychotic","Schizophrenia, bipolar mania/depression/maintenance, adjunct depression","150–800 mg/day by indication","Start 25–50 mg night, increase gradually","Sedation, orthostasis, weight gain, dry mouth, constipation","Dementia-related psychosis mortality; youth suicidality for antidepressant use","QT prolongation combinations caution","CYP3A4 inhibitors/inducers, sedatives/alcohol","Mood stabilizer/SSRI adjunct specialist-guided","Weight, glucose/lipids, BP, EPS/AIMS, eye exam","Gestational diabetes screening; discuss","Hepatic: lower start","Taper to avoid rebound insomnia/nausea","Take at night; rise slowly; metabolic labs matter."],
+["Olanzapine","Atypical antipsychotic","Schizophrenia, bipolar mania/maintenance","5–20 mg/day","Start 5–10 mg night","Weight gain, sedation, dry mouth, constipation, metabolic changes","Dementia-related psychosis mortality","Diabetes caution","Smoking/CYP1A2 inducers lower level; sedatives","Mood stabilizer combinations","Weight, glucose/lipids, BP, AIMS","Gestational diabetes screening","Hepatic caution; older lower dose","Taper","Highest metabolic risk — diet/activity/labs."],
+["Risperidone","Atypical antipsychotic","Schizophrenia, bipolar mania, irritability in autism","1–6 mg/day","Start 0.5–1 mg, increase gradually","EPS/akathisia, prolactin rise, weight gain, orthostasis","Dementia-related psychosis mortality","Parkinson disease caution","CYP2D6 inhibitors, sedatives, BP drugs","Mood stabilizer combinations","Prolactin symptoms, EPS/AIMS, metabolic labs","Discuss; newborn EPS/withdrawal possible","Renal/hepatic: lower start/titration","Taper","Report stiffness, restlessness, breast/menstrual changes."],
+["Aripiprazole","Atypical antipsychotic","Schizophrenia, bipolar, adjunct depression, irritability in autism, Tourette","2–30 mg/day by indication","Start 2–15 mg by indication","Akathisia, insomnia, nausea, headache, impulse-control urges (rare)","Dementia mortality; youth suicidality adjunct","—","CYP2D6/3A4 inhibitors/inducers — dose adjust","SSRI adjunct, mood stabilizer combinations","Akathisia, metabolic (lower), impulse urges","Discuss","No major renal/hepatic adjustment usually","Taper","Report restlessness or new gambling/shopping urges."],
+["Lurasidone","Atypical antipsychotic","Schizophrenia, bipolar depression","20–160 mg/day with food","Start 20–40 mg with 350+ kcal meal","Nausea, akathisia, sedation, EPS","Dementia mortality; youth suicidality","Strong CYP3A4 inhibitors/inducers","Grapefruit, ketoconazole, rifampin","Mood stabilizer adjunct bipolar depression","Metabolic, EPS/AIMS, mood","Discuss","Renal/hepatic moderate-severe: max lower","Taper","Must take with food or absorption drops."],
+["Clozapine","Atypical antipsychotic","Treatment-resistant schizophrenia, recurrent suicidal behavior in schizophrenia/schizoaffective","300–900 mg/day","Start 12.5 mg, slow titration, REMS/ANC program","Sedation, drooling, constipation, weight gain, orthostasis, fever","Severe neutropenia, seizures, myocarditis, orthostasis, dementia mortality","Prior clozapine neutropenia/myocarditis, uncontrolled seizures","Smoking/CYP1A2, fluvoxamine raises level, sedatives","Specialist only combinations","ANC blood monitoring, vitals, metabolic, bowel function, infection signs","Specialist planning","Hepatic/renal caution","Never stop abruptly except emergency; re-titrate after gap","Report fever, sore throat, constipation, chest pain urgently."],
+["Haloperidol","Typical antipsychotic","Schizophrenia, acute agitation, Tourette","1–20 mg/day by indication","Start low, especially older adults","EPS, akathisia, dystonia, sedation, QT prolongation","Dementia-related psychosis mortality","Parkinson disease, QT prolongation, CNS depression","QT drugs, sedatives, lithium (neurotoxicity caution)","Short-term agitation combinations clinician-directed","EPS/AIMS, ECG/QT, prolactin","Discuss","Hepatic caution; older lower dose","Taper; tardive dyskinesia monitoring","Report stiffness, fever/rigidity (emergency), involuntary movements."],
+["Clomipramine","Tricyclic","OCD","75–250 mg/day","Start 25 mg night, increase gradually","Dry mouth, constipation, sedation, weight gain, sexual dysfunction","Youth suicidality class warning","Recent MI, MAOI, seizure caution","Serotonergic drugs, CYP inhibitors, QT drugs","ERP therapy; SSRI combination specialist only","ECG, BP, seizure risk, mood","Discuss; newborn effects","Hepatic/older: lower dose","Taper","Overdose dangerous — store safely."],
+["Methylphenidate","Stimulant","ADHD","10–60 mg/day by formulation","Start low morning, titrate weekly","Appetite loss, insomnia, headache, anxiety, BP/pulse rise","Abuse/misuse/dependence; cardiovascular risk screening","MAOI, severe anxiety/tics caution, structural cardiac disease","MAOI, BP drugs, alcohol","Behavioral therapy, guanfacine ER, atomoxetine alternatives","BP/pulse, weight/appetite, sleep, tics, mood","Discuss; growth/newborn data limited","Hepatic caution","Drug holidays clinician-guided; monitor rebound","Take morning; eat breakfast; secure medication."],
+["Amphetamine Salts","Stimulant","ADHD, narcolepsy","5–40 mg/day by formulation","Start low morning, titrate weekly","Appetite loss, insomnia, dry mouth, anxiety, BP/pulse rise","Abuse/misuse/dependence; cardiovascular screening","MAOI, advanced arteriosclerosis, hyperthyroidism, glaucoma","MAOI, acidifying/alkalinizing agents, BP drugs","Behavioral therapy, guanfacine ER","BP/pulse, weight, sleep, mood/psychosis","Discuss specialist","Renal severe: lower max some formulations","Monitor rebound/crash","Morning dosing; do not share; secure storage."],
+["Atomoxetine","Nonstimulant ADHD","ADHD","40–100 mg/day","Start 40 mg, increase after 3+ days","Nausea, appetite loss, fatigue, mood change, urinary hesitation","Youth suicidality warning","MAOI, narrow-angle glaucoma, pheochromocytoma","CYP2D6 inhibitors — lower dose","Therapy, guanfacine ER","Mood/suicide youth, BP/pulse, liver symptoms","Discuss","Hepatic impairment: reduce dose","Can stop without taper usually","Full effect 4–6 weeks; report jaundice/dark urine."],
+["Guanfacine ER","Alpha-2 agonist","ADHD","1–7 mg/day","Start 1 mg, increase weekly","Sedation, fatigue, low BP/pulse, dizziness","None boxed","Hypotension/bradycardia caution","Sedatives, BP drugs, CYP3A4 inhibitors","Stimulant combination common","BP/pulse, sedation, mood","Discuss","Renal/hepatic: lower dose","Taper — rebound BP rise","Take same time; do not crush; rise slowly."],
+["Naltrexone","Opioid antagonist","Alcohol use disorder, opioid use disorder (after detox)","50 mg/day oral; 380 mg IM monthly","Confirm opioid-free interval before start","Nausea, headache, dizziness, fatigue","None boxed; hepatotoxicity warning high dose","Current opioid use/dependence, acute hepatitis/liver failure","Opioids blocked; pain management planning","Counseling, acamprosate combination sometimes","LFTs, mood, opioid abstinence","Discuss specialist","Hepatic caution/avoid failure; renal caution","No withdrawal; relapse/overdose risk after stopping","Carry alert info; opioids will not work normally — tell clinicians."],
+["Acamprosate","Anti-craving","Alcohol use disorder maintenance","666 mg three times daily","Start after abstinence established","Diarrhea, nausea, anxiety, insomnia","None boxed","Severe renal impairment","None major","Counseling, naltrexone sometimes","Renal function, mood/suicide","Discuss","Renal moderate: reduce; severe contraindicated","Stop if drinking resumes per clinician plan","Three-times-daily adherence is key."],
+["Disulfiram","Aversive agent","Alcohol use disorder (selected, supervised)","250 mg/day","Start only when abstinent 12+ hours and informed","Metallic taste, fatigue, headache, rash","Alcohol reaction can be severe","Alcohol/intoxication, severe cardiac disease, psychosis, metronidazole","Alcohol in foods/medicines, metronidazole, warfarin, phenytoin","Counseling/supervised adherence","LFTs, mood/psychosis, neuropathy","Avoid in pregnancy","Hepatic caution","Reaction risk up to 14 days after stopping","Avoid all alcohol sources; carry alert card."],
+["Buprenorphine","Partial opioid agonist","Opioid use disorder, pain formulations","4–24 mg/day sublingual (OUD)","Start in mild-moderate withdrawal to avoid precipitated withdrawal","Headache, nausea, constipation, sweating, insomnia","Addiction/abuse; respiratory depression with sedatives","Severe hepatic impairment (combination), sedative caution","Benzodiazepines/alcohol/sedatives, CYP3A4 inhibitors","Counseling, naloxone kit, harm reduction","LFTs, diversion/adherence, mood, pregnancy","Preferred in pregnancy (monoproduct often)","Hepatic moderate-severe caution","Taper slowly with support","Dissolve under tongue; never inject; store locked."],
+["Methadone","Opioid agonist","Opioid use disorder (OTP), pain specialist","Individualized OTP dosing","OTP induction only, slow increases","Sedation, constipation, sweating, QT prolongation","Respiratory depression, QT/torsades, abuse","QT prolongation, severe respiratory depression","QT drugs, CYP inhibitors/inducers, sedatives/alcohol","Counseling, naloxone kit","ECG/QT, sedation, interactions","Used in pregnancy via OTP","Hepatic caution; renal monitor","Taper very slowly via OTP","Daily OTP structure; interaction changes can be dangerous."],
+["Naloxone","Opioid antagonist rescue","Opioid overdose reversal","Nasal 4 mg, repeat every 2–3 min","Give for suspected overdose, call 911","Withdrawal symptoms in opioid dependence","None boxed","Hypersensitivity only","None significant in emergency","Rescue breathing, 911, repeat doses","Breathing, recurrence as naloxone wears off","Use in overdose — benefit outweighs risk","No adjustment","Not applicable","Anyone can give; stay until help arrives."],
+["Gabapentin","Gabapentinoid","Neuropathic pain, seizures; off-label anxiety/alcohol withdrawal adjunct","300–3600 mg/day divided, renal-adjusted","Start 300 mg night, increase gradually","Sedation, dizziness, ataxia, weight gain, edema","Respiratory depression with opioids/sedatives (warning)","Respiratory depression caution","Opioids, alcohol, sedatives","Therapy, other pain care; misuse risk with OUD","Sedation, falls, mood/suicide, misuse","Discuss; newborn withdrawal with opioids","Renal dose adjustment essential","Taper — withdrawal/seizure risk","Do not drive if sedated; avoid alcohol."],
+["Prazosin","Alpha blocker","PTSD nightmares (off-label), hypertension, BPH","1–10 mg at night (PTSD range varies)","Start 1 mg night, increase slowly","Orthostasis, dizziness, headache, fatigue","None boxed","Hypotension caution","BP drugs, PDE5 inhibitors, alcohol","Trauma therapy, SSRI/SNRI","BP lying/standing, nightmares, falls","Discuss","Hepatic caution","Taper/monitor BP","First dose at bedtime; rise slowly."],
+["Donepezil","Cholinesterase inhibitor","Alzheimer dementia","5–10 mg/day (23 mg selected)","Start 5 mg night, increase after 4–6 weeks","Nausea, diarrhea, insomnia/vivid dreams, bradycardia, weight loss","None boxed","Bradycardia/syncope caution, GI bleed risk","Anticholinergics oppose; beta blockers","Memantine combination","Pulse, weight, GI bleed, cognition/function","Not typically used","Hepatic caution","Monitor decline after stopping","Take evening; report fainting/black stools."],
+["Memantine","NMDA antagonist","Moderate–severe Alzheimer dementia","10 mg twice daily / 28 mg ER daily","Start 5 mg, increase weekly","Dizziness, headache, confusion, constipation","None boxed","Severe renal impairment dose cap","Amantadine/ketamine/dextromethorphan caution","Donepezil combination","Cognition/function, confusion","Not typically used","Renal severe: reduce max","Monitor after stopping","Benefit modest; routine and safety matter most."]
+];
+const RESOURCES=[
+["DailyMed — medication labels","https://dailymed.nlm.nih.gov/"],
+["FDA — drug safety","https://www.fda.gov/drugs"],
+["American Psychiatric Association","https://www.psychiatry.org/"],
+["NIMH — mental health information","https://www.nimh.nih.gov/health"],
+["SAMHSA — treatment locator & helpline","https://www.samhsa.gov/find-help"],
+["988 Suicide and Crisis Lifeline","https://988lifeline.org/"],
+["MotherToBaby — pregnancy exposures","https://mothertobaby.org/"],
+["LactMed — breastfeeding & drugs","https://www.ncbi.nlm.nih.gov/books/NBK501922/"],
+["NAMI — family/patient education","https://www.nami.org/"],
+["VA/DoD PTSD resources","https://www.ptsd.va.gov/"]
+];
+
+/* Auth — owner account first, then separate evaluation username/password */
+async function init(){
+  if(token){try{await api("/psych-eval/list",{token});return unlock();}catch(e){token="";sessionStorage.removeItem("hh_psy_token");}}
+  try{
+    const s=await api("/psych-eval/status");
+    $("#setupBox").hidden=s.setupDone;$("#loginBox").hidden=!s.setupDone;
+    $("#lockTitle").textContent=s.setupDone?"Owner sign-in":"Create your owner account";
+  }catch(e){$("#lockMsg").textContent="Cannot reach the Healing Hands server. Try again.";}
+}
+$("#setupBtn").onclick=async()=>{
+  const m=$("#lockMsg");m.textContent="";
+  if($("#newPass").value!==$("#newPass2").value){m.textContent="Passwords do not match.";return;}
+  try{
+    const login=await api("/auth/login",{method:"POST",body:JSON.stringify({email:$("#ownerEmail").value.trim(),password:$("#ownerPass").value})});
+    if(!login.token)throw new Error("Owner sign-in did not return a session.");
+    await api("/psych-eval/setup",{method:"POST",token:login.token,body:JSON.stringify({username:$("#newUser").value.trim(),password:$("#newPass").value})});
+    const s=await api("/psych-eval/login",{method:"POST",body:JSON.stringify({username:$("#newUser").value.trim(),password:$("#newPass").value})});
+    token=s.token;sessionStorage.setItem("hh_psy_token",token);unlock();
+  }catch(e){m.textContent=e.message;}
+};
+$("#loginBtn").onclick=async()=>{
+  const m=$("#lockMsg");m.textContent="";
+  try{
+    const s=await api("/psych-eval/login",{method:"POST",body:JSON.stringify({username:$("#loginUser").value.trim(),password:$("#loginPass").value})});
+    token=s.token;sessionStorage.setItem("hh_psy_token",token);unlock();
+  }catch(e){m.textContent=e.message;}
+};
+function unlock(){$("#lockCard").hidden=true;$("#app").hidden=false;buildAll();loadList();}
+$("#lockBtn").onclick=async()=>{try{await api("/psych-eval/logout",{method:"POST",token,body:"{}"});}catch(e){}token="";sessionStorage.removeItem("hh_psy_token");location.reload();};
+$("#pwBtn").onclick=()=>{$("#pwBox").hidden=!$("#pwBox").hidden;};
+$("#pwSave").onclick=async()=>{
+  try{await api("/psych-eval/change-password",{method:"POST",token,body:JSON.stringify({currentPassword:$("#curPass").value,newPassword:$("#chgPass").value})});
+  $("#pwMsg").style.color="#0a7d4f";$("#pwMsg").textContent="Password changed.";}
+  catch(e){$("#pwMsg").style.color="#c0392b";$("#pwMsg").textContent=e.message;}
+};
+document.querySelectorAll("#tabs .tab").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+function showTab(name){
+  document.querySelectorAll("#tabs .tab").forEach(b=>b.classList.toggle("on",b.dataset.tab===name));
+  ["evals","new","dsm","meds","resources","updates"].forEach(t=>$("#tab-"+t).hidden=t!==name);
+  if(name==="updates")loadUpdates();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+$("#newBtn").onclick=()=>{clearForm();showTab("new");};
+async function loadList(){
+  const d=await api("/psych-eval/list",{token});
+  $("#list").innerHTML=d.evaluations.length?d.evaluations.map(s=>{
+    const risk=s.risk_level?`<span class="pill ${s.risk_level==="High"||s.risk_level==="Imminent"?"red":s.risk_level==="Moderate"?"amber":"green"}">${esc(s.risk_level)} risk</span>`:"";
+    return `<div class="item"><div><b>${esc(s.label||"Evaluation")}</b> ${risk}<br><span class="hint">${esc(s.status||"draft")} · ${new Date(s.updated_at).toLocaleString()}${s.top_differential?" · "+esc(s.top_differential):""}</span></div>
+    <div><button class="btn blue small" onclick="openEval('${s.id}')">Open</button>
+    <button class="btn ghost small" onclick="dupEval('${s.id}')">Duplicate</button>
+    <button class="btn danger small" onclick="delEval('${s.id}')">Delete</button></div></div>`;}).join("")
+    :'<p class="hint">No saved evaluations yet.</p>';
+}
+window.delEval=async id=>{if(!confirm("Delete this evaluation permanently?"))return;await api("/psych-eval/delete",{method:"POST",token,body:JSON.stringify({id})});loadList();};
+window.dupEval=async id=>{await api("/psych-eval/duplicate",{method:"POST",token,body:JSON.stringify({id})});loadList();};
+window.openEval=async id=>{
+  const d=await api("/psych-eval/get?id="+encodeURIComponent(id),{token});
+  currentId=id;fillForm(d.evaluation.payload||{});showTab("new");
+};
+const FIELDS=["label","age","pronouns","gender","sab","referral","cc","hpi","pastpsych","medical","substances","trauma","social","culture","mse_app","mse_speech","mse_mood","mse_thought","mse_perc","mse_cog","risk_si","risk_hi","risk_self","risk_prot","riskLevel","phq9","gad7","auditc","scales","notes","signature"];
+function clearForm(){currentId="";FIELDS.forEach(f=>{const el=$("#f_"+f);if(el)el.value="";});
+  document.querySelectorAll(".sym").forEach(c=>c.checked=false);$("#recBox").hidden=true;updateDifferential();}
+function collect(status){
+  const p={status:status||"draft",savedAt:new Date().toISOString(),symptoms:{}};
+  FIELDS.forEach(f=>{const el=$("#f_"+f);p[f]=el?el.value:"";});
+  document.querySelectorAll(".sym:checked").forEach(c=>{p.symptoms[c.dataset.dx]=p.symptoms[c.dataset.dx]||[];p.symptoms[c.dataset.dx].push(c.value);});
+  const diff=ranked();p.topDifferential=diff.length?diff[0].dx[0]:"";p.differential=diff.map(d=>({name:d.dx[0],matched:d.n,of:d.dx[2].length}));
+  return p;
+}
+function fillForm(p){
+  FIELDS.forEach(f=>{const el=$("#f_"+f);if(el)el.value=p[f]||"";});
+  document.querySelectorAll(".sym").forEach(c=>{c.checked=!!(p.symptoms&&p.symptoms[c.dataset.dx]&&p.symptoms[c.dataset.dx].includes(c.value));});
+  updateDifferential();
+}
+async function save(status){
+  const m=$("#saveMsg");m.textContent="";
+  try{
+    const d=await api("/psych-eval/save",{method:"POST",token,body:JSON.stringify({id:currentId||undefined,payload:collect(status)})});
+    currentId=d.id;m.style.color="#0a7d4f";m.textContent="Saved "+new Date().toLocaleTimeString()+".";loadList();
+  }catch(e){m.style.color="#c0392b";m.textContent=e.message;}
+}
+$("#saveBtn").onclick=()=>save("draft");
+$("#finalBtn").onclick=()=>save("final");
+function ranked(){
+  const counts={};
+  document.querySelectorAll(".sym:checked").forEach(c=>counts[c.dataset.dx]=(counts[c.dataset.dx]||0)+1);
+  return DX.map(dx=>({dx,n:counts[dx[0]]||0})).filter(d=>d.n>0)
+    .sort((a,b)=>(b.n/b.dx[2].length)-(a.n/a.dx[2].length)||b.n-a.n);
+}
+function updateDifferential(){
+  const diff=ranked();
+  $("#differential").innerHTML=diff.length?diff.slice(0,8).map(d=>{
+    const pct=Math.round(100*d.n/d.dx[2].length);
+    const met=pct>=50?'<span class="pill green">Checklist threshold met — confirm clinically</span>':"";
+    return `<div class="item"><div><a class="dx" onclick="showDx('${esc(d.dx[0])}')">${esc(d.dx[0])}</a> <span class="hint">${esc(d.dx[1])} · ${d.n}/${d.dx[2].length} symptoms (${pct}%)</span> ${met}</div></div>`;
+  }).join(""):'<p class="hint">Check symptoms above to rank the differential.</p>';
+}
+$("#genBtn").onclick=()=>{
+  const diff=ranked(),risk=$("#f_riskLevel").value||"not rated";
+  const phq=+$("#f_phq9").value||0,gad=+$("#f_gad7").value||0,aud=+$("#f_auditc").value||0;
+  const medNames=[...new Set(diff.slice(0,3).flatMap(d=>d.dx[8]))];
+  $("#recHtml").innerHTML=`
+  <div class="alert ${risk==="High"||risk==="Imminent"?"urgent":"info"}"><b>Risk formulation:</b> overall risk ${esc(risk)}. ${risk==="High"||risk==="Imminent"?"Do not leave alone; consider emergency evaluation, means restriction, collateral, and documented safety plan now.":"Document ideation, plan, intent, means, prior behavior, protective factors, and follow-up interval."} Crisis: 988 / 911.</div>
+  <h3>Differential (confirm duration, impairment, exclusions)</h3>
+  ${diff.length?diff.slice(0,5).map(d=>`<p><a class="dx" onclick="showDx('${esc(d.dx[0])}')">${esc(d.dx[0])}</a> — ${d.n}/${d.dx[2].length} checklist symptoms. Rule out: ${esc(d.dx[5])}.</p>`).join(""):"<p>No checklist symptoms selected yet.</p>"}
+  <h3>Scales</h3><p>PHQ-9 ${phq||"—"} (${phq>=20?"severe":phq>=15?"moderately severe":phq>=10?"moderate":phq>=5?"mild":"minimal/none"}), GAD-7 ${gad||"—"} (${gad>=15?"severe":gad>=10?"moderate":gad>=5?"mild":"minimal/none"}), AUDIT-C ${aud||"—"} (${aud>=4?"positive screen — full alcohol assessment":"below common positive cutoff"}).</p>
+  <h3>Workup to consider</h3><p>Vitals/BP, pregnancy test when relevant, TSH, CBC/CMP, B12, glucose/A1c, lipids before antipsychotics, ECG for QT risk, urine drug screen with consent, medication/substance review, sleep apnea screen, collateral and records.</p>
+  <h3>Therapy &amp; psychosocial</h3><p>${diff.length?esc(diff[0].dx[7]):"Evidence-based psychotherapy matched to presentation."} Respect culture, faith, language, gender, family involvement, traditional remedies (check interactions), food/medicine preferences, modesty/chaperone and clinician-gender preference as documented above. Adapt familiar foods/practices rather than banning them; plan medicine timing around fasting when relevant.</p>
+  <h3>Medication options for clinician review (click for printable sheet)</h3>
+  ${medNames.length?medNames.map(n=>`<p><a class="med" onclick="showMed('${esc(n)}')">${esc(n)}</a> — ${esc((MEDS.find(m=>m[0]===n)||[])[1]||"")}; check contraindications, interactions, pregnancy, renal/hepatic before selecting.</p>`).join(""):"<p>Select symptoms to surface medication options.</p>"}
+  <h3>Safety plan &amp; follow-up</h3><p>Warning signs, coping steps, people/places for support, professional contacts, 988/911, lethal-means restriction, follow-up date, return precautions, coordination with PCP/therapy with consent.</p>`;
+  $("#recBox").hidden=false;$("#recBox").scrollIntoView({behavior:"smooth"});
+};
+function sheet(html){$("#sheet").innerHTML=html;$("#sheetCard").hidden=false;$("#sheetCard").scrollIntoView({behavior:"smooth"});}
+$("#sheetClose").onclick=()=>{$("#sheetCard").hidden=true;};
+window.showDx=name=>{
+  const d=DX.find(x=>x[0]===name);if(!d)return;
+  sheet(`<div class="sheet"><h2>${esc(d[0])} <span class="hint">${esc(d[1])}</span></h2>
+  <p class="hint">Educational material — DSM-5-TR paraphrase, original wording. Confirm clinically.</p>
+  <h3>What it is</h3><p>${esc(d[3])}</p><h3>Duration</h3><p>${esc(d[4])}</p>
+  <h3>Symptoms checked in evaluation</h3><p>${d[2].map(esc).join("; ")}</p>
+  <h3>Differential / rule out</h3><p>${esc(d[5])}</p><h3>Course</h3><p>${esc(d[6])}</p>
+  <h3>Treatment overview</h3><p>${esc(d[7])}</p>
+  <h3>Medication options (click)</h3><p>${d[8].map(n=>`<a class="med" onclick="showMed('${esc(n)}')">${esc(n)}</a>`).join(" · ")}</p>
+  <h3>Culture, faith &amp; gender</h3><p>Ask about meaning of symptoms, faith/family supports, stigma, language/interpreter, traditional remedies and interactions, modesty/chaperone, clinician-gender preference, pronouns, and medicine/food preferences. Never stereotype; use the patient's own words.</p>
+  <p class="hint">Resources: <a href="https://www.nimh.nih.gov/health" target="_blank" rel="noopener">NIMH</a> · <a href="https://www.nami.org/" target="_blank" rel="noopener">NAMI</a> · Crisis 988 / Emergency 911</p></div>`);
+};
+window.showMed=name=>{
+  const m=MEDS.find(x=>x[0]===name);if(!m)return;
+  const rows=[["Class",m[1]],["Uses",m[2]],["Adult dosing range (clinician review)",m[3]],["Titration",m[4]],["Common side effects",m[5]],["Boxed warning",m[6]],["Contraindications / caution",m[7]],["Interactions",m[8]],["Combinations that may work together",m[9]],["Labs / monitoring",m[10]],["Pregnancy / breastfeeding",m[11]],["Renal / hepatic",m[12]],["Discontinuation",m[13]],["Patient education",m[14]]];
+  sheet(`<div class="sheet"><h2>${esc(m[0])}</h2><p class="hint">Printable medication information — verify against current label before prescribing.</p>
+  ${rows.map(r=>`<h3>${esc(r[0])}</h3><p>${esc(r[1])}</p>`).join("")}
+  <p class="hint">Full label: <a href="https://dailymed.nlm.nih.gov/dailymed/search.cfm?query=${encodeURIComponent(m[0])}" target="_blank" rel="noopener">DailyMed — ${esc(m[0])}</a> · Pregnancy: <a href="https://mothertobaby.org/" target="_blank" rel="noopener">MotherToBaby</a> · Breastfeeding: <a href="https://www.ncbi.nlm.nih.gov/books/NBK501922/" target="_blank" rel="noopener">LactMed</a></p></div>`);
+};
+async function loadUpdates(){
+  try{
+    const d=await api("/psych-eval/update-log",{token});
+    $("#updateLog").innerHTML=`<p><b>Database ${esc(d.version)}</b> — ${esc(d.alignedTo)}. Verified December 30, 2026.</p>`+
+      (d.log.length?d.log.map(l=>`<div class="item"><div><b>${esc((l.payload||{}).status||"Checked")}</b><br><span class="hint">${new Date(l.created_at).toLocaleString()} — ${esc((l.payload||{}).note||"")}</span></div></div>`).join("")
+      :'<p class="hint">No checks logged yet. Scheduled checks run on the 1st and 15th.</p>');
+  }catch(e){$("#updateLog").innerHTML='<p class="msg">'+esc(e.message)+'</p>';}
+}
+$("#checkBtn").onclick=async()=>{await api("/psych-eval/check-updates",{method:"POST",token,body:"{}"});loadUpdates();};
+let built=false;
+function buildAll(){
+  if(built)return;built=true;
+  $("#checklists").innerHTML=DX.map(d=>`<h3><a class="dx" onclick="showDx('${esc(d[0])}')">${esc(d[0])}</a> <span class="hint">${esc(d[4])}</span></h3>`+
+    d[2].map(s=>`<label class="check"><input type="checkbox" class="sym" data-dx="${esc(d[0])}" value="${esc(s)}"><span>${esc(s)}</span></label>`).join("")).join("");
+  document.querySelectorAll(".sym").forEach(c=>c.onchange=updateDifferential);
+  const renderDx=q=>{$("#dsmList").innerHTML=DX.filter(d=>d[0].toLowerCase().includes(q)).map(d=>
+    `<div class="item"><div><a class="dx" onclick="showDx('${esc(d[0])}')">${esc(d[0])}</a><br><span class="hint">${esc(d[1])} · ${esc(d[4])}</span></div></div>`).join("")||'<p class="hint">No matches.</p>';};
+  renderDx("");$("#dsmSearch").oninput=e=>renderDx(e.target.value.toLowerCase());
+  const renderMed=q=>{$("#medList").innerHTML=MEDS.filter(m=>m[0].toLowerCase().includes(q)||m[1].toLowerCase().includes(q)).map(m=>
+    `<div class="item"><div><a class="med" onclick="showMed('${esc(m[0])}')">${esc(m[0])}</a><br><span class="hint">${esc(m[1])} · ${esc(m[2])}</span></div></div>`).join("")||'<p class="hint">No matches.</p>';};
+  renderMed("");$("#medSearch").oninput=e=>renderMed(e.target.value.toLowerCase());
+  $("#resourceList").innerHTML=RESOURCES.map(r=>`<div class="item"><div><a href="${r[1]}" target="_blank" rel="noopener"><b>${esc(r[0])}</b></a></div></div>`).join("");
+}
+init();
+
+</script>
+</body></html>
