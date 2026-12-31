@@ -30,6 +30,14 @@ textarea{min-height:80px}.check{display:flex;gap:10px;align-items:flex-start;fon
 <img src="logo-shield.png" alt="Healing Hands Healthcare shield logo" width="96" height="96" style="display:block;margin:18px 0 4px;border-radius:20px">
 <h1>Apply to Healing Hands Healthcare</h1>
 <div id="jobBanner"></div>
+<div class="card" id="accountCard" style="margin-bottom:16px;border-color:#db2777">
+<h2 style="margin-top:0">Applicant account</h2>
+<p id="accountText">Create an applicant account to save this application to your account and finish it later on any device, view open jobs, and check your application status. Applying as a guest still works.</p>
+<p class="row" style="display:flex;flex-wrap:wrap;gap:10px">
+<a class="btn btn2" href="applicant.html" style="text-decoration:none">Applicant sign in / create account</a>
+<a class="btn" href="applicant.html" style="text-decoration:none;background:linear-gradient(90deg,#0891b2,#1479e6)">My application &amp; status</a></p>
+<p id="serverDraftMsg" role="status" style="font-weight:700"></p>
+</div>
 <p class="lede">RN, LPN, CNA, respiratory therapist, or physical therapist — apply online. Your application goes straight to our team with status <b>Submitted</b>. Interview details and any offer letter come to your email.</p>
 <form class="card" id="appForm">
 <input type="text" name="website" style="display:none" tabindex="-1" autocomplete="off" aria-hidden="true">
@@ -336,8 +344,10 @@ document.getElementById("appForm").addEventListener("submit",async function(e){
    data.resume={name:file.name,mime:file.type,data:await new Promise(function(res,rej){
     var r=new FileReader();r.onload=function(){res(String(r.result).split(",")[1])};r.onerror=rej;r.readAsDataURL(file)})};
   }
+  var hdrs={"Content-Type":"application/json"};
+  try{var atok=localStorage.getItem("hh_applicant_token");if(atok)hdrs.Authorization="Bearer "+atok}catch(e){}
   var res=await fetch("https://healing-hands-api.healinghandstogether.workers.dev/applications/submit",
-   {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
+   {method:"POST",headers:hdrs,body:JSON.stringify(data)});
   var j=await res.json().catch(function(){return{}});
   if(!res.ok)throw new Error(j.error||("Could not submit ("+res.status+")"));
   msg.className="ok";msg.textContent="Application submitted ✓ Status: Submitted. A confirmation was emailed to "+data.email+".";
@@ -347,4 +357,54 @@ document.getElementById("appForm").addEventListener("submit",async function(e){
  }catch(err){msg.className="err";msg.textContent=err.message}
  btn.disabled=false;
 });
-</script><script src="hh-enhance.js?v=20261230c" defer></script></body></html>
+</script>
+<script>
+/* Applicant account: server-side draft save/resume (any device). Guest local draft still works. */
+(function(){
+ var API="https://healing-hands-api.healinghandstogether.workers.dev";
+ var tok="";try{tok=localStorage.getItem("hh_applicant_token")||""}catch(e){}
+ if(!tok)return;
+ var form=document.getElementById("appForm"),note=document.getElementById("serverDraftMsg"),txt=document.getElementById("accountText");
+ function fields(){return Array.prototype.slice.call(form.querySelectorAll("input,select,textarea")).filter(function(el){return el.type!=="file"&&el.name!=="website"})}
+ function snapshot(){var counts={};["lic","cert","edu","job","ref"].forEach(function(k){counts[k]=form.querySelectorAll("."+k+"-entry").length});
+  return{counts:counts,values:fields().map(function(el){return el.type==="checkbox"?(el.checked?"1":""):el.value})}}
+ function hasContent(snap){return snap.values.some(function(v){return v&&String(v).trim()})}
+ function restore(snap){
+  Object.keys(snap.counts||{}).forEach(function(k){var b=form.querySelector('[data-add="'+k+'"]'),g=0;
+   while(b&&form.querySelectorAll("."+k+"-entry").length<snap.counts[k]&&g++<20)b.click()});
+  var els=fields();snap.values.forEach(function(v,i){var el=els[i];if(!el)return;
+   if(el.type==="checkbox")el.checked=v==="1";else el.value=v||""});
+ }
+ var saveTimer=null,dirty=false;
+ function save(){
+  if(!dirty)return;var snap=snapshot();if(!hasContent(snap))return;
+  fetch(API+"/applicant/draft",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},
+   body:JSON.stringify({snapshot:snap,jobId:typeof JOB_ID!=="undefined"?JOB_ID:""})})
+  .then(function(r){if(r.ok){dirty=false;note.className="ok";note.textContent="Draft saved to your applicant account — sign in on any device to continue."}})
+  .catch(function(){});
+ }
+ form.addEventListener("input",function(){dirty=true;clearTimeout(saveTimer);saveTimer=setTimeout(save,900)});
+ form.addEventListener("change",function(){dirty=true;clearTimeout(saveTimer);saveTimer=setTimeout(save,900)});
+ document.addEventListener("visibilitychange",function(){if(document.hidden)save()});
+ /* Load account + server draft after the guest local-draft restore, so the account draft wins. */
+ setTimeout(function(){
+  fetch(API+"/applicant/me",{headers:{Authorization:"Bearer "+tok}}).then(function(r){
+   if(!r.ok)throw new Error(r.status);return r.json()}).then(function(d){
+   var a=d.account;
+   txt.innerHTML="Signed in as <b>"+String(a.name||a.username).replace(/</g,"&lt;")+"</b> (@"+String(a.username).replace(/</g,"&lt;")+"). This application saves to your account automatically as you type.";
+   var em=form.querySelector('[name="email"]');if(em&&!em.value)em.value=a.email;
+   var nm=form.querySelector('[name="name"]');if(nm&&!nm.value&&a.name)nm.value=a.name;
+   return fetch(API+"/applicant/draft",{headers:{Authorization:"Bearer "+tok}});
+  }).then(function(r){return r.json()}).then(function(d){
+   if(d.draft&&d.draft.snapshot&&hasContent(d.draft.snapshot)){
+    restore(d.draft.snapshot);
+    note.className="ok";note.textContent="Welcome back — your saved application draft was restored from your account. Review everything before submitting.";
+   }
+  }).catch(function(){
+   try{localStorage.removeItem("hh_applicant_token")}catch(e){}
+   txt.textContent="Your applicant session expired. Sign in again to save this application to your account — or keep applying as a guest.";
+  });
+ },750);
+})();
+</script>
+<script src="hh-enhance.js?v=20261230d" defer></script></body></html>

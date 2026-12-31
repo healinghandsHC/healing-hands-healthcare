@@ -900,6 +900,10 @@ async function hhAppDb(env){
     await db.sql("CREATE INDEX IF NOT EXISTS job_applications_email_idx ON job_applications (email)");
     await db.sql("CREATE TABLE IF NOT EXISTS job_postings (id text PRIMARY KEY, status text, payload jsonb, created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now())");
     await db.sql("CREATE TABLE IF NOT EXISTS application_files (id text PRIMARY KEY, application_id text, filename text, mime text, data text, created_at timestamptz DEFAULT now())");
+    await db.sql("CREATE TABLE IF NOT EXISTS applicant_accounts (id text PRIMARY KEY, email text UNIQUE, username text UNIQUE, status text, payload jsonb, created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now())");
+    await db.sql("CREATE TABLE IF NOT EXISTS applicant_sessions (id text PRIMARY KEY, account_id text, token_hash text UNIQUE, expires_at timestamptz, created_at timestamptz DEFAULT now())");
+    await db.sql("CREATE TABLE IF NOT EXISTS applicant_drafts (account_id text PRIMARY KEY, payload jsonb, updated_at timestamptz DEFAULT now())");
+    await db.sql("CREATE TABLE IF NOT EXISTS applicant_tokens (id text PRIMARY KEY, account_id text, kind text, token_hash text UNIQUE, expires_at timestamptz, created_at timestamptz DEFAULT now())");
     hhAppReady=true;
   }
   return db;
@@ -937,11 +941,17 @@ async function hhHandleApplications(req,env,url,path,method){
     if(text.length>3500000)return hhErr(req,413,'Application too large — resume must be under 2 MB');
     try{body=JSON.parse(text||'{}')}catch(e){return hhErr(req,400,'Invalid application data')}
   }
+  /* Optional applicant account on submit; guest apply still works. */
+  let applicantAccount=null;
+  if(path==='/applications/submit'&&method==='POST'&&(req.headers.get('Authorization')||'')){
+    applicantAccount=await hhApplicantAuth(db,req);
+    if(!applicantAccount)return hhErr(req,401,'Applicant session expired — sign in again or apply as a guest');
+  }
   /* Public submit */
   if(path==='/applications/submit'&&method==='POST'){
     if(!hhAccessRate('apply:'+ip,5,36e5))return hhErr(req,429,'Too many applications — try again later');
     if(body.website)return hhJson(req,{ok:true,status:'Submitted'},201); /* honeypot */
-    const name=R(body.name,120),email=String(body.email||'').trim().toLowerCase(),phone=R(body.phone,40);
+    const name=R(body.name,120)||(applicantAccount?(applicantAccount.payload||{}).name||'':''),email=applicantAccount?applicantAccount.email:String(body.email||'').trim().toLowerCase(),phone=R(body.phone,40);
     const role=R(body.role,80);
     if(name.length<2||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)||phone.length<7)return hhErr(req,400,'Full name, valid email, and phone are required');
     if(!HH_ROLES.includes(role))return hhErr(req,400,'Choose the role you are applying for');
@@ -984,6 +994,8 @@ async function hhHandleApplications(req,env,url,path,method){
       workAuth:true,backgroundConsent:true,attest:true,
       jobId:job?job.id:'',jobTitle:job?job.title:'General application',
       job:job?{id:job.id,title:job.title,role:job.role,facility:job.facility,city:job.city,state:job.state,shift:job.shift,pay:job.pay,type:job.type}:null,
+      applicantAccountId:applicantAccount?applicantAccount.id:'',
+      applicantUsername:applicantAccount?applicantAccount.username:'',
       history:[{status:'Submitted',at:new Date().toISOString()}]
     };
     try{B(clean)}catch(e){return hhErr(req,400,'Do not enter a Social Security number on this application')}
@@ -1000,6 +1012,7 @@ async function hhHandleApplications(req,env,url,path,method){
     }
     const rows=await db.sql("INSERT INTO job_applications (id,status,email,payload) VALUES ($1,'Submitted',$2,$3::jsonb) RETURNING *",
       [id,email,JSON.stringify(clean)]);
+    if(applicantAccount)await db.sql("DELETE FROM applicant_drafts WHERE account_id=$1",[applicantAccount.id]);
     const ownerEmailSent=await hhSendMail(env,'healinghandstogether@gmail.com','New application: '+name+' — '+(job?job.title:role),
       name+' applied online for '+(job?job.title+' ('+role+')':role)+' (general application if no job named).\nEmail: '+email+'\nPhone: '+phone+'\nLicensed state(s): '+licenses.map(l=>l.state).join(', ')+'\nStatus: Submitted\n\nReview in Shift Pickup -> Owner tools -> Applications. Click the applicant to set up an interview or send an offer.');
     const applicantEmailSent=await hhSendMail(env,email,'Healing Hands Healthcare — application received',
@@ -1099,6 +1112,181 @@ async function hhHandleApplications(req,env,url,path,method){
   return hhErr(req,404,'Not found');
 }
 
+
+/* ===== Healing Hands applicant accounts (Dec 30, 2026) =====
+   Job-portal accounts, separate from staff Shift Pickup accounts:
+   register username/email + password, sign in, server-side saved draft
+   (any device), application status, open jobs. Guest apply still works.
+   Passwords PBKDF2-hashed (U/J), sessions/tokens SHA-256 hashed (L),
+   rate-limited, email verification + password reset via mailer, no SSN. */
+const HH_APPLICANT_SITE='https://healinghandshc.github.io/healing-hands-healthcare/applicant.html';
+function hhApplicantView(row){
+  const p=row.payload||{};
+  return{id:row.id,username:row.username,email:row.email,name:p.name||'',emailVerified:!!p.emailVerified,createdAt:row.created_at};
+}
+async function hhApplicantAuth(db,req){
+  const auth=req.headers.get('Authorization')||'';
+  const tok=auth.startsWith('Bearer ')?auth.slice(7).trim():'';
+  if(!tok)return null;
+  const rows=await db.sql("SELECT a.* FROM applicant_sessions s JOIN applicant_accounts a ON a.id=s.account_id WHERE s.token_hash=$1 AND s.expires_at>now() AND a.status='active' LIMIT 1",[await L(tok)]);
+  return rows[0]||null;
+}
+async function hhApplicantSession(db,accountId){
+  const tok=K(32);
+  await db.sql("INSERT INTO applicant_sessions (id,account_id,token_hash,expires_at) VALUES ($1,$2,$3,$4)",
+    [k(),accountId,await L(tok),new Date(Date.now()+7*864e5).toISOString()]);
+  return tok;
+}
+async function hhApplicantToken(db,env,account,kind){
+  const tok=K(32),hours=kind==='reset'?1:24;
+  await db.sql("DELETE FROM applicant_tokens WHERE account_id=$1 AND kind=$2",[account.id,kind]);
+  await db.sql("INSERT INTO applicant_tokens (id,account_id,kind,token_hash,expires_at) VALUES ($1,$2,$3,$4,$5)",
+    [k(),account.id,kind,await L(tok),new Date(Date.now()+hours*36e5).toISOString()]);
+  const link=HH_APPLICANT_SITE+'?'+kind+'='+encodeURIComponent(tok);
+  if(kind==='verify'){
+    return await hhSendMail(env,account.email,'Verify your Healing Hands Healthcare applicant account',
+      'Hello '+((account.payload||{}).name||account.username)+',\n\nWelcome to Healing Hands Healthcare. Verify your applicant account email here (link expires in 24 hours):\n'+link+'\n\nYou can sign in, save your application draft, apply to open jobs, and check your application status here:\n'+HH_APPLICANT_SITE+'\n\nIf you did not create this account, ignore this email.\n\nHealing Hands Healthcare\nhealinghandstogether@gmail.com');
+  }
+  return await hhSendMail(env,account.email,'Reset your Healing Hands Healthcare applicant password',
+    'Hello '+((account.payload||{}).name||account.username)+',\n\nWe received a request to reset your Healing Hands Healthcare applicant account password. Reset it here (link works once and expires in 1 hour):\n'+link+'\n\nIf you did not ask for this, ignore this email — your password stays the same.\n\nHealing Hands Healthcare\nhealinghandstogether@gmail.com');
+}
+async function hhHandleApplicant(req,env,url,path,method){
+  if(method==='OPTIONS')return hhJson(req,{ok:true});
+  if(!env.DATABASE_URL)return hhErr(req,500,'Database not configured');
+  const db=await hhAppDb(env);
+  const ip=req.headers.get('CF-Connecting-IP')||'local';
+  let body={};
+  if(method==='POST'){
+    const text=await req.clone().text().catch(()=>'');
+    if(text.length>400000)return hhErr(req,413,'Request too large');
+    try{body=JSON.parse(text||'{}')}catch(e){return hhErr(req,400,'Invalid data')}
+  }
+  if(path==='/applicant/register'&&method==='POST'){
+    if(!hhAccessRate('applicant-register:'+ip,5,36e5))return hhErr(req,429,'Too many account attempts — try again later');
+    if(body.website)return hhJson(req,{ok:true},201);
+    const username=String(body.username||'').trim().toLowerCase();
+    const email=String(body.email||'').trim().toLowerCase();
+    const name=R(body.name,120);
+    if(!/^[a-z0-9_.\-]{3,30}$/.test(username))return hhErr(req,400,'Username must be 3–30 characters: letters, numbers, dot, dash, or underscore');
+    if(!z(email))return hhErr(req,400,'A valid email is required');
+    if(!H(String(body.password||'')))return hhErr(req,400,'Password must be at least 12 characters with uppercase, lowercase, and a number');
+    const existing=await db.sql("SELECT id,email,username FROM applicant_accounts WHERE email=$1 OR username=$2 LIMIT 1",[email,username]);
+    if(existing.length)return hhErr(req,409,existing[0].email===email?'An applicant account with that email already exists — sign in or reset your password':'That username is taken — choose another');
+    const id=k();
+    const rows=await db.sql("INSERT INTO applicant_accounts (id,email,username,status,payload) VALUES ($1,$2,$3,'active',$4::jsonb) RETURNING *",
+      [id,email,username,JSON.stringify({name,passwordHash:await U(String(body.password)),emailVerified:false})]);
+    const account=rows[0];
+    const verificationEmailSent=await hhApplicantToken(db,env,account,'verify');
+    const token=await hhApplicantSession(db,id);
+    return hhJson(req,{ok:true,token,account:hhApplicantView(account),verificationEmailSent},201);
+  }
+  if(path==='/applicant/login'&&method==='POST'){
+    const ident=String(body.identifier||body.username||body.email||'').trim().toLowerCase();
+    if(!hhAccessRate('applicant-login:'+ip+':'+ident,10,9e5))return hhErr(req,429,'Too many sign-in attempts — try again in 15 minutes');
+    const rows=await db.sql("SELECT * FROM applicant_accounts WHERE (email=$1 OR username=$1) AND status='active' LIMIT 1",[ident]);
+    const account=rows[0];
+    if(!account||!(await J(String(body.password||''),(account.payload||{}).passwordHash||'')))
+      return hhErr(req,401,'Invalid username/email or password');
+    const token=await hhApplicantSession(db,account.id);
+    return hhJson(req,{ok:true,token,account:hhApplicantView(account)});
+  }
+  if(path==='/applicant/verify'&&method==='POST'){
+    if(!hhAccessRate('applicant-verify:'+ip,10,36e5))return hhErr(req,429,'Too many attempts — try again later');
+    const rows=await db.sql("SELECT * FROM applicant_tokens WHERE token_hash=$1 AND kind='verify' AND expires_at>now() LIMIT 1",[await L(String(body.token||''))]);
+    if(!rows.length)return hhErr(req,400,'That verification link is invalid or expired — sign in and resend it');
+    const acc=await db.sql("SELECT * FROM applicant_accounts WHERE id=$1 LIMIT 1",[rows[0].account_id]);
+    if(!acc.length)return hhErr(req,404,'Account not found');
+    const p=Object.assign({},acc[0].payload,{emailVerified:true,verifiedAt:new Date().toISOString()});
+    await db.sql("UPDATE applicant_accounts SET payload=$2::jsonb,updated_at=now() WHERE id=$1",[acc[0].id,JSON.stringify(p)]);
+    await db.sql("DELETE FROM applicant_tokens WHERE id=$1",[rows[0].id]);
+    return hhJson(req,{ok:true,emailVerified:true});
+  }
+  if(path==='/applicant/forgot'&&method==='POST'){
+    if(!hhAccessRate('applicant-forgot:'+ip,5,36e5))return hhErr(req,429,'Too many requests — try again later');
+    const ident=String(body.identifier||body.email||'').trim().toLowerCase();
+    const rows=await db.sql("SELECT * FROM applicant_accounts WHERE (email=$1 OR username=$1) AND status='active' LIMIT 1",[ident]);
+    let emailSent=false;
+    if(rows.length)emailSent=await hhApplicantToken(db,env,rows[0],'reset');
+    return hhJson(req,{ok:true,emailSent,message:'If an applicant account matches, a password reset link was emailed.'});
+  }
+  if(path==='/applicant/reset'&&method==='POST'){
+    if(!hhAccessRate('applicant-reset:'+ip,10,36e5))return hhErr(req,429,'Too many attempts — try again later');
+    if(!H(String(body.password||'')))return hhErr(req,400,'Password must be at least 12 characters with uppercase, lowercase, and a number');
+    const rows=await db.sql("SELECT * FROM applicant_tokens WHERE token_hash=$1 AND kind='reset' AND expires_at>now() LIMIT 1",[await L(String(body.token||''))]);
+    if(!rows.length)return hhErr(req,400,'That reset link is invalid or expired — request a new one');
+    const acc=await db.sql("SELECT * FROM applicant_accounts WHERE id=$1 LIMIT 1",[rows[0].account_id]);
+    if(!acc.length)return hhErr(req,404,'Account not found');
+    const p=Object.assign({},acc[0].payload,{passwordHash:await U(String(body.password)),emailVerified:true});
+    await db.sql("UPDATE applicant_accounts SET payload=$2::jsonb,updated_at=now() WHERE id=$1",[acc[0].id,JSON.stringify(p)]);
+    await db.sql("DELETE FROM applicant_tokens WHERE account_id=$1",[acc[0].id]);
+    await db.sql("DELETE FROM applicant_sessions WHERE account_id=$1",[acc[0].id]);
+    return hhJson(req,{ok:true,message:'Password reset — sign in with your new password.'});
+  }
+  /* Everything below: signed-in applicant only */
+  const account=await hhApplicantAuth(db,req);
+  if(!account)return hhErr(req,401,'Applicant sign-in required');
+  if(path==='/applicant/me'&&method==='GET'){
+    const draftRows=await db.sql("SELECT payload,updated_at FROM applicant_drafts WHERE account_id=$1 LIMIT 1",[account.id]);
+    let apps=await db.sql("SELECT * FROM job_applications WHERE email=$1 OR payload->>'applicantAccountId'=$2 ORDER BY created_at DESC LIMIT 50",[account.email,account.id]);
+    const applications=[];
+    for(const row of apps){
+      const v=hhAppView(await hhAppSyncHired(db,row));
+      let offerStatus=null;
+      try{
+        const o=await db.sql("SELECT status,payload,created_at FROM offer_letters WHERE payload->>'applicationId'=$1 ORDER BY created_at DESC LIMIT 1",[row.id]);
+        if(o.length)offerStatus=o[0].status==='signed'?'Accepted — signed':o[0].status==='rejected'?'Rejected':'Offer pending signature';
+      }catch(e){}
+      applications.push({id:v.id,status:v.status,role:v.role,jobTitle:v.jobTitle||'General application',
+        job:v.job||null,createdAt:v.createdAt,updatedAt:v.updatedAt,history:v.history||[],
+        interview:v.interview||null,offerStatus});
+    }
+    return hhJson(req,{account:hhApplicantView(account),
+      draft:draftRows.length?{savedAt:draftRows[0].updated_at,jobId:(draftRows[0].payload||{}).jobId||''}:null,
+      applications});
+  }
+  if(path==='/applicant/draft'&&method==='GET'){
+    const rows=await db.sql("SELECT payload,updated_at FROM applicant_drafts WHERE account_id=$1 LIMIT 1",[account.id]);
+    if(!rows.length)return hhJson(req,{draft:null});
+    return hhJson(req,{draft:Object.assign({},rows[0].payload,{savedAt:rows[0].updated_at})});
+  }
+  if(path==='/applicant/draft'&&method==='POST'){
+    const snap=body.snapshot;
+    if(!snap||typeof snap!=='object'||!Array.isArray(snap.values)||snap.values.length>400)
+      return hhErr(req,400,'Saved draft data is invalid');
+    const payload={snapshot:{counts:snap.counts||{},values:snap.values.map(v=>String(v==null?'':v).slice(0,5000))},
+      jobId:R(body.jobId,80)||''};
+    try{B(payload)}catch(e){return hhErr(req,400,'Do not enter a Social Security number in your application')}
+    const rows=await db.sql("INSERT INTO applicant_drafts (account_id,payload,updated_at) VALUES ($1,$2::jsonb,now()) ON CONFLICT (account_id) DO UPDATE SET payload=$2::jsonb,updated_at=now() RETURNING updated_at",
+      [account.id,JSON.stringify(payload)]);
+    return hhJson(req,{ok:true,savedAt:rows[0].updated_at});
+  }
+  if(path==='/applicant/draft/delete'&&method==='POST'){
+    await db.sql("DELETE FROM applicant_drafts WHERE account_id=$1",[account.id]);
+    return hhJson(req,{ok:true});
+  }
+  if(path==='/applicant/resend-verification'&&method==='POST'){
+    if((account.payload||{}).emailVerified)return hhJson(req,{ok:true,emailVerified:true});
+    if(!hhAccessRate('applicant-resend:'+account.id,3,36e5))return hhErr(req,429,'Verification email already sent — check your inbox or try again later');
+    const emailSent=await hhApplicantToken(db,env,account,'verify');
+    return hhJson(req,{ok:true,emailSent});
+  }
+  if(path==='/applicant/logout'&&method==='POST'){
+    const tok=(req.headers.get('Authorization')||'').replace(/^Bearer\s+/i,'');
+    await db.sql("DELETE FROM applicant_sessions WHERE token_hash=$1",[await L(tok)]);
+    return hhJson(req,{ok:true});
+  }
+  if(path==='/applicant/delete-account'&&method==='POST'){
+    if(!(await J(String(body.password||''),(account.payload||{}).passwordHash||'')))
+      return hhErr(req,401,'Enter your password to delete your applicant account');
+    await db.sql("DELETE FROM applicant_drafts WHERE account_id=$1",[account.id]);
+    await db.sql("DELETE FROM applicant_tokens WHERE account_id=$1",[account.id]);
+    await db.sql("DELETE FROM applicant_sessions WHERE account_id=$1",[account.id]);
+    await db.sql("DELETE FROM applicant_accounts WHERE id=$1",[account.id]);
+    return hhJson(req,{ok:true,deleted:true,note:'Submitted applications already received by Healing Hands are kept in the owner Applicants list.'});
+  }
+  return hhErr(req,404,'Not found');
+}
+
 /* ===== Healing Hands job postings (Dec 30, 2026) =====
    Public: GET /jobs (Open only). Owner/manager: list all, post/edit,
    close/reopen. Applying from a job stores the job on the application. */
@@ -1158,6 +1346,7 @@ export default{async fetch(req,env,ctx){
   const method=req.method.toUpperCase();
   try{
     if(path==='/jobs'||path.startsWith('/owner/jobs'))return await hhHandleJobs(req,env,url,path,method);
+    if(path.startsWith('/applicant/'))return await hhHandleApplicant(req,env,url,path,method);
     if(path.startsWith('/applications/')||path.startsWith('/owner/applications'))return await hhHandleApplications(req,env,url,path,method);
     if(path.startsWith('/offer/'))return await hhHandleOffer(req,env,url,path,method);
     if(path.startsWith('/screening/'))return await hhHandleScreening(req,env,url,path,method);
@@ -1197,6 +1386,7 @@ export default{async fetch(req,env,ctx){
     }
   }catch(e){
     if(path==='/jobs'||path.startsWith('/owner/jobs'))return hhErr(req,500,'Jobs error: '+(e&&e.message||e));
+    if(path.startsWith('/applicant/'))return hhErr(req,500,'Applicant account error: '+(e&&e.message||e));
     if(path.startsWith('/applications/')||path.startsWith('/owner/applications'))return hhErr(req,500,'Application error: '+(e&&e.message||e));
     if(path.startsWith('/offer/'))return hhErr(req,500,'Offer letter error: '+(e&&e.message||e));
     if(path.startsWith('/screening/'))return hhErr(req,500,'Screening error: '+(e&&e.message||e));

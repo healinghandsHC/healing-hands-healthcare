@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/png" href="favicon.png">
+<title>Applicant Account — Healing Hands Healthcare</title>
+<meta name="description" content="Create a Healing Hands Healthcare applicant account: sign in, view open jobs, save your application draft, apply, and check your application status.">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#062a4d;background:linear-gradient(180deg,#ecfdf5,#e0f2fe);min-height:100vh}
+.wm{position:fixed;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:center;z-index:0}
+.wm img{width:min(62vw,520px);opacity:.08}
+.wrap{position:relative;z-index:1;max-width:920px;margin:0 auto;padding:22px 16px 70px}
+.home{display:inline-block;background:linear-gradient(90deg,#00a99d,#12b76a,#1479e6);color:#fff;font-weight:800;text-decoration:none;padding:12px 22px;border-radius:999px}
+h1{font-size:clamp(1.9rem,5vw,2.8rem);margin:18px 0 6px}.lede{color:#174a6b;font-size:1.08rem}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 14px}
+.tab{border:0;cursor:pointer;color:#fff;font-weight:800;border-radius:999px;padding:13px 20px;font-size:1rem;opacity:.72}
+.tab.on{opacity:1;outline:3px solid #062a4d;outline-offset:2px}
+.t1{background:linear-gradient(90deg,#00a99d,#059669)}.t2{background:linear-gradient(90deg,#7c3aed,#db2777)}
+.t3{background:linear-gradient(90deg,#0891b2,#1479e6)}.t4{background:linear-gradient(90deg,#d97706,#ef4444)}
+.card{background:linear-gradient(160deg,#ffffff,#ecfdf5 55%,#dbeafe);border:2px solid #6ee7b7;border-radius:22px;padding:24px;box-shadow:0 24px 55px -24px rgba(6,42,77,.35);margin:14px 0}
+.card h2{margin-top:0;color:#065f46}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.full{grid-column:1/-1}
+label{font-weight:700;display:block;margin-bottom:5px}input{width:100%;padding:12px;border:2px solid #99e5d6;border-radius:12px;font:inherit;background:#f0fdf9}
+.btn{display:inline-block;border:0;cursor:pointer;color:#fff;font-weight:800;border-radius:14px;padding:14px 22px;font-size:1.02rem;text-decoration:none;background:linear-gradient(90deg,#00a99d,#059669 55%,#0284c7)}
+.btn2{background:linear-gradient(90deg,#7c3aed,#db2777)}.btn3{background:linear-gradient(90deg,#0891b2,#1479e6)}
+.btn4{background:linear-gradient(90deg,#d97706,#ef4444)}.danger{background:linear-gradient(90deg,#ef4444,#991b1b)}
+.pill{display:inline-block;color:#fff;font-weight:800;padding:5px 14px;border-radius:999px;font-size:.88rem;margin:2px 4px 2px 0;background:linear-gradient(90deg,#7c3aed,#db2777)}
+.pill.green{background:linear-gradient(90deg,#00897b,#12b76a)}.pill.blue{background:linear-gradient(90deg,#0891b2,#1479e6)}
+.pill.amber{background:linear-gradient(90deg,#d97706,#ef4444)}.pill.gray{background:linear-gradient(90deg,#475569,#0f766e)}
+#msg{font-weight:700;margin:14px 0}.ok{color:#047857}.err{color:#b91c1c}.hint{color:#174a6b}
+pre{white-space:pre-wrap;font:inherit}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+@media(max-width:640px){.grid{grid-template-columns:1fr}}
+</style></head><body>
+<div class="wm" aria-hidden="true"><img src="logo-main.png" alt=""></div>
+<main class="wrap">
+<a class="home" href="index.html">⌂ Home</a>
+<img src="logo-shield.png" alt="Healing Hands Healthcare shield logo" width="96" height="96" style="display:block;margin:18px 0 4px;border-radius:20px">
+<h1>Applicant Account</h1>
+<p class="lede">Like a job portal: create your username and password, sign in from any device, view all open jobs, save your application draft and finish it later, apply, and check your application status. Applying as a guest still works — an account just saves your progress.</p>
+<p id="msg" role="status"></p>
+<div id="accountBar"></div>
+<nav class="tabs" aria-label="Applicant account">
+<button class="tab t1" data-tab="signin" type="button">Sign In</button>
+<button class="tab t2" data-tab="register" type="button">Create Account</button>
+<button class="tab t3" data-tab="jobs" type="button">Open Jobs</button>
+<button class="tab t4" data-tab="mine" type="button">My Application</button>
+</nav>
+
+<section id="tab-signin" class="card">
+<h2>Sign in</h2>
+<form id="loginForm"><div class="grid">
+<div><label>Username or email</label><input name="identifier" required autocomplete="username"></div>
+<div><label>Password</label><input name="password" type="password" required autocomplete="current-password"></div>
+</div><p class="row"><button class="btn" type="submit">Sign in</button>
+<button class="btn btn3" type="button" id="forgotBtn">Forgot password?</button></p></form>
+<p class="hint">No account yet? Tap <b>Create Account</b> above. You can also <a href="apply.html">apply as a guest</a>.</p>
+</section>
+
+<section id="tab-register" class="card" hidden>
+<h2>Create your applicant account</h2>
+<form id="registerForm">
+<input type="text" name="website" style="display:none" tabindex="-1" autocomplete="off" aria-hidden="true">
+<div class="grid">
+<div><label>Full name</label><input name="name" autocomplete="name"></div>
+<div><label>Username *</label><input name="username" required autocomplete="username" placeholder="3–30 letters, numbers, . - _"></div>
+<div><label>Email *</label><input name="email" type="email" required autocomplete="email"></div>
+<div><label>Password *</label><input name="password" type="password" required autocomplete="new-password" placeholder="12+ characters, upper + lower + number"></div>
+</div>
+<p class="hint">We email you a verification link. <b>Do not use your Social Security number</b> as your username or password — we never ask for it on an application.</p>
+<button class="btn btn2" type="submit">Create account</button></form>
+</section>
+
+<section id="tab-reset" class="card" hidden>
+<h2>Reset your password</h2>
+<form id="resetForm"><div class="grid">
+<div><label>New password *</label><input name="password" type="password" required autocomplete="new-password" placeholder="12+ characters, upper + lower + number"></div>
+</div><p><button class="btn btn2" type="submit">Set new password</button></p></form>
+</section>
+
+<section id="tab-jobs" hidden>
+<div id="jobsBox"><div class="card"><p>Loading open jobs…</p></div></div>
+<div class="card"><h2>General application</h2>
+<p>RN, LPN, CNA, respiratory therapist, or physical therapist — apply even if no posted job fits right now. Signed in? Your draft saves to your account automatically.</p>
+<a class="btn btn2" href="apply.html">Apply online — general application</a></div>
+</section>
+
+<section id="tab-mine" hidden>
+<div id="mineBox"><div class="card"><p>Sign in to see your saved draft and application status.</p></div></div>
+</section>
+
+<p>Questions? healinghandstogether@gmail.com · (512) 693-7941</p>
+</main>
+<script>
+var API="https://healing-hands-api.healinghandstogether.workers.dev";
+var TOKEN_KEY="hh_applicant_token";
+function token(){try{return localStorage.getItem(TOKEN_KEY)||""}catch(e){return""}}
+function setToken(t){try{t?localStorage.setItem(TOKEN_KEY,t):localStorage.removeItem(TOKEN_KEY)}catch(e){}}
+function E(v){return String(v==null?"":v).replace(/[&<>\"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function say(text,ok){var m=document.getElementById("msg");m.className=ok?"ok":"err";m.textContent=text}
+async function api(path,opts){
+ opts=opts||{};opts.headers=Object.assign({"Content-Type":"application/json"},opts.headers||{});
+ if(token())opts.headers.Authorization="Bearer "+token();
+ var r=await fetch(API+path,opts),j=await r.json().catch(function(){return{}});
+ if(!r.ok)throw new Error(j.error||("Request failed ("+r.status+")"));
+ return j;
+}
+function showTab(name){
+ ["signin","register","jobs","mine","reset"].forEach(function(t){
+  var el=document.getElementById("tab-"+t);if(el)el.hidden=t!==name;
+ });
+ document.querySelectorAll(".tab").forEach(function(b){b.classList.toggle("on",b.getAttribute("data-tab")===name)});
+ if(name==="jobs")loadJobs();
+ if(name==="mine")loadMine();
+}
+document.querySelectorAll(".tab").forEach(function(b){b.onclick=function(){showTab(b.getAttribute("data-tab"))}});
+async function loadJobs(){
+ var box=document.getElementById("jobsBox");
+ try{
+  var d=await api("/jobs"),jobs=d.jobs||[];
+  if(!jobs.length){box.innerHTML='<div class="card"><h2>No open job postings right now</h2><p>New jobs will appear here as they are posted. You can still send a general application below.</p></div>';return}
+  box.innerHTML=jobs.map(function(j){
+   var loc=[j.facility,j.city,j.state].filter(Boolean).join(" · ");
+   return '<div class="card"><h2>'+E(j.title)+'</h2>'+
+   '<span class="pill">'+E(j.role)+'</span>'+(j.type?'<span class="pill blue">'+E(j.type)+'</span>':"")+(j.shift?'<span class="pill green">'+E(j.shift)+'</span>':"")+(j.pay?'<span class="pill amber">'+E(j.pay)+'</span>':"")+
+   (loc?'<p><b>'+E(loc)+'</b></p>':"")+(j.description?'<pre>'+E(j.description)+'</pre>':"")+
+   (j.requirements?'<p><b>Requirements</b></p><pre>'+E(j.requirements)+'</pre>':"")+
+   '<p><a class="btn" href="apply.html?job='+encodeURIComponent(j.id)+'">Apply online</a></p></div>'}).join("");
+ }catch(e){box.innerHTML='<div class="card"><p class="err">Could not load jobs right now. Please refresh.</p></div>'}
+}
+function statusPill(s){
+ var cls=/hired|accepted/i.test(s)?"green":/interview|offer/i.test(s)?"amber":/not selected|declined|rejected/i.test(s)?"gray":"blue";
+ return '<span class="pill '+cls+'">'+E(s)+'</span>';
+}
+async function loadMine(){
+ var box=document.getElementById("mineBox"),bar=document.getElementById("accountBar");
+ if(!token()){bar.innerHTML="";box.innerHTML='<div class="card"><p>Sign in to see your saved draft and application status.</p></div>';return}
+ box.innerHTML='<div class="card"><p>Loading your account…</p></div>';
+ try{
+  var d=await api("/applicant/me"),a=d.account;
+  bar.innerHTML='<div class="card"><p class="row"><img src="logo-shield.png" alt="" width="44" height="44" style="border-radius:10px"><b>Signed in as '+E(a.name||a.username)+'</b> <span class="pill blue">@'+E(a.username)+'</span> <span class="pill '+(a.emailVerified?"green":"amber")+'">'+(a.emailVerified?"Email verified":"Email not verified")+'</span></p>'+
+  '<p class="row"><a class="btn" href="apply.html">Continue application</a> <a class="btn btn3" href="jobs.html">View open jobs</a> '+
+  (a.emailVerified?"":'<button class="btn btn4" type="button" id="resendBtn">Resend verification email</button> ')+
+  '<button class="btn btn2" type="button" id="logoutBtn">Sign out</button></p></div>';
+  var rb=document.getElementById("resendBtn");
+  if(rb)rb.onclick=async function(){try{var r=await api("/applicant/resend-verification",{method:"POST",body:"{}"});say(r.emailSent?"Verification email sent — check your inbox.":"Could not send verification email right now.",!!r.emailSent)}catch(e){say(e.message,false)}};
+  document.getElementById("logoutBtn").onclick=async function(){
+   try{await api("/applicant/logout",{method:"POST",body:"{}"})}catch(e){}
+   setToken("");say("Signed out.",true);showTab("signin");loadMine();
+  };
+  var html="";
+  if(d.draft){
+   html+='<div class="card"><h2>Saved draft</h2><p>Your application draft is saved to your account'+(d.draft.savedAt?" (last saved "+E(new Date(d.draft.savedAt).toLocaleString())+")":"")+'. Sign in on any device and continue where you left off.</p>'+
+   '<p class="row"><a class="btn" href="apply.html'+(d.draft.jobId?"?job="+encodeURIComponent(d.draft.jobId):"")+'">Continue my application</a>'+
+   '<button class="btn danger" type="button" id="delDraftBtn">Delete saved draft</button></p></div>';
+  }else{
+   html+='<div class="card"><h2>No saved draft</h2><p>Start an application while signed in and it saves to your account automatically as you type.</p><p><a class="btn" href="apply.html">Start application</a></p></div>';
+  }
+  html+='<div class="card"><h2>My applications &amp; status</h2>';
+  if(!d.applications.length)html+='<p>No submitted applications yet for '+E(a.email)+'.</p>';
+  else html+=d.applications.map(function(app){
+   var loc=app.job?[app.job.facility,app.job.city,app.job.state].filter(Boolean).join(" · "):"";
+   var h='<div style="border-top:2px solid #99e5d6;padding:14px 0"><h3 style="margin:0 0 6px">'+E(app.jobTitle)+'</h3>'+
+   statusPill(app.status)+(app.offerStatus?statusPill(app.offerStatus):"")+
+   '<p>'+E(app.role)+(loc?" · "+E(loc):"")+'<br>Submitted '+E(new Date(app.createdAt).toLocaleDateString())+'</p>';
+   if(app.interview)h+='<p><b>Interview:</b> '+E(app.interview.date)+' · '+E(app.interview.time)+'<br>'+E(app.interview.location)+(app.interview.interviewer?'<br>With: '+E(app.interview.interviewer):"")+'</p>';
+   if(app.history&&app.history.length)h+='<p class="hint">'+app.history.map(function(x){return E(x.status)+" — "+E(new Date(x.at).toLocaleDateString())}).join(" → ")+'</p>';
+   return h+"</div>"}).join("");
+  html+='</div>';
+  html+='<div class="card"><h2>Delete my applicant account</h2><p class="hint">Deletes your account, saved draft, and sign-in sessions. Applications already submitted stay with Healing Hands.</p>'+
+  '<form id="deleteForm"><div class="grid"><div><label>Enter your password to confirm</label><input name="password" type="password" required autocomplete="current-password"></div></div>'+
+  '<p><button class="btn danger" type="submit">Delete my account</button></p></form></div>';
+  box.innerHTML=html;
+  var dd=document.getElementById("delDraftBtn");
+  if(dd)dd.onclick=async function(){try{await api("/applicant/draft/delete",{method:"POST",body:"{}"});say("Saved draft deleted.",true);loadMine()}catch(e){say(e.message,false)}};
+  document.getElementById("deleteForm").addEventListener("submit",async function(e){
+   e.preventDefault();
+   if(!confirm("Delete your applicant account and saved draft?"))return;
+   try{await api("/applicant/delete-account",{method:"POST",body:JSON.stringify({password:e.target.password.value})});
+    setToken("");say("Applicant account deleted.",true);showTab("register");loadMine();
+   }catch(err){say(err.message,false)}
+  });
+ }catch(e){
+  if(/sign-in required/i.test(e.message)){setToken("");bar.innerHTML="";box.innerHTML='<div class="card"><p>Your session expired — sign in again.</p></div>'}
+  else box.innerHTML='<div class="card"><p class="err">'+E(e.message)+'</p></div>';
+ }
+}
+document.getElementById("loginForm").addEventListener("submit",async function(e){
+ e.preventDefault();var f=e.target;
+ try{var d=await api("/applicant/login",{method:"POST",body:JSON.stringify({identifier:f.identifier.value,password:f.password.value})});
+  setToken(d.token);say("Welcome back, "+(d.account.name||d.account.username)+".",true);showTab("mine");
+ }catch(err){say(err.message,false)}
+});
+document.getElementById("registerForm").addEventListener("submit",async function(e){
+ e.preventDefault();var f=e.target;
+ try{var d=await api("/applicant/register",{method:"POST",body:JSON.stringify({name:f.name.value,username:f.username.value,email:f.email.value,password:f.password.value,website:f.website.value})});
+  setToken(d.token);
+  say("Account created — welcome, "+(d.account.name||d.account.username)+"."+(d.verificationEmailSent?" A verification link was emailed to "+d.account.email+".":""),true);
+  showTab("mine");
+ }catch(err){say(err.message,false)}
+});
+document.getElementById("forgotBtn").onclick=async function(){
+ var ident=document.querySelector('#loginForm [name="identifier"]').value.trim();
+ if(!ident){say("Type your username or email above first, then tap Forgot password.",false);return}
+ try{var d=await api("/applicant/forgot",{method:"POST",body:JSON.stringify({identifier:ident})});say(d.message,true)}
+ catch(e){say(e.message,false)}
+};
+var params=new URLSearchParams(location.search);
+if(params.get("verify")){
+ api("/applicant/verify",{method:"POST",body:JSON.stringify({token:params.get("verify")})})
+ .then(function(){say("Email verified ✓ You can sign in and apply.",true);showTab(token()?"mine":"signin")})
+ .catch(function(e){say(e.message,false);showTab("signin")});
+}else if(params.get("reset")){
+ showTab("reset");
+ document.getElementById("resetForm").addEventListener("submit",async function(e){
+  e.preventDefault();
+  try{var d=await api("/applicant/reset",{method:"POST",body:JSON.stringify({token:params.get("reset"),password:e.target.password.value})});
+   setToken("");say(d.message,true);showTab("signin");
+  }catch(err){say(err.message,false)}
+ });
+}else{
+ showTab(token()?"mine":"jobs");
+ if(token())loadMine();
+}
+</script><script src="hh-enhance.js?v=20261230d" defer></script></body></html>

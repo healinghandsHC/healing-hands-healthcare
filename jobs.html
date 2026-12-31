@@ -23,6 +23,9 @@ pre{white-space:pre-wrap;font:inherit;margin:8px 0}
 <img src="logo-shield.png" alt="Healing Hands Healthcare shield logo" width="96" height="96" style="display:block;margin:18px 0 4px;border-radius:20px">
 <h1>Jobs at Healing Hands Healthcare</h1>
 <p class="lede">Open positions are listed below. Tap <b>Apply online</b> on a job and your application comes to us for that job, with status <b>Submitted</b>. No job that fits? Send a general application and we will keep you in mind.</p>
+<div class="card" style="border-color:#db2777"><h2>Applicant account</h2>
+<p>Create a username and password to save your application draft, finish it later on any device, apply to open jobs, and check your application status. Applying as a guest still works.</p>
+<p><a class="apply general" href="applicant.html">Applicant sign in / create account</a></p></div>
 <div id="jobs"><div class="card"><p>Loading open jobs…</p></div></div>
 <div class="card"><h2>General application</h2>
 <p>RN, LPN, CNA, respiratory therapist, or physical therapist — apply online even if no posted job fits right now.</p>
@@ -46,4 +49,4 @@ fetch("https://healing-hands-api.healinghandstogether.workers.dev/jobs")
   '<a class="apply" href="apply.html?job='+encodeURIComponent(j.id)+'">Apply online</a></div>'}).join("");
 })
 .catch(function(){document.getElementById("jobs").innerHTML='<div class="card"><p>Could not load jobs right now. Please refresh, or send a general application below.</p></div>'});
-</script><script src="hh-enhance.js?v=20261230c" defer></script></body></html>
+</script><script src="hh-enhance.js?v=20261230d" defer></script></body></html>
