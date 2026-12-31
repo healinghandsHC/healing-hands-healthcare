@@ -509,6 +509,20 @@ function hhResourceAllowed(codeResourceId,requestedId){
   if(codeResourceId===requestedId)return true;
   return codeResourceId==='nursing-school-package'&&HH_PACKAGE_CLASSES.includes(requestedId);
 }
+/* Bundle expiry: access_codes.expires_at = class expiry. NCLEX expiry is
+   stored separately in nclex_expires_at: 2-year (730d) bundle gets NCLEX
+   for 90 extra days after classes close (27 months NCLEX total);
+   semester/1-year bundle NCLEX matches the bundle term. After that,
+   NCLEX extension is the single-course $49/90-day plan. */
+function hhCodeExpiryFor(row,requestedId){
+  if(row&&row.resource_id==='nursing-school-package'&&requestedId==='nclex'&&row.nclex_expires_at)
+    return row.nclex_expires_at;
+  return row?row.expires_at:null;
+}
+function hhCodeStillValid(row,requestedId){
+  const exp=hhCodeExpiryFor(row,requestedId);
+  return !!exp&&new Date(exp).getTime()>Date.now();
+}
 /* Full tools are served by this Worker at each app's original base path so
    its router sees the path it was built for (blank main area otherwise).
    Owner = no watermark. Approved code = watermark retained. */
@@ -566,6 +580,8 @@ async function hhAccessDb(env){
     await db.sql("CREATE TABLE IF NOT EXISTS course_file_chunks (resource_id text, idx int, data text, PRIMARY KEY(resource_id,idx))");
     await db.sql("CREATE TABLE IF NOT EXISTS tool_tickets (token_hash text PRIMARY KEY, resource_id text, auth_type text, code_id text, target text, expires_at timestamptz, created_at timestamptz DEFAULT now())");
     await db.sql("CREATE TABLE IF NOT EXISTS tool_sessions (token_hash text PRIMARY KEY, resource_id text, auth_type text, code_id text, expires_at timestamptz, created_at timestamptz DEFAULT now())");
+    await db.sql("ALTER TABLE access_codes ADD COLUMN IF NOT EXISTS nclex_expires_at timestamptz");
+    await db.sql("UPDATE access_codes SET nclex_expires_at=expires_at WHERE resource_id='nursing-school-package' AND nclex_expires_at IS NULL");
     await db.sql("CREATE TABLE IF NOT EXISTS course_run_saves (identity text, resource_id text, payload jsonb, updated_at timestamptz DEFAULT now(), PRIMARY KEY(identity,resource_id))");
     hhAccessReady=true;
   }
@@ -587,20 +603,24 @@ async function hhCreateAccessCode(db,env,opts){
   const id=k();
   const days=Math.min(3650,Math.max(1,parseInt(opts.days,10)||30));
   const expires=new Date(Date.now()+days*864e5);
-  await db.sql("INSERT INTO access_codes (id,code_hash,person_name,person_email,resource_id,resource_title,kind,status,expires_at,created_by) VALUES ($1,$2,$3,$4,$5,$6,$7,'active',$8,$9)",
-    [id,await L(hhNormCode(code)),name,email,opts.resourceId,res.title,res.kind,expires.toISOString(),opts.createdBy||'owner']);
+  const isBundleCode=opts.resourceId==='nursing-school-package';
+  const nclexExpires=isBundleCode?new Date(expires.getTime()+(days>=730?90*864e5:0)):null;
+  await db.sql("INSERT INTO access_codes (id,code_hash,person_name,person_email,resource_id,resource_title,kind,status,expires_at,nclex_expires_at,created_by) VALUES ($1,$2,$3,$4,$5,$6,$7,'active',$8,$9,$10)",
+    [id,await L(hhNormCode(code)),name,email,opts.resourceId,res.title,res.kind,expires.toISOString(),nclexExpires?nclexExpires.toISOString():null,opts.createdBy||'owner']);
   const link=HH_SITE+'course-access.html?resource='+encodeURIComponent(opts.resourceId);
   const expText=expires.toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric',timeZone:'America/New_York'});
   let emailSent=false;
   if(opts.sendEmail!==false){
-    const what=res.kind==='course'
+    const what=isBundleCode
+      ?'Your Nursing School Package access runs for '+days+' days, through '+expText+', and opens every package class plus NCLEX.'+(days>=730?' After classes close, NCLEX stays open 3 extra months, through '+nclexExpires.toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric',timeZone:'America/New_York'})+' (27 months of NCLEX total). After that, NCLEX can be extended for $49 per 90 days.':'')
+      :res.kind==='course'
       ?'Your access runs for '+days+' days, through '+expText+'. This code opens this course only.'
       :'Use your code by '+expText+' to download your copy. This code opens this title only.';
     emailSent=await hhSendMail(env,email,(opts.purchased?'Thank you for your purchase — your Healing Hands access: ':'Your Healing Hands access: ')+res.title,
       'Hello '+name+',\n\n'+(opts.purchased?'Thank you for your purchase. Your personal access code for ':'Derrick Collins / Healing Hands Healthcare shared this with you: ')+res.title+(opts.purchased?' is below.':'')+'\n\n1. Open this link: '+link+'\n2. Enter your email ('+email+') and this access code: '+code+'\n\n'+what+'\nPlease do not forward the code — it is issued to you personally.\n\n© 2026 Derrick Collins / Healing Hands Healthcare. All rights reserved.\nQuestions: healinghandstogether@gmail.com');
   }
   try{await db.sql("INSERT INTO audit_log (id,status,payload) VALUES ($1,$2,$3::jsonb)",[k(),'access_code_created',JSON.stringify({resourceId:opts.resourceId,email:email,emailSent:emailSent})])}catch(e){}
-  return{id:id,code:code,link:link,email:email,name:name,resourceId:opts.resourceId,resourceTitle:res.title,kind:res.kind,days:days,expiresAt:expires.toISOString(),emailSent:emailSent};
+  return{id:id,code:code,link:link,email:email,name:name,resourceId:opts.resourceId,resourceTitle:res.title,kind:res.kind,days:days,expiresAt:expires.toISOString(),classExpiresAt:isBundleCode?expires.toISOString():null,nclexExpiresAt:nclexExpires?nclexExpires.toISOString():null,emailSent:emailSent};
 }
 async function hhGrantFor(db,row){
   const res=HH_RESOURCES[row.resource_id]||{title:row.resource_title,kind:row.kind};
@@ -617,7 +637,7 @@ async function hhGrantFor(db,row){
   if(row.resource_id==='nursing-school-package')courseUrl=HH_SITE+'nursing-school-package.html';else if(cf.length)courseUrl=HH_SITE+'course-player.html?resource='+encodeURIComponent(row.resource_id);}catch(e){}
   return{resourceId:row.resource_id,resourceTitle:res.title,kind:res.kind,
     previewUrl:res.preview?HH_SITE+res.preview:null,shareUrl:null,courseUrl:courseUrl,files:files,
-    personName:row.person_name,expiresAt:row.expires_at};
+    personName:row.person_name,expiresAt:row.expires_at,classExpiresAt:row.resource_id==='nursing-school-package'?row.expires_at:null,nclexExpiresAt:row.nclex_expires_at||null};
 }
 async function hhHandleCourseAccess(req,env,url,path,method){
   if(method==='OPTIONS')return hhJson(req,{ok:true});
@@ -650,10 +670,11 @@ async function hhHandleCourseAccess(req,env,url,path,method){
     if(!row||row.person_email!==email)return hhErr(req,401,'That code does not match that email. Check both and try again.');
     if(resourceId&&!hhResourceAllowed(row.resource_id,resourceId))return hhErr(req,403,'This code opens '+(row.resource_title||'a different resource')+' only — not this one.');
     if(row.status!=='active')return hhErr(req,403,'This code was revoked. Contact healinghandstogether@gmail.com.');
-    if(new Date(row.expires_at).getTime()<Date.now())return hhErr(req,403,'This code expired on '+new Date(row.expires_at).toLocaleDateString('en-US',{timeZone:'America/New_York'})+'. Request access again for a new code.');
+    const redeemExpiry=resourceId?hhCodeExpiryFor(row,resourceId):(row.nclex_expires_at&&new Date(row.nclex_expires_at)>new Date(row.expires_at)?row.nclex_expires_at:row.expires_at);
+    if(new Date(redeemExpiry).getTime()<Date.now())return hhErr(req,403,'This code expired on '+new Date(redeemExpiry).toLocaleDateString('en-US',{timeZone:'America/New_York'})+'. Request access again for a new code.'+(row.resource_id==='nursing-school-package'&&resourceId==='nclex'?' NCLEX can be extended for $49 per 90 days.':''));
     await db.sql("UPDATE access_codes SET use_count=use_count+1,last_used_at=now() WHERE id=$1",[row.id]);
     const token=K(32);
-    const sessExp=new Date(Math.min(new Date(row.expires_at).getTime(),Date.now()+12*36e5));
+    const sessExp=new Date(Math.min(new Date(redeemExpiry).getTime(),Date.now()+12*36e5));
     await db.sql("INSERT INTO access_sessions (token_hash,code_id,resource_id,person_email,expires_at) VALUES ($1,$2,$3,$4,$5)",
       [await L(token),row.id,row.resource_id,email,sessExp.toISOString()]);
     const grant=await hhGrantFor(db,row);
@@ -662,7 +683,7 @@ async function hhHandleCourseAccess(req,env,url,path,method){
   if(path==='/access/verify'&&method==='POST'){
     const rows=await db.sql("SELECT s.resource_id,s.person_email,s.expires_at AS sess_exp,c.* FROM access_sessions s JOIN access_codes c ON c.id=s.code_id WHERE s.token_hash=$1 LIMIT 1",[await L(String(body.token||''))]);
     const row=rows[0];
-    if(!row||new Date(row.sess_exp).getTime()<Date.now()||row.status!=='active'||new Date(row.expires_at).getTime()<Date.now())
+    if(!row||new Date(row.sess_exp).getTime()<Date.now()||row.status!=='active'||!hhCodeStillValid(row,String(body.resourceId||'')))
       return hhErr(req,401,'Access session expired — enter your code again.');
     if(body.resourceId&&!hhResourceAllowed(row.resource_id,String(body.resourceId)))return hhErr(req,403,'This access opens a different resource only.');
     return hhJson(req,{ok:true,grant:await hhGrantFor(db,row)});
@@ -671,7 +692,7 @@ async function hhHandleCourseAccess(req,env,url,path,method){
   if(path==='/access/file'&&method==='GET'){
     const token=url.searchParams.get('token')||'';
     const fileId=url.searchParams.get('id')||'';
-    const rows=await db.sql("SELECT s.resource_id,s.expires_at AS sess_exp,c.status,c.expires_at FROM access_sessions s JOIN access_codes c ON c.id=s.code_id WHERE s.token_hash=$1 LIMIT 1",[await L(token)]);
+    const rows=await db.sql("SELECT s.resource_id,s.expires_at AS sess_exp,c.status,c.expires_at,c.nclex_expires_at FROM access_sessions s JOIN access_codes c ON c.id=s.code_id WHERE s.token_hash=$1 LIMIT 1",[await L(token)]);
     const row=rows[0];
     if(!row||new Date(row.sess_exp).getTime()<Date.now()||row.status!=='active'||new Date(row.expires_at).getTime()<Date.now())
       return hhErr(req,401,'Access expired — enter your code again.');
@@ -708,10 +729,10 @@ async function hhHandleCourseAccess(req,env,url,path,method){
       const auth=req.headers.get('Authorization')||'';
       const token=(auth.startsWith('Bearer ')?auth.slice(7).trim():'')||url.searchParams.get('token')||'';
       if(token){
-        const rows=await db.sql("SELECT s.resource_id,s.expires_at AS sess_exp,c.status,c.expires_at FROM access_sessions s JOIN access_codes c ON c.id=s.code_id WHERE s.token_hash=$1 LIMIT 1",[await L(token)]);
+        const rows=await db.sql("SELECT s.resource_id,s.expires_at AS sess_exp,c.status,c.expires_at,c.nclex_expires_at FROM access_sessions s JOIN access_codes c ON c.id=s.code_id WHERE s.token_hash=$1 LIMIT 1",[await L(token)]);
         const row=rows[0];
         if(row&&hhResourceAllowed(row.resource_id,resourceId)&&row.status==='active'&&
-           new Date(row.sess_exp).getTime()>Date.now()&&new Date(row.expires_at).getTime()>Date.now())
+           new Date(row.sess_exp).getTime()>Date.now()&&hhCodeStillValid(row,resourceId))
           allowed=true;
       }
     }
@@ -859,10 +880,10 @@ async function hhHandleCourseAccess(req,env,url,path,method){
       const auth=req.headers.get('Authorization')||'';
       const token=auth.startsWith('Bearer ')?auth.slice(7).trim():'';
       if(token){
-        const rows=await db.sql("SELECT s.resource_id,s.code_id,s.expires_at AS sess_exp,c.status,c.expires_at FROM access_sessions s JOIN access_codes c ON c.id=s.code_id WHERE s.token_hash=$1 LIMIT 1",[await L(token)]);
+        const rows=await db.sql("SELECT s.resource_id,s.code_id,s.expires_at AS sess_exp,c.status,c.expires_at,c.nclex_expires_at FROM access_sessions s JOIN access_codes c ON c.id=s.code_id WHERE s.token_hash=$1 LIMIT 1",[await L(token)]);
         const row=rows[0];
         if(row&&hhResourceAllowed(row.resource_id,resourceId)&&row.status==='active'&&
-           new Date(row.sess_exp).getTime()>Date.now()&&new Date(row.expires_at).getTime()>Date.now())
+           new Date(row.sess_exp).getTime()>Date.now()&&hhCodeStillValid(row,resourceId))
           identity='code:'+row.code_id;
       }
     }
@@ -1576,7 +1597,7 @@ async function hhHandleSales(req,env,url,path,method){
       pricing:[{days:30,priceCents:4900},{days:90,priceCents:9900},{days:180,priceCents:14900}],trial:{days:3,priceCents:199},
       bundle:{resourceId:'nursing-school-package',includes:'All Nursing School Package classes plus NCLEX',
         pricing:[{plan:'semester',days:180,priceCents:14900},{plan:'1 year',days:365,priceCents:19900},{plan:'2 years',days:730,priceCents:29900}],
-        trial:{days:3,priceCents:199}}});
+        trial:{days:3,priceCents:199},nclexNote:'2-year bundle: classes+NCLEX 730 days, then NCLEX-only 90 extra days included (820 days NCLEX total). Semester/1-year: NCLEX matches bundle term. NCLEX extension after that: $49/90 days.'}}});
   }
   if(path==='/checkout/create'&&method==='POST'){
     if(!hhAccessRate('checkout:'+ip,10,36e5))return hhErr(req,429,'Too many checkout attempts — try again later');
