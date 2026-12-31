@@ -40,7 +40,12 @@ async function load(){
   {headers:tok?{Authorization:'Bearer '+tok}:{}});
  if(!r.ok){document.getElementById('status').textContent=
   'This full course opens for the owner or an approved access code. Please sign in as owner, or use your emailed code link.';return}
- const c=await r.json(); qs=norm(c);
+ const c=await r.json();
+ if(c.html){document.getElementById('title').textContent=c.name||'Full Tool';
+  document.getElementById('setup').innerHTML='<iframe title="Full tool" style="width:100%;height:82vh;border:0;border-radius:12px" srcdoc=""></iframe>';
+  document.querySelector('iframe').srcdoc=c.html;return}
+ if(c.url){document.getElementById('status').innerHTML='Access approved. <a href="'+c.url+'" target="_blank" rel="noopener">Open the full tool</a>';return}
+ qs=norm(c);
  document.getElementById('title').textContent=c.name||c.title||'Full Course';
  document.getElementById('status').textContent=qs.length+' questions loaded.';
  const L=document.getElementById('lessons');const mods=c.modules||c.lessons||c.learnModules||[];
