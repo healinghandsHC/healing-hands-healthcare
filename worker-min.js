@@ -818,11 +818,193 @@ async function hhHandleCourseAccess(req,env,url,path,method){
   return hhErr(req,404,'Not found');
 }
 
+/* ===== Healing Hands online applications (Dec 30, 2026) =====
+   Public submit -> Submitted. Owner/manager: Reviewing -> Interviewing
+   (interview info emailed) -> Offer (existing one-letter-per-licensed-state
+   offer flow emailed with sign link + invite code) -> Hired on e-sign.
+   Not Selected emails applicant. No SSN collected. Resume stored server-side
+   in Neon, owner/manager download only. */
+let hhAppReady=false;
+async function hhAppDb(env){
+  const db=await hhDb(env);
+  if(!hhAppReady){
+    await db.sql("CREATE TABLE IF NOT EXISTS job_applications (id text PRIMARY KEY, status text, email text, payload jsonb, created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now())");
+    await db.sql("CREATE INDEX IF NOT EXISTS job_applications_email_idx ON job_applications (email)");
+    await db.sql("CREATE TABLE IF NOT EXISTS application_files (id text PRIMARY KEY, application_id text, filename text, mime text, data text, created_at timestamptz DEFAULT now())");
+    hhAppReady=true;
+  }
+  return db;
+}
+const HH_ROLES=['Registered Nurse (RN)','Licensed Practical Nurse (LPN)','Certified Nursing Assistant (CNA)','Respiratory Therapist','Physical Therapist'];
+function hhAppView(row){
+  const p=row.payload||{};
+  return Object.assign({},p,{id:row.id,status:row.status,email:row.email,createdAt:row.created_at,updatedAt:row.updated_at});
+}
+async function hhAppSyncHired(db,row){
+  if(row.status!=='Offer Sent')return row;
+  try{
+    const o=await db.sql("SELECT status FROM offer_letters WHERE payload->>'applicationId'=$1 ORDER BY created_at DESC LIMIT 1",[row.id]);
+    if(o.length&&o[0].status==='signed'){
+      const p=Object.assign({},row.payload,{hiredAt:new Date().toISOString()});
+      const u=await db.sql("UPDATE job_applications SET status='Hired',payload=$2::jsonb,updated_at=now() WHERE id=$1 RETURNING *",[row.id,JSON.stringify(p)]);
+      return u[0]||row;
+    }
+    if(o.length&&o[0].status==='rejected'){
+      const p=Object.assign({},row.payload,{offerRejectedAt:new Date().toISOString()});
+      const u=await db.sql("UPDATE job_applications SET status='Offer Declined',payload=$2::jsonb,updated_at=now() WHERE id=$1 RETURNING *",[row.id,JSON.stringify(p)]);
+      return u[0]||row;
+    }
+  }catch(e){}
+  return row;
+}
+async function hhHandleApplications(req,env,url,path,method){
+  if(method==='OPTIONS')return hhJson(req,{ok:true});
+  if(!env.DATABASE_URL)return hhErr(req,500,'Database not configured');
+  const db=await hhAppDb(env);
+  const ip=req.headers.get('CF-Connecting-IP')||'local';
+  let body={};
+  if(method==='POST'){
+    const text=await req.clone().text().catch(()=>'');
+    if(text.length>3500000)return hhErr(req,413,'Application too large — resume must be under 2 MB');
+    try{body=JSON.parse(text||'{}')}catch(e){return hhErr(req,400,'Invalid application data')}
+  }
+  /* Public submit */
+  if(path==='/applications/submit'&&method==='POST'){
+    if(!hhAccessRate('apply:'+ip,5,36e5))return hhErr(req,429,'Too many applications — try again later');
+    if(body.website)return hhJson(req,{ok:true,status:'Submitted'},201); /* honeypot */
+    const name=R(body.name,120),email=String(body.email||'').trim().toLowerCase(),phone=R(body.phone,40);
+    const role=R(body.role,80);
+    if(name.length<2||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)||phone.length<7)return hhErr(req,400,'Full name, valid email, and phone are required');
+    if(!HH_ROLES.includes(role))return hhErr(req,400,'Choose the role you are applying for');
+    if(body.workAuth!==true)return hhErr(req,400,'Please confirm you are authorized to work in the United States');
+    if(body.backgroundConsent!==true)return hhErr(req,400,'Please consent to a background check and credential verification');
+    if(body.attest!==true)return hhErr(req,400,'Please attest that your application is true and complete');
+    const licenses=Array.isArray(body.licenses)?body.licenses.slice(0,12).map(l=>({
+      state:String((l&&l.state)||'').toUpperCase().slice(0,2),number:R(l&&l.number,60),expiry:R(l&&l.expiry,20),type:R(l&&l.type,60)
+    })).filter(l=>HH_STATES.has(l.state)):[];
+    if(!licenses.length)return hhErr(req,400,'Add at least one license/certification state');
+    const clean={
+      name,email,phone,role,
+      address:R(body.address,200),city:R(body.city,80),state:String(body.state||'').toUpperCase().slice(0,2),zip:R(body.zip,15),
+      licenses,
+      certifications:R(body.certifications,1000),certExpiry:R(body.certExpiry,500),
+      education:R(body.education,1000),experienceYears:R(body.experienceYears,20),
+      experience:R(body.experience,3000),specialties:R(body.specialties,1000),
+      availability:R(body.availability,1000),startDate:R(body.startDate,20),
+      references:R(body.references,2000),resumeText:R(body.resumeText,5000),
+      workAuth:true,backgroundConsent:true,attest:true,
+      history:[{status:'Submitted',at:new Date().toISOString()}]
+    };
+    try{B(clean)}catch(e){return hhErr(req,400,'Do not enter a Social Security number on this application')}
+    const id=k();
+    let resumeName='';
+    if(body.resume&&body.resume.data){
+      const data=String(body.resume.data);
+      if(data.length>2800000)return hhErr(req,413,'Resume must be under 2 MB');
+      resumeName=R(body.resume.name,120)||'resume';
+      if(!/\.(pdf|doc|docx|txt)$/i.test(resumeName))return hhErr(req,400,'Resume must be PDF, DOC, DOCX, or TXT');
+      await db.sql("INSERT INTO application_files (id,application_id,filename,mime,data) VALUES ($1,$2,$3,$4,$5)",
+        [k(),id,resumeName,R(body.resume.mime,80)||'application/octet-stream',data]);
+      clean.resumeFile=resumeName;
+    }
+    const rows=await db.sql("INSERT INTO job_applications (id,status,email,payload) VALUES ($1,'Submitted',$2,$3::jsonb) RETURNING *",
+      [id,email,JSON.stringify(clean)]);
+    const ownerEmailSent=await hhSendMail(env,'healinghandstogether@gmail.com','New application: '+name+' — '+role,
+      name+' applied online for '+role+'.\nEmail: '+email+'\nPhone: '+phone+'\nLicensed state(s): '+licenses.map(l=>l.state).join(', ')+'\nStatus: Submitted\n\nReview in Shift Pickup -> Owner tools -> Applications. Click the applicant to set up an interview or send an offer.');
+    const applicantEmailSent=await hhSendMail(env,email,'Healing Hands Healthcare — application received',
+      'Hello '+name+',\n\nThank you for applying to Healing Hands Healthcare for '+role+'. Your application status is: Submitted.\n\nIf we move forward, we will email you interview details. Questions: healinghandstogether@gmail.com or (512) 693-7941.\n\nHealing Hands Healthcare');
+    return hhJson(req,{ok:true,id,status:'Submitted',ownerEmailSent,applicantEmailSent},201);
+  }
+  /* Everything below: owner/manager only */
+  const user=await hhAuth(db,req);
+  if(!user)return hhErr(req,401,'Login required');
+  if(!['owner','manager'].includes(user.role))return hhErr(req,403,'Owner or manager only');
+  if(path==='/owner/applications'&&method==='GET'){
+    let rows=await db.sql("SELECT * FROM job_applications ORDER BY created_at DESC LIMIT 500");
+    const out=[];
+    for(const row of rows)out.push(hhAppView(await hhAppSyncHired(db,row)));
+    return hhJson(req,{applications:out});
+  }
+  if(path==='/owner/applications/resume'&&method==='GET'){
+    const id=url.searchParams.get('id')||'';
+    const rows=await db.sql("SELECT filename,mime,data FROM application_files WHERE application_id=$1 ORDER BY created_at DESC LIMIT 1",[id]);
+    if(!rows.length)return hhErr(req,404,'No resume file on this application');
+    return hhJson(req,{filename:rows[0].filename,mime:rows[0].mime,data:rows[0].data});
+  }
+  const id=String(body.id||'');
+  if(!id)return hhErr(req,400,'Application id required');
+  const found=await db.sql("SELECT * FROM job_applications WHERE id=$1 LIMIT 1",[id]);
+  if(!found.length)return hhErr(req,404,'Application not found');
+  let row=await hhAppSyncHired(db,found[0]);
+  const p=Object.assign({},row.payload||{});
+  async function setStatus(status,extra){
+    p.history=(p.history||[]).concat([{status,at:new Date().toISOString(),by:user.email}]);
+    Object.assign(p,extra||{});
+    const u=await db.sql("UPDATE job_applications SET status=$2,payload=$3::jsonb,updated_at=now() WHERE id=$1 RETURNING *",
+      [id,status,JSON.stringify(p)]);
+    return u[0];
+  }
+  if(path==='/owner/applications/review'&&method==='POST'){
+    row=await setStatus('Reviewing');
+    return hhJson(req,{ok:true,application:hhAppView(row)});
+  }
+  if(path==='/owner/applications/interview'&&method==='POST'){
+    const date=R(body.date,20),time=R(body.time,40),where=R(body.location,500),interviewer=R(body.interviewer,200),notes=R(body.notes,2000);
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!time||!where)return hhErr(req,400,'Interview date, time, and location/link are required');
+    const interview={date,time,location:where,interviewer,notes,setBy:user.email,setAt:new Date().toISOString()};
+    row=await setStatus('Interviewing',{interview});
+    const emailSent=await hhSendMail(env,row.email,'Healing Hands Healthcare — interview scheduled',
+      'Hello '+p.name+',\n\nWe would like to interview you for '+p.role+' at Healing Hands Healthcare.\n\nDate: '+date+'\nTime: '+time+'\nLocation / link: '+where+(interviewer?'\nInterviewer: '+interviewer:'')+(notes?'\n\n'+notes:'')+'\n\nPlease reply to healinghandstogether@gmail.com if you need to reschedule.\n\nHealing Hands Healthcare\n(512) 693-7941');
+    return hhJson(req,{ok:true,application:hhAppView(row),emailSent});
+  }
+  if(path==='/owner/applications/reject'&&method==='POST'){
+    const reason=R(body.reason,1000)||'';
+    row=await setStatus('Not Selected',{rejectReason:reason});
+    const emailSent=await hhSendMail(env,row.email,'Healing Hands Healthcare — application update',
+      'Hello '+p.name+',\n\nThank you for applying to Healing Hands Healthcare for '+p.role+'. We are not moving forward with your application at this time.'+(reason?'\n\n'+reason:'')+'\n\nWe wish you the best.\n\nHealing Hands Healthcare');
+    return hhJson(req,{ok:true,application:hhAppView(row),emailSent});
+  }
+  if(path==='/owner/applications/offer'&&method==='POST'){
+    const statesIn=Array.isArray(body.states)&&body.states.length?body.states:(p.licenses||[]).map(l=>({state:l.state,rate:body.rate}));
+    const clean=hhCleanOffer({name:p.name,title:R(body.title,120)||p.role,workerType:body.workerType||'w2',
+      hireDate:body.hireDate||new Date().toISOString().slice(0,10),states:statesIn},row.email);
+    if(clean.error)return hhErr(req,400,clean.error);
+    /* Invite so they can create their employee account after e-signing. */
+    let inviteCode='',inviteId=null;
+    const existing=await db.sql("SELECT id FROM users WHERE email=$1 LIMIT 1",[row.email]);
+    if(!existing.length){
+      inviteCode=K(12);
+      const inv=await db.sql("INSERT INTO invites (id,email,status,token_hash,expires_at,payload) VALUES ($1,$2,'pending',$3,$4,$5::jsonb) RETURNING *",
+        [k(),row.email,await L(inviteCode),new Date(Date.now()+30*864e5).toISOString(),
+         JSON.stringify({role:'employee',name:p.name,title:clean.offer.title,workerType:clean.offer.workerType,hireDate:clean.offer.hireDate,applicationId:id})]);
+      inviteId=inv[0].id;
+    }
+    const tok=K(18);
+    const offerRow=await hhInsertOffer(db,clean.offer,{tokenHash:await L(tok),createdBy:user.email,source:'application',applicationId:id,inviteId,expiresAt:new Date(Date.now()+30*864e5).toISOString()});
+    row=await setStatus('Offer Sent',{offerId:offerRow.id,offerStates:clean.offer.states,offerTitle:clean.offer.title,offerWorkerType:clean.offer.workerType,offerHireDate:clean.offer.hireDate});
+    const signUrl='https://healinghandshc.github.io/healing-hands-healthcare/shift-pickup.html?offer='+encodeURIComponent(tok);
+    const mailBody='Hello '+p.name+',\n\nWe are pleased to offer you a position with Healing Hands Healthcare. This one offer letter lists your hourly rate for each state you hold a license in.\n\n'+hhOfferText(clean.offer)+
+      '\n\n1. Review and e-sign your offer letter here:\n'+signUrl+
+      (inviteCode?'\n\n2. After signing, create your Shift Pickup employee account with this invite code: '+inviteCode+'\nUse this email: '+row.email+'\nRegister here: https://healinghandshc.github.io/healing-hands-healthcare/shift-pickup.html':'\n\nAfter signing, log in to Shift Pickup with your existing account.')+
+      '\n\nYour signed copy will be kept in your employee file.\n\nHealing Hands Healthcare\n(512) 693-7941\nhealinghandstogether@gmail.com';
+    const emailSent=await hhSendMail(env,row.email,'Your Healing Hands Healthcare offer letter — please review & sign',mailBody);
+    return hhJson(req,{ok:true,application:hhAppView(row),offer:hhView(offerRow),emailSent},201);
+  }
+  if(path==='/owner/applications/delete'&&method==='POST'){
+    if(user.role!=='owner')return hhErr(req,403,'Owner only');
+    await db.sql("DELETE FROM application_files WHERE application_id=$1",[id]);
+    await db.sql("DELETE FROM job_applications WHERE id=$1",[id]);
+    return hhJson(req,{ok:true,deleted:id});
+  }
+  return hhErr(req,404,'Not found');
+}
+
 export default{async fetch(req,env,ctx){
   const url=new URL(req.url);
   const path=url.pathname.replace(/\/+$/,'')||'/';
   const method=req.method.toUpperCase();
   try{
+    if(path.startsWith('/applications/')||path.startsWith('/owner/applications'))return await hhHandleApplications(req,env,url,path,method);
     if(path.startsWith('/offer/'))return await hhHandleOffer(req,env,url,path,method);
     if(path.startsWith('/screening/'))return await hhHandleScreening(req,env,url,path,method);
     if(path.startsWith('/owner/resources/'))return await hhHandleOwnerResources(req,env,url,path,method);
@@ -859,6 +1041,7 @@ export default{async fetch(req,env,ctx){
       }
     }
   }catch(e){
+    if(path.startsWith('/applications/')||path.startsWith('/owner/applications'))return hhErr(req,500,'Application error: '+(e&&e.message||e));
     if(path.startsWith('/offer/'))return hhErr(req,500,'Offer letter error: '+(e&&e.message||e));
     if(path.startsWith('/screening/'))return hhErr(req,500,'Screening error: '+(e&&e.message||e));
     if(path.startsWith('/owner/resources/'))return hhErr(req,500,'Owner resources error: '+(e&&e.message||e));
