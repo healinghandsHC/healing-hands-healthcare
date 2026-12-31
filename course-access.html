@@ -142,8 +142,9 @@ function renderGrant(token,g){
   var html='<div class="grant"><h2>'+esc(g.resourceTitle)+'</h2>'+
     '<p>Shared with '+esc(g.personName)+' · access through <b>'+exp+'</b> · this resource only.</p>';
   if(g.kind==='course'){
-    if(g.shareUrl)html+='<a class="btn green" href="'+esc(g.shareUrl)+'" target="_blank" rel="noopener">Open the full course</a>';
-    else html+='<p>The full interactive course link is being connected by Derrick. Your 30 days are saved on your code — check back here, and use the free preview meanwhile.</p>';
+    if(g.courseUrl)html+='<a class="btn green" href="'+esc(g.courseUrl)+'" target="_blank" rel="noopener">Open the full course</a>';
+    else if(g.shareUrl)html+='<a class="btn green" href="'+esc(g.shareUrl)+'" target="_blank" rel="noopener">Open the full course</a>';
+    else html+='<p>This full course is being moved to GitHub storage. Your 30 days are saved on your code — check back here, and use the free preview meanwhile.</p>';
     if(g.previewUrl)html+=' <a class="btn orange" href="'+esc(g.previewUrl)+'">Open course preview page</a>';
   }else{
     html+='<p>Download your copy:</p>';
