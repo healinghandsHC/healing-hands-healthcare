@@ -143,7 +143,6 @@ function renderGrant(token,g){
     '<p>Shared with '+esc(g.personName)+' · access through <b>'+exp+'</b> · this resource only.</p>';
   if(g.kind==='course'){
     if(g.courseUrl)html+='<a class="btn green" href="'+esc(g.courseUrl)+'" target="_blank" rel="noopener">Open the full course</a>';
-    else if(g.shareUrl)html+='<a class="btn green" href="'+esc(g.shareUrl)+'" target="_blank" rel="noopener">Open the full course</a>';
     else html+='<p>This full course is being moved to GitHub storage. Your 30 days are saved on your code — check back here, and use the free preview meanwhile.</p>';
     if(g.previewUrl)html+=' <a class="btn orange" href="'+esc(g.previewUrl)+'">Open course preview page</a>';
   }else{
