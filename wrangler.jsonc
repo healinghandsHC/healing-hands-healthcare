@@ -6,5 +6,10 @@
   "vars": {
     "CORS_ORIGINS": "https://healinghandshc.github.io",
     "MAILER_URL": "https://script.google.com/macros/s/AKfycbzpy2c7ZvaeguA8wMXVoO54HXuLpIH7i1voHuJ5v51xzA18OLYGsLXk5UW1kqKXI8V9/exec"
+  },
+  "triggers": {
+    "crons": [
+      "0 14 * * *"
+    ]
   }
 }
