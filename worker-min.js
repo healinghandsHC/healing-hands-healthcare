@@ -411,7 +411,8 @@ async function hhCreateAccessCode(db,env,opts){
   if(!name||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return{error:'Name and a valid email are required'};
   const code=hhMakeCode();
   const id=k();
-  const expires=new Date(Date.now()+30*864e5);
+  const days=Math.min(3650,Math.max(1,parseInt(opts.days,10)||30));
+  const expires=new Date(Date.now()+days*864e5);
   await db.sql("INSERT INTO access_codes (id,code_hash,person_name,person_email,resource_id,resource_title,kind,status,expires_at,created_by) VALUES ($1,$2,$3,$4,$5,$6,$7,'active',$8,$9)",
     [id,await L(hhNormCode(code)),name,email,opts.resourceId,res.title,res.kind,expires.toISOString(),opts.createdBy||'owner']);
   const link=HH_SITE+'course-access.html?resource='+encodeURIComponent(opts.resourceId);
@@ -419,13 +420,13 @@ async function hhCreateAccessCode(db,env,opts){
   let emailSent=false;
   if(opts.sendEmail!==false){
     const what=res.kind==='course'
-      ?'Your access runs for 30 days, through '+expText+'. This code opens this course only.'
+      ?'Your access runs for '+days+' days, through '+expText+'. This code opens this course only.'
       :'Use your code by '+expText+' to download your copy. This code opens this title only.';
     emailSent=await hhSendMail(env,email,'Your Healing Hands access: '+res.title,
       'Hello '+name+',\n\nDerrick Collins / Healing Hands Healthcare shared this with you: '+res.title+'\n\n1. Open this link: '+link+'\n2. Enter your email ('+email+') and this access code: '+code+'\n\n'+what+'\nPlease do not forward the code — it is issued to you personally.\n\n© 2026 Derrick Collins / Healing Hands Healthcare. All rights reserved.\nQuestions: healinghandstogether@gmail.com');
   }
   try{await db.sql("INSERT INTO audit_log (id,status,payload) VALUES ($1,$2,$3::jsonb)",[k(),'access_code_created',JSON.stringify({resourceId:opts.resourceId,email:email,emailSent:emailSent})])}catch(e){}
-  return{id:id,code:code,link:link,email:email,name:name,resourceId:opts.resourceId,resourceTitle:res.title,kind:res.kind,expiresAt:expires.toISOString(),emailSent:emailSent};
+  return{id:id,code:code,link:link,email:email,name:name,resourceId:opts.resourceId,resourceTitle:res.title,kind:res.kind,days:days,expiresAt:expires.toISOString(),emailSent:emailSent};
 }
 async function hhGrantFor(db,row){
   const res=HH_RESOURCES[row.resource_id]||{title:row.resource_title,kind:row.kind};
@@ -441,7 +442,7 @@ async function hhGrantFor(db,row){
   try{const cf=await db.sql("SELECT resource_id FROM course_files WHERE resource_id=$1 LIMIT 1",[row.resource_id]);
   if(cf.length)courseUrl=HH_SITE+'course-player.html?resource='+encodeURIComponent(row.resource_id);}catch(e){}
   return{resourceId:row.resource_id,resourceTitle:res.title,kind:res.kind,
-    previewUrl:res.preview?HH_SITE+res.preview:null,shareUrl:shareUrl,courseUrl:courseUrl,files:files,
+    previewUrl:res.preview?HH_SITE+res.preview:null,shareUrl:null,courseUrl:courseUrl,files:files,
     personName:row.person_name,expiresAt:row.expires_at};
 }
 async function hhHandleCourseAccess(req,env,url,path,method){
@@ -556,7 +557,7 @@ async function hhHandleCourseAccess(req,env,url,path,method){
   if(!user)return hhErr(req,401,'Login required');
   if(user.role!=='owner')return hhErr(req,403,'Owner only');
   if(path==='/owner/access/create'&&method==='POST'){
-    const out=await hhCreateAccessCode(db,env,{name:body.name,email:body.email,resourceId:String(body.resourceId||''),sendEmail:body.sendEmail!==false,createdBy:user.email});
+    const out=await hhCreateAccessCode(db,env,{name:body.name,email:body.email,resourceId:String(body.resourceId||''),sendEmail:body.sendEmail!==false,days:body.days,createdBy:user.email});
     if(out.error)return hhErr(req,400,out.error);
     return hhJson(req,{ok:true,access:out},201);
   }
@@ -576,7 +577,7 @@ async function hhHandleCourseAccess(req,env,url,path,method){
     const rows=await db.sql("SELECT * FROM access_requests WHERE id=$1 LIMIT 1",[String(body.id||'')]);
     if(!rows.length)return hhErr(req,404,'Request not found');
     if(rows[0].status!=='pending')return hhErr(req,409,'Already '+rows[0].status);
-    const out=await hhCreateAccessCode(db,env,{name:rows[0].person_name,email:rows[0].person_email,resourceId:rows[0].resource_id,sendEmail:true,createdBy:user.email});
+    const out=await hhCreateAccessCode(db,env,{name:rows[0].person_name,email:rows[0].person_email,resourceId:rows[0].resource_id,sendEmail:true,days:body.days,createdBy:user.email});
     if(out.error)return hhErr(req,400,out.error);
     await db.sql("UPDATE access_requests SET status='approved',decided_at=now() WHERE id=$1",[rows[0].id]);
     return hhJson(req,{ok:true,access:out});
