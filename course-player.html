@@ -697,7 +697,10 @@ function renderReview(filter){
 $('revAll').onclick=()=>renderReview('all');
 $('revWrong').onclick=()=>renderReview('wrong');
 
-/* ---------- load (gated fetch, tool redirect, stale-token handling) ---------- */
+/* ---------- load (gated fetch, tool redirect, stale-token handling) ----------
+   Course-like tools (Respiratory Therapy, Nursing Review, ACLS Code Blue)
+   open here in the lessons-first player via /courses/file. True standalone
+   tools still exchange auth for a ticket and open their own app. */
 function statusError(title,msg,showCodeLink){
  $('statusCard').hidden=false;$('statusCard').className='card pink';
  $('statusTitle').textContent=title;$('status').textContent=msg;
@@ -707,7 +710,8 @@ function statusError(title,msg,showCodeLink){
 }
 async function load(){
  renderSaved();renderReview('all');showSession();
- if(id.startsWith('tool-')){
+ const COURSE_TOOLS=['tool-resp','tool-nursing-review','tool-acls-code'];
+ if(id.startsWith('tool-')&&!COURSE_TOOLS.includes(id)){
   $('title').textContent='Opening full tool…';
   $('statusTitle').textContent='Opening full tool…';$('status').textContent='Loading…';
   try{
