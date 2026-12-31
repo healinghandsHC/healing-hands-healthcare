@@ -78,6 +78,12 @@ tr:nth-child(odd) td{background:linear-gradient(90deg,#fdf2f8,#f5f3ff)}
 .sub.quick{background:linear-gradient(135deg,#ede9fe,#fce7f3);border-color:#7c3aed}.sub.quick h4{color:#6d28d9!important}
 .sub.lead{background:linear-gradient(135deg,#ecfeff,#f0fdf4);border-color:#0891b2}
 .sub details summary{cursor:pointer;font-weight:800;color:#6d28d9}
+.resume-banner{border-radius:20px;padding:18px 20px;margin:14px 0;color:#fff;box-shadow:0 12px 30px rgba(7,59,92,.3);
+background:linear-gradient(100deg,#047857,#0891b2 35%,#7c3aed 70%,#db2777);border:3px solid rgba(255,255,255,.65)}
+.resume-banner h2{margin:0 0 4px;color:#fff;font-size:22px}
+.resume-banner p{margin:2px 0 8px;font-weight:700;color:#ecfeff}
+.resume-banner .btn.resume-go{background:linear-gradient(90deg,#f59e0b,#db2777);font-size:18px;padding:14px 24px}
+.resume-banner .btn.resume-fresh{background:rgba(255,255,255,.22);outline:2px solid rgba(255,255,255,.8)}
 .empty-note{background:linear-gradient(135deg,#fef3c7,#fce7f3);border:2px dashed #db2777;border-radius:16px;padding:16px 18px;font-weight:700}
 .quizbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
 .quizbar .spacer{flex:1}
@@ -134,9 +140,10 @@ label.opt input{width:19px;height:19px;accent-color:#1479e6;vertical-align:-3px}
 </nav>
 <div class="card amber" id="statusCard"><h2 id="statusTitle">Loading your course…</h2><p id="status">One moment.</p><p id="statusAction"></p></div>
 
+<div class="resume-banner" id="resumeBanner" hidden></div>
 <section id="panel-lessons" role="tabpanel">
 <div class="card teal"><h2>📚 Lessons — start here</h2>
-<p>Read each module, then mark it complete. Testing is open anytime from the tabs above — you never have to finish the lessons first.</p>
+<p>Read each module, then mark it complete. Testing is open anytime from the tabs above — you never have to finish the lessons first. Your place auto-saves as you go: close the page and come back, and you can resume right where you left off.</p>
 <p><b id="lessonProgText">Lesson progress: 0%</b></p><div class="bar"><i id="lessonProgBar" style="width:0%"></i></div></div>
 <div id="lessons"><div class="card blue"><p>Loading lessons…</p></div></div>
 </section>
@@ -197,6 +204,7 @@ label.opt input{width:19px;height:19px;accent-color:#1479e6;vertical-align:-3px}
 const p=new URLSearchParams(location.search), id=p.get('resource')||'';
 const API='https://healing-hands-api.healinghandstogether.workers.dev';
 let bank=[],qs=[],i=0,courseName='Full Course',mode='practice',runActive=false,runPaused=false,runDone=false,startedAt=0,timerInt=null;
+let pendingSaved=null,elapsedBase=0,segmentStart=null,restoringUi=false;
 const $=x=>document.getElementById(x);
 
 /* ---------- session persistence ----------
@@ -238,6 +246,7 @@ function showSession(){
   (exp?' · access through '+new Date(exp).toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'}):'');
 }
 $('signout').onclick=()=>{clearAccessToken(null);
+ try{localStorage.removeItem('hh_run_'+(id||'course'));localStorage.removeItem('hh_ui_'+(id||'course'))}catch(e){}
  location.href='course-access.html?resource='+encodeURIComponent(id)+'&tab=code&switch=1'};
 
 /*RENDER-START*/
@@ -398,7 +407,7 @@ function rationaleHtml(q){
 
 /* ---------- tabs (always visible, including during a run) ---------- */
 let curTab='lessons';
-function showTab(name){
+function showTab(name,keepScroll){
  curTab=name;
  document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===name?'true':'false'));
  const quizNames=['practice','mock'];
@@ -408,7 +417,8 @@ function showTab(name){
  $('panel-practice').hidden=!(name==='practice'&&!(runActive&&!runPaused));
  $('panel-mock').hidden=!(name==='mock'&&!(runActive&&!runPaused));
  if(name==='report')renderPartial();
- window.scrollTo({top:0,behavior:'smooth'});
+ if(!keepScroll)window.scrollTo({top:0,behavior:'smooth'});
+ saveUi();
 }
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 /* ---------- free navigation from any screen ----------
@@ -416,9 +426,8 @@ document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>showTab(b.dataset.tab
    saved history is untouched). Only leaving the page, or starting a
    new set over checked answers, asks first. */
 function runAtRisk(){return qs.length&&!runDone&&qs.some(q=>q.checked)}
-function confirmLeave(){
- return !runAtRisk()||confirm('You have checked answers in this run that have not been saved to your Progress Report yet. Leave anyway? Your saved history will not be touched.')}
-function goSetup(which){runPaused=qs.length&&!runDone?true:runPaused;renderResume();showTab(which)}
+function confirmLeave(){saveRun();saveUi();return true}  // auto-saved: leaving/closing keeps your place
+function goSetup(which){if(qs.length&&!runDone){runPaused=true;pauseTimer();saveRun()}renderResume();showTab(which)}
 $('navOverview').onclick=()=>showTab('lessons');
 $('navLessons').onclick=()=>{showTab('lessons');
  const first=document.querySelector('.module');if(first)first.scrollIntoView({behavior:'smooth',block:'start'})};
@@ -461,13 +470,14 @@ function renderLessons(){
  const box=$('lessons'),done=loadDone();
  if(!modules.length){box.innerHTML='<div class="card amber"><div class="empty-note">📖 Lesson content is being added for this course — check back soon. The Practice questions and Mock exam tabs above are ready when you are.</div></div>';
   lessonProgress();return}
- box.innerHTML=modules.map((m,x)=>moduleHtml(m,x,!!done[x],x===0)).join('');
+ const uiExp=loadUi().expanded;
+ box.innerHTML=modules.map((m,x)=>moduleHtml(m,x,!!done[x],Array.isArray(uiExp)?uiExp.includes(x):x===0)).join('');
  box.querySelectorAll('.mod-head').forEach(h=>h.onclick=e=>{
   if(e.target.closest('[data-done-label]'))return;
   const body=box.querySelector('[data-mod-body="'+h.dataset.mod+'"]');
   const open=body.hidden;body.hidden=!open;
   h.setAttribute('aria-expanded',open?'true':'false');
-  h.querySelector('.chev').textContent=open?'▾':'▸'});
+  h.querySelector('.chev').textContent=open?'▾':'▸';saveUi()});
  box.querySelectorAll('[data-done]').forEach(cb=>cb.onchange=()=>{
   const d=loadDone();if(cb.checked)d[cb.dataset.done]=true;else delete d[cb.dataset.done];
   try{localStorage.setItem(lessonsKey(),JSON.stringify(d))}catch(e){}
@@ -497,28 +507,184 @@ function renderSetup(){
  renderResume();
 }
 function renderResume(){
- const html=(runActive&&!runDone)?
-  '<button type="button" class="btn teal big" data-resume="1">▶ Resume current '+(mode==='mock'?'mock exam':'practice set')+
-  ' — question '+(i+1)+' of '+qs.length+'</button>':'';
+ let html='';
+ if(runActive&&!runDone)html='<button type="button" class="btn teal big" data-resume="1">▶ Resume current '+(mode==='mock'?'mock exam':'practice set')+
+  ' — question '+(i+1)+' of '+qs.length+'</button>';
+ else if(pendingSaved)html='<button type="button" class="btn teal big" data-resume-saved="1">▶ Resume where you left off — Question '+
+  (pendingSaved.pos+1)+' of '+pendingSaved.order.length+', saved '+esc(fmtSavedTime(pendingSaved.savedAt))+'</button> '+
+  '<button type="button" class="btn amber" data-discard-saved="1">Start fresh</button>';
  $('resumeBox').innerHTML=html;$('resumeBoxMock').innerHTML=html;
- document.querySelectorAll('[data-resume]').forEach(b=>b.onclick=()=>{runPaused=false;if(mode==='mock'){clearInterval(timerInt);timerInt=setInterval(tickTimer,1000)}showTab(mode);show()});
+ document.querySelectorAll('[data-resume]').forEach(b=>b.onclick=()=>{runPaused=false;resumeTimer();showTab(mode);show()});
+ document.querySelectorAll('[data-resume-saved]').forEach(b=>b.onclick=resumeSaved);
+ document.querySelectorAll('[data-discard-saved]').forEach(b=>b.onclick=discardSaved);
+ renderResumeBanner();
 }
+
+
+/* ---------- auto-save / resume ----------
+   Every answer and navigation saves the in-progress run: exact
+   question set + order (bank indexes + stem hashes, so a changed
+   bank never restores the wrong questions), position, picked
+   answers, checked/locked state, score so far, mock timer elapsed.
+   Saved to localStorage on this device AND, when signed in, to the
+   Healing Hands server tied to your access code / owner account —
+   so closing the page, or switching devices with the same code,
+   resumes exactly. Cleared on finish or explicit Start fresh. */
+function runKey(){return 'hh_run_'+(id||'course')}
+function uiKey(){return 'hh_ui_'+(id||'course')}
+function stemHash(q){const t=String(q.q||'')+'|'+(q.choices||[]).join('|');let h=5381;
+ for(let x=0;x<t.length;x++)h=((h<<5)+h+t.charCodeAt(x))>>>0;return h.toString(36)}
+function elapsedNow(){return elapsedBase+(segmentStart?Date.now()-segmentStart:0)}
+function pauseTimer(){if(segmentStart){elapsedBase=elapsedNow();segmentStart=null}
+ clearInterval(timerInt);timerInt=null}
+function resumeTimer(){if(!segmentStart)segmentStart=Date.now();
+ clearInterval(timerInt);if(mode==='mock')timerInt=setInterval(tickTimer,1000);tickTimer()}
+function serializeRun(){
+ if(!qs.length||runDone)return null;
+ const done=answered();
+ return{v:1,resource:id,mode:mode,order:qs.map(q=>q._idx),hashes:qs.map(stemHash),
+  pos:i,picked:qs.map(q=>q.picked),checked:qs.map(q=>!!q.checked),ok:qs.map(q=>!!q.ok),
+  elapsedMs:elapsedNow(),savedAt:new Date().toISOString(),
+  score:{answered:done.length,right:done.filter(q=>q.ok).length,total:qs.length}};
+}
+let serverTimer=null,serverPayload=undefined;
+function pushServerRun(payload,keepalive){
+ if(!usedToken)return;
+ try{fetch(API+'/courses/run',{method:'POST',keepalive:!!keepalive,
+  headers:{'Content-Type':'application/json',Authorization:'Bearer '+usedToken},
+  body:JSON.stringify({resourceId:id,run:payload})}).catch(()=>{})}catch(e){}
+}
+function scheduleServerSave(payload){  // coalesce bursts (dots, rapid answers)
+ serverPayload=payload;
+ if(serverTimer)return;
+ serverTimer=setTimeout(()=>{serverTimer=null;const p=serverPayload;serverPayload=undefined;
+  if(p!==undefined)pushServerRun(p)},2000);
+}
+function saveRun(syncServer){
+ const s=serializeRun();if(!s)return;
+ pendingSaved=s;
+ try{localStorage.setItem(runKey(),JSON.stringify(s))}catch(e){}
+ if(syncServer!==false)scheduleServerSave(s);
+}
+function clearSavedRun(syncServer){
+ pendingSaved=null;
+ try{localStorage.removeItem(runKey())}catch(e){}
+ if(syncServer!==false)scheduleServerSave(null);
+ renderResumeBanner();
+}
+function validSaved(s){
+ if(!s||s.v!==1||s.resource!==id||!['practice','mock'].includes(s.mode))return false;
+ if(!Array.isArray(s.order)||!s.order.length||s.order.length>2000)return false;
+ if(!Number.isInteger(s.pos)||s.pos<0||s.pos>=s.order.length)return false;
+ for(const k of['picked','checked','ok'])
+  if(!Array.isArray(s[k])||s[k].length!==s.order.length)return false;
+ return s.order.every((idx,x)=>Number.isInteger(idx)&&bank[idx]&&
+  (!Array.isArray(s.hashes)||s.hashes[x]===stemHash(bank[idx]))&&
+  (s.picked[x]===null||(Number.isInteger(s.picked[x])&&s.picked[x]>=0&&s.picked[x]<bank[idx].choices.length)));
+}
+function loadLocalSaved(){
+ try{const s=JSON.parse(localStorage.getItem(runKey())||'null');
+  if(validSaved(s))return s;
+  if(s)localStorage.removeItem(runKey());  // stale: bank changed under it
+ }catch(e){}
+ return null;
+}
+function fmtSavedTime(iso){const d=new Date(iso);if(isNaN(d))return'';
+ const today=new Date().toDateString()===d.toDateString();
+ return (today?'today ':'')+d.toLocaleString('en-US',today?{hour:'numeric',minute:'2-digit'}:
+  {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}
+function renderResumeBanner(){
+ const b=$('resumeBanner');if(!b)return;
+ if(!pendingSaved||runActive){b.hidden=true;b.innerHTML='';return}
+ const s=pendingSaved,sc=s.score||{};
+ b.hidden=false;
+ b.innerHTML='<h2>▶ Welcome back — your '+(s.mode==='mock'?'mock exam':'practice set')+' was auto-saved</h2>'+
+  '<p>Resume where you left off — Question '+(s.pos+1)+' of '+s.order.length+', saved '+esc(fmtSavedTime(s.savedAt))+
+  (sc.answered?' · '+sc.answered+' answered'+(s.mode==='practice'?', '+sc.right+' correct so far':''):'')+
+  (s.mode==='mock'&&s.elapsedMs?' · timer at '+Math.floor(s.elapsedMs/60000)+':'+String(Math.floor(s.elapsedMs/1000)%60).padStart(2,'0'):'')+
+  '. Same questions, same order, same answers.</p>'+
+  '<button type="button" class="btn resume-go" id="bannerResume">▶ Resume where you left off</button> '+
+  '<button type="button" class="btn resume-fresh" id="bannerFresh">Start fresh</button>';
+ $('bannerResume').onclick=resumeSaved;
+ $('bannerFresh').onclick=discardSaved;
+}
+function resumeSaved(){
+ const s=pendingSaved;if(!s||!validSaved(s))return;
+ mode=s.mode;
+ qs=s.order.map((idx,x)=>({...bank[idx],picked:s.picked[x],checked:!!s.checked[x],ok:!!s.ok[x]}));
+ i=s.pos;runActive=true;runPaused=false;runDone=false;
+ elapsedBase=Math.max(0,Number(s.elapsedMs)||0);segmentStart=Date.now();
+ startedAt=Date.now()-elapsedBase;
+ $('done').hidden=true;
+ renderResumeBanner();resumeTimer();showTab(mode);show();renderResume();
+}
+function discardSaved(){
+ if(!pendingSaved)return;
+ if(!confirm('Start fresh? Your auto-saved '+(pendingSaved.mode==='mock'?'mock exam':'practice set')+
+  ' (question '+(pendingSaved.pos+1)+' of '+pendingSaved.order.length+') will be discarded. '+
+  'Saved lesson progress and Progress Report history stay.'))return;
+ clearSavedRun();renderResume();
+}
+async function fetchServerRun(){
+ if(!usedToken)return;
+ try{
+  const r=await fetch(API+'/courses/run?resource='+encodeURIComponent(id),
+   {headers:{Authorization:'Bearer '+usedToken}});
+  if(!r.ok)return;                       // older worker / offline: local save still works
+  const d=await r.json().catch(()=>null);if(!d)return;
+  const server=d.run,serverAt=Date.parse(d.updatedAt||'')||0;
+  const localAt=pendingSaved?Date.parse(pendingSaved.savedAt)||0:0;
+  if(server&&validSaved(server)&&serverAt>=localAt){
+   if(!runActive){pendingSaved=server;
+    try{localStorage.setItem(runKey(),JSON.stringify(server))}catch(e){}
+    renderResume()}
+  }else if(!server&&serverAt>localAt&&pendingSaved&&!runActive){
+   clearSavedRun(false);renderResume();  // finished/discarded on another device
+  }else if(pendingSaved&&localAt>serverAt){
+   pushServerRun(pendingSaved);          // first sync of a local-only save
+  }
+ }catch(e){}
+}
+/* last tab / expanded modules / lesson scroll */
+function loadUi(){try{return JSON.parse(localStorage.getItem(uiKey())||'{}')}catch(e){return{}}}
+function saveUi(){
+ if(restoringUi)return;
+ try{const expanded=[...document.querySelectorAll('[data-mod-body]')]
+   .filter(el=>!el.hidden).map(el=>Number(el.dataset.modBody));
+  const prev=loadUi();
+  localStorage.setItem(uiKey(),JSON.stringify({tab:curTab,
+   expanded:document.querySelector('[data-mod-body]')?expanded:(prev.expanded||[]),
+   scrollY:curTab==='lessons'?Math.round(window.scrollY||0):(prev.scrollY||0)}))}catch(e){}
+}
+let scrollSaveT=null;
+window.addEventListener('scroll',()=>{if(curTab!=='lessons')return;
+ clearTimeout(scrollSaveT);scrollSaveT=setTimeout(saveUi,400)},{passive:true});
+function saveOnLeave(){saveUi();
+ const s=serializeRun();
+ if(s){pendingSaved=s;try{localStorage.setItem(runKey(),JSON.stringify(s))}catch(e){}
+  pushServerRun(s,true)}}
+window.addEventListener('pagehide',saveOnLeave);
+window.addEventListener('beforeunload',saveOnLeave);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveOnLeave()});
 
 /* ---------- quiz run: prev/next, exit, no double-count ---------- */
 function start(n,m){
- if(runAtRisk()&&!confirm('Start a new set? Your checked answers in the current run have not been saved to your Progress Report yet and will be discarded. Saved history stays.'))return;
+ if(runActive&&runAtRisk()&&!confirm('Start a new set? Your auto-saved current run will be discarded. Saved lesson progress and Progress Report history stay.'))return;
+ if(!runActive&&pendingSaved&&!confirm('Start a new set? Your auto-saved '+(pendingSaved.mode==='mock'?'mock exam':'practice set')+
+  ' (question '+(pendingSaved.pos+1)+' of '+pendingSaved.order.length+') will be discarded. Saved history stays.'))return;
+ clearSavedRun(false);
  mode=m;qs=[...bank].sort(()=>Math.random()-.5).slice(0,n)
   .map(q=>({...q,picked:null,checked:false,ok:false}));
  i=0;runActive=true;runPaused=false;runDone=false;startedAt=Date.now();
+ elapsedBase=0;segmentStart=Date.now();
  $('done').hidden=true;$('savedCard').hidden=false;
- clearInterval(timerInt);
- if(mode==='mock')timerInt=setInterval(tickTimer,1000);
- tickTimer();showTab(mode);show();renderResume();
+ resumeTimer();showTab(mode);show();renderResume();
 }
 function tickTimer(){
  if(mode!=='mock'||!runActive){$('timer').textContent='';return}
- const s=Math.floor((Date.now()-startedAt)/1000);
- $('timer').textContent='⏱ '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+ const s=Math.floor(elapsedNow()/1000);
+ $('timer').textContent='⏱ '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+' · 💾 auto-saved';
+ saveRun(false);  // local every second; server syncs on answers/navigation
 }
 function answered(){return qs.filter(q=>mode==='mock'?q.picked!==null:q.checked)}
 function gradeRun(){qs.forEach(q=>{if(q.picked!==null){q.checked=true;q.ok=q.picked===q.answer}})}
@@ -560,19 +726,19 @@ function show(){
   d.className='qdot'+(x===i?' cur':mode==='practice'&&q.checked?(q.ok?' ok':' no'):q.picked!==null?' pick':'');
   d.textContent=x+1;d.title='Question '+(x+1)+(mode==='practice'&&q.checked?(q.ok?' — correct':' — wrong'):q.picked!==null?' — answered':'');
   d.onclick=()=>{i=x;show()};dots.appendChild(d)});
- tickTimer();
+ tickTimer();saveRun();
 }
 $('check').onclick=()=>{const it=qs[i];
  if(!it||it.checked||it.picked===null)return;   // locked after check: never double-counts
  it.checked=true;it.ok=it.picked===it.answer;show()};
 $('prevQ').onclick=()=>{if(i>0){i--;show()}};
 $('next').onclick=()=>{if(i<qs.length-1){i++;show()}else finish()};
-$('exitRun').onclick=()=>{          // back to setup to change count/set; run stays resumable + in report
- runPaused=true;clearInterval(timerInt);$('timer').textContent='';
+$('exitRun').onclick=()=>{          // back to setup; run auto-saved + resumable, timer paused
+ runPaused=true;pauseTimer();$('timer').textContent='';saveRun();
  renderResume();showTab(mode);
 };
 $('finishEarly').onclick=()=>finish();
-$('resumeFromReport').onclick=()=>{if(qs.length&&!runDone){runPaused=false;if(mode==='mock'){clearInterval(timerInt);timerInt=setInterval(tickTimer,1000)}showTab(mode);show()}};
+$('resumeFromReport').onclick=()=>{if(qs.length&&!runDone){runPaused=false;resumeTimer();showTab(mode);show()}};
 $('againBtn').onclick=()=>showTab('practice');
 
 /* ---------- progress report: saved history anytime + partial + final ---------- */
@@ -631,7 +797,8 @@ function renderPartial(){
 function finish(){
  if(!qs.length)return;
  gradeRun();
- runDone=true;runActive=false;clearInterval(timerInt);$('timer').textContent='';
+ runDone=true;runActive=false;pauseTimer();$('timer').textContent='';
+ clearSavedRun();  // finished: history/report below are the record now
  const done=answered(),score=done.filter(q=>q.ok).length;
  const pct=qs.length?Math.round(100*score/qs.length):0,now=new Date();
  const stats=topicStats(done.map(q=>({topic:q.topic,ok:q.ok})));
@@ -756,13 +923,18 @@ async function load(){
  showSession();
  const c=await r.json();
  if(c.url){location.replace(c.url);return}
- bank=norm(c);
+ bank=norm(c);bank.forEach((q,x)=>q._idx=x);
  courseName=c.name||c.title||'Full Course';$('title').textContent=courseName;
  document.title=courseName+' — Healing Hands';
  modules=Array.isArray(c.modules)?c.modules:Array.isArray(c.lessons)?c.lessons:
   Array.isArray(c.learnModules)?c.learnModules:[];
  $('statusCard').hidden=true;
- renderLessons();renderSetup();renderSaved();showTab('lessons');
+ pendingSaved=loadLocalSaved();
+ renderLessons();renderSetup();renderSaved();renderResumeBanner();
+ const ui=loadUi(),startTab=['lessons','practice','mock','report'].includes(ui.tab)?ui.tab:'lessons';
+ restoringUi=true;showTab(startTab,true);restoringUi=false;
+ if(startTab==='lessons'&&ui.scrollY>0)setTimeout(()=>window.scrollTo(0,ui.scrollY),60);
+ fetchServerRun();
 }
 if(!toks.length){
  const w=document.createElement('div');w.style.cssText='position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:99';

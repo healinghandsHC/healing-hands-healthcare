@@ -551,6 +551,7 @@ async function hhAccessDb(env){
     await db.sql("CREATE TABLE IF NOT EXISTS course_file_chunks (resource_id text, idx int, data text, PRIMARY KEY(resource_id,idx))");
     await db.sql("CREATE TABLE IF NOT EXISTS tool_tickets (token_hash text PRIMARY KEY, resource_id text, auth_type text, code_id text, target text, expires_at timestamptz, created_at timestamptz DEFAULT now())");
     await db.sql("CREATE TABLE IF NOT EXISTS tool_sessions (token_hash text PRIMARY KEY, resource_id text, auth_type text, code_id text, expires_at timestamptz, created_at timestamptz DEFAULT now())");
+    await db.sql("CREATE TABLE IF NOT EXISTS course_run_saves (identity text, resource_id text, payload jsonb, updated_at timestamptz DEFAULT now(), PRIMARY KEY(identity,resource_id))");
     hhAccessReady=true;
   }
   return db;
@@ -823,6 +824,61 @@ async function hhHandleCourseAccess(req,env,url,path,method){
     await db.sql("INSERT INTO access_sessions (token_hash,code_id,resource_id,person_email,expires_at) VALUES ($1,$2,$3,$4,$5)",
       [await L(token),row.id,row.resource_id,row.person_email,sessExp.toISOString()]);
     return hhJson(req,{ok:true,token:token,grant:await hhGrantFor(db,row)});
+  }
+
+  /* Auto-save / resume, cross-device: the in-progress run (question
+     indexes + answers only, never question text or the code itself)
+     is stored per access-code / owner account + course. Same gate as
+     /courses/file: owner session, or an active code session for that
+     one course. POST run:null is a tombstone (finished/discarded) so
+     other devices clear their local copy instead of resurrecting it. */
+  if(path==='/courses/run'&&(method==='GET'||method==='POST')){
+    const resourceId=method==='GET'?(url.searchParams.get('resource')||''):String(body.resourceId||'');
+    if(!HH_RESOURCES[resourceId]||HH_RESOURCES[resourceId].kind!=='course')
+      return hhErr(req,400,'Choose a course');
+    if(!hhAccessRate('run:'+ip,1200,36e5))return hhErr(req,429,'Too many saves — try again later');
+    let identity=null;
+    const owner=await hhAuth(db,req).catch(()=>null);
+    if(owner&&owner.role==='owner')identity='owner:'+owner.id;
+    if(!identity){
+      const auth=req.headers.get('Authorization')||'';
+      const token=auth.startsWith('Bearer ')?auth.slice(7).trim():'';
+      if(token){
+        const rows=await db.sql("SELECT s.resource_id,s.code_id,s.expires_at AS sess_exp,c.status,c.expires_at FROM access_sessions s JOIN access_codes c ON c.id=s.code_id WHERE s.token_hash=$1 LIMIT 1",[await L(token)]);
+        const row=rows[0];
+        if(row&&row.resource_id===resourceId&&row.status==='active'&&
+           new Date(row.sess_exp).getTime()>Date.now()&&new Date(row.expires_at).getTime()>Date.now())
+          identity='code:'+row.code_id;
+      }
+    }
+    if(!identity)return hhErr(req,401,'Owner login or an approved access code for this course is required.');
+    if(method==='GET'){
+      const rows=await db.sql("SELECT payload,updated_at FROM course_run_saves WHERE identity=$1 AND resource_id=$2 LIMIT 1",[identity,resourceId]);
+      if(!rows.length)return hhJson(req,{ok:true,run:null,updatedAt:null});
+      return hhJson(req,{ok:true,run:rows[0].payload||null,updatedAt:rows[0].updated_at});
+    }
+    let payload=null;
+    if(body.run!=null){
+      const run=body.run;
+      const bad=!run||typeof run!=='object'||run.v!==1||run.resource!==resourceId||
+        !['practice','mock'].includes(run.mode)||
+        !Array.isArray(run.order)||!run.order.length||run.order.length>2000||
+        !run.order.every(n=>Number.isInteger(n)&&n>=0&&n<100000)||
+        !Number.isInteger(run.pos)||run.pos<0||run.pos>=run.order.length||
+        !['picked','checked','ok','hashes'].every(k=>Array.isArray(run[k])&&run[k].length===run.order.length);
+      if(bad)return hhErr(req,400,'Invalid saved run');
+      payload={v:1,resource:resourceId,mode:run.mode,order:run.order,hashes:run.hashes.map(String),
+        pos:run.pos,picked:run.picked.map(n=>Number.isInteger(n)?n:null),
+        checked:run.checked.map(Boolean),ok:run.ok.map(Boolean),
+        elapsedMs:Math.max(0,Math.min(864e5,Number(run.elapsedMs)||0)),
+        savedAt:typeof run.savedAt==='string'?run.savedAt.slice(0,40):new Date().toISOString(),
+        score:(run.score&&typeof run.score==='object')?{answered:Number(run.score.answered)||0,
+          right:Number(run.score.right)||0,total:Number(run.score.total)||run.order.length}:null};
+      if(JSON.stringify(payload).length>262144)return hhErr(req,413,'Saved run too large');
+    }
+    const rows=await db.sql("INSERT INTO course_run_saves (identity,resource_id,payload,updated_at) VALUES ($1,$2,$3::jsonb,now()) ON CONFLICT (identity,resource_id) DO UPDATE SET payload=$3::jsonb,updated_at=now() RETURNING updated_at",
+      [identity,resourceId,payload?JSON.stringify(payload):null]);
+    return hhJson(req,{ok:true,updatedAt:rows.length?rows[0].updated_at:new Date().toISOString()});
   }
   /* Owner only below */
   const user=await hhAuth(db,req);
