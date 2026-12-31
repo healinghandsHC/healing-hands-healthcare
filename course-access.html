@@ -144,7 +144,7 @@ async function redeem(){
         code:document.getElementById('codeValue').value.trim()})});
     var d=await r.json().catch(function(){return{}});
     if(!r.ok)throw new Error(d.error||('Code check failed ('+r.status+')'));
-    sessionStorage.setItem('hh_access_token',d.token);
+    sessionStorage.setItem('hh_access_token',d.token);try{localStorage.setItem('hh_access_token',d.token)}catch(e){}
     msg.className='msg ok';msg.textContent='Code accepted ✓ Opening…';
     if(d.grant&&d.grant.kind==='course'&&d.grant.courseUrl){location.href=d.grant.courseUrl;return;}
     renderGrant(d.token,d.grant);
